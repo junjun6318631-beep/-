@@ -1,0 +1,587 @@
+{
+  "name": "spider_bot",
+  "unit": "m",
+  "notes": "Z up, model faces -Y, +X = model's left (_L). Horror spider mech, 2500 parts.",
+  "bounds": {
+    "min": [
+      -1.65,
+      -1.62,
+      0.0
+    ],
+    "max": [
+      1.65,
+      1.62,
+      1.72
+    ]
+  },
+  "part_budget": 2500,
+  "style": {
+    "palette": {
+      "primary": {
+        "color": [
+          0.11,
+          0.115,
+          0.12
+        ],
+        "metal": 0.75,
+        "rough": 0.45
+      },
+      "secondary": {
+        "color": [
+          0.62,
+          0.58,
+          0.48
+        ],
+        "metal": 0.1,
+        "rough": 0.7
+      },
+      "dark": {
+        "color": [
+          0.025,
+          0.025,
+          0.028
+        ],
+        "metal": 0.4,
+        "rough": 0.6
+      },
+      "metal": {
+        "color": [
+          0.42,
+          0.42,
+          0.44
+        ],
+        "metal": 1.0,
+        "rough": 0.35
+      },
+      "accent": {
+        "color": [
+          0.38,
+          0.13,
+          0.05
+        ],
+        "metal": 0.3,
+        "rough": 0.8
+      },
+      "glow": {
+        "color": [
+          1.0,
+          0.04,
+          0.02
+        ],
+        "metal": 0.0,
+        "rough": 0.3,
+        "emit": 6.0
+      },
+      "glass": {
+        "color": [
+          0.6,
+          0.02,
+          0.02
+        ],
+        "metal": 0.0,
+        "rough": 0.05
+      }
+    },
+    "bevel": 0.008,
+    "detail_density": 1.0,
+    "language": "Horror predator spider mech. Predatory, skeletal, menacing: dark gunmetal armour plates scarred with rust, a bone-coloured inner frame showing through gaps like a ribcage, long thin limbs with exposed pistons and tendon-like cable bundles, sharp chamfered blades, spikes and hooks (prism / wedge / cone via cyl r2 / lathe), clusters of red glowing eyes and red glow in recesses and vents. No cute rounded shapes: prefer sharp chamfers, cut corners, cones and wedges. Slight irregularity (ctx.rng: vary spike length/angle a little) makes it feel organic and wrong."
+  },
+  "zones": [
+    {
+      "id": "head",
+      "bbox": {
+        "min": [
+          -0.34,
+          -1.08,
+          0.52
+        ],
+        "max": [
+          0.34,
+          -0.42,
+          1.22
+        ]
+      },
+      "brief": "Head group: face with eye cluster on top, jaws below.",
+      "anchors": {
+        "neck": [
+          0,
+          -0.43,
+          0.88
+        ]
+      }
+    },
+    {
+      "id": "head_face",
+      "bbox": {
+        "min": [
+          -0.34,
+          -1.02,
+          0.84
+        ],
+        "max": [
+          0.34,
+          -0.42,
+          1.22
+        ]
+      },
+      "parent": "head",
+      "budget": 140,
+      "brief": "Wedge-shaped armoured head carapace sloping down to the front. Eye cluster: 2 large + 6 small red glowing lenses arranged asymmetrically like a real spider's eyes, each in a dark socket housing. Sensor antennae/spikes on the brow, layered chamfered plates, bolt borders, a cable bundle running back to the neck.",
+      "anchors": {
+        "neck": [
+          0,
+          -0.43,
+          0.88
+        ],
+        "jaw_hinge": [
+          0,
+          -0.8,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "head_jaws",
+      "bbox": {
+        "min": [
+          -0.34,
+          -1.08,
+          0.52
+        ],
+        "max": [
+          0.34,
+          -0.5,
+          0.86
+        ]
+      },
+      "parent": "head",
+      "budget": 120,
+      "brief": "Chelicerae: two heavy mandible arms hanging under the face ending in long curved hooked fangs (chain of tapering cyl/prism segments), each with a piston. Between them a dark mouth recess with rows of small sharp teeth/blades and a red glow inside. Two short pedipalp feelers at the sides.",
+      "anchors": {
+        "jaw_hinge": [
+          0,
+          -0.8,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "thorax",
+      "bbox": {
+        "min": [
+          -0.48,
+          -0.46,
+          0.55
+        ],
+        "max": [
+          0.48,
+          0.3,
+          1.32
+        ]
+      },
+      "brief": "Central body group: armoured carapace on top, leg-hub frame below.",
+      "anchors": {
+        "neck": [
+          0,
+          -0.43,
+          0.88
+        ],
+        "waist": [
+          0,
+          0.29,
+          0.92
+        ]
+      }
+    },
+    {
+      "id": "thorax_top",
+      "bbox": {
+        "min": [
+          -0.48,
+          -0.46,
+          0.96
+        ],
+        "max": [
+          0.48,
+          0.3,
+          1.32
+        ]
+      },
+      "parent": "thorax",
+      "budget": 170,
+      "brief": "Carapace: overlapping segmented dorsal armour plates (layered, chamfered) with a central ridge of irregular spikes like a spine, vents glowing red, exhaust pipes, hazard markings scratched and dark, a sensor turret. Heavy and armoured."
+    },
+    {
+      "id": "thorax_core",
+      "bbox": {
+        "min": [
+          -0.48,
+          -0.46,
+          0.55
+        ],
+        "max": [
+          0.48,
+          0.3,
+          0.98
+        ]
+      },
+      "parent": "thorax",
+      "budget": 170,
+      "brief": "Leg hub / chassis: dark frame with exposed bone-coloured ribs underneath, 8 heavy ball-and-socket hip joints (4 per side, at the hip anchors; build BOTH sides here) with bolt rings and short actuator pistons, cable bundles, a glowing red reactor core visible from below, neck and waist joint collars.",
+      "anchors": {
+        "hip1_L": [
+          0.44,
+          -0.36,
+          0.84
+        ],
+        "hip2_L": [
+          0.47,
+          -0.13,
+          0.8
+        ],
+        "hip3_L": [
+          0.47,
+          0.06,
+          0.8
+        ],
+        "hip4_L": [
+          0.44,
+          0.24,
+          0.84
+        ],
+        "hip1_R": [
+          -0.44,
+          -0.36,
+          0.84
+        ],
+        "hip2_R": [
+          -0.47,
+          -0.13,
+          0.8
+        ],
+        "hip3_R": [
+          -0.47,
+          0.06,
+          0.8
+        ],
+        "hip4_R": [
+          -0.44,
+          0.24,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "abdomen",
+      "bbox": {
+        "min": [
+          -0.5,
+          0.28,
+          0.42
+        ],
+        "max": [
+          0.5,
+          1.32,
+          1.45
+        ]
+      },
+      "brief": "Bulbous rear abdomen group.",
+      "anchors": {
+        "waist": [
+          0,
+          0.29,
+          0.92
+        ]
+      }
+    },
+    {
+      "id": "abdomen_front",
+      "bbox": {
+        "min": [
+          -0.5,
+          0.28,
+          0.42
+        ],
+        "max": [
+          0.5,
+          0.8,
+          1.45
+        ]
+      },
+      "parent": "abdomen",
+      "budget": 150,
+      "brief": "Front half of the abdomen: a ribcage of curved bone-coloured frame ribs around a glass tank of glowing red fluid (sphere/cyl in glass + glow), partially covered by segmented gunmetal armour plates with spikes; waist joint collar.",
+      "anchors": {
+        "waist": [
+          0,
+          0.29,
+          0.92
+        ],
+        "abd_joint": [
+          0,
+          0.79,
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "abdomen_rear",
+      "bbox": {
+        "min": [
+          -0.5,
+          0.78,
+          0.42
+        ],
+        "max": [
+          0.5,
+          1.32,
+          1.45
+        ]
+      },
+      "parent": "abdomen",
+      "budget": 150,
+      "brief": "Rear of the abdomen tapering to a point: armoured segmented shell, a cluster of spinneret nozzles at the back (lathe nozzles, cables), a curved stinger/spike pointing back and down, red warning lights, exhaust vents.",
+      "anchors": {
+        "abd_joint": [
+          0,
+          0.79,
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "leg1_L",
+      "bbox": {
+        "min": [
+          0.36,
+          -1.6,
+          0.0
+        ],
+        "max": [
+          1.3,
+          -0.3,
+          1.7
+        ]
+      },
+      "budget": 200,
+      "brief": "Left front leg, reaching forward. Path: hip socket at hip1_L -> rises steeply to a sharp knee joint high above the body at knee1_L -> long thin shin descends to a needle-like foot spike touching the ground at foot1_L. Femur: armoured with chamfered plates over a bone-coloured frame, 1-2 exposed pistons and tendon cable bundles. Knee: big hinge joint with a spike pointing up/out and a small red light. Shin: slender, segmented, with a smaller piston, ending in a tapered blade/claw foot (2-3 small toe hooks). Keep the leg thin and long - that is what makes it scary.",
+      "anchors": {
+        "hip1_L": [
+          0.44,
+          -0.36,
+          0.84
+        ],
+        "knee1_L": [
+          0.82,
+          -0.78,
+          1.55
+        ],
+        "foot1_L": [
+          1.02,
+          -1.42,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "leg2_L",
+      "bbox": {
+        "min": [
+          0.4,
+          -0.8,
+          0.0
+        ],
+        "max": [
+          1.62,
+          -0.06,
+          1.62
+        ]
+      },
+      "budget": 200,
+      "brief": "Left second leg, forward-side. Path: hip socket at hip2_L -> rises steeply to a sharp knee joint high above the body at knee2_L -> long thin shin descends to a needle-like foot spike touching the ground at foot2_L. Femur: armoured with chamfered plates over a bone-coloured frame, 1-2 exposed pistons and tendon cable bundles. Knee: big hinge joint with a spike pointing up/out and a small red light. Shin: slender, segmented, with a smaller piston, ending in a tapered blade/claw foot (2-3 small toe hooks). Keep the leg thin and long - that is what makes it scary.",
+      "anchors": {
+        "hip2_L": [
+          0.47,
+          -0.13,
+          0.8
+        ],
+        "knee2_L": [
+          1.0,
+          -0.42,
+          1.5
+        ],
+        "foot2_L": [
+          1.48,
+          -0.62,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "leg3_L",
+      "bbox": {
+        "min": [
+          0.4,
+          -0.04,
+          0.0
+        ],
+        "max": [
+          1.62,
+          0.78,
+          1.62
+        ]
+      },
+      "budget": 200,
+      "brief": "Left third leg, back-side. Path: hip socket at hip3_L -> rises steeply to a sharp knee joint high above the body at knee3_L -> long thin shin descends to a needle-like foot spike touching the ground at foot3_L. Femur: armoured with chamfered plates over a bone-coloured frame, 1-2 exposed pistons and tendon cable bundles. Knee: big hinge joint with a spike pointing up/out and a small red light. Shin: slender, segmented, with a smaller piston, ending in a tapered blade/claw foot (2-3 small toe hooks). Keep the leg thin and long - that is what makes it scary.",
+      "anchors": {
+        "hip3_L": [
+          0.47,
+          0.06,
+          0.8
+        ],
+        "knee3_L": [
+          1.0,
+          0.38,
+          1.5
+        ],
+        "foot3_L": [
+          1.48,
+          0.62,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "leg4_L",
+      "bbox": {
+        "min": [
+          0.36,
+          0.2,
+          0.0
+        ],
+        "max": [
+          1.3,
+          1.6,
+          1.7
+        ]
+      },
+      "budget": 200,
+      "brief": "Left rear leg, reaching backward. Path: hip socket at hip4_L -> rises steeply to a sharp knee joint high above the body at knee4_L -> long thin shin descends to a needle-like foot spike touching the ground at foot4_L. Femur: armoured with chamfered plates over a bone-coloured frame, 1-2 exposed pistons and tendon cable bundles. Knee: big hinge joint with a spike pointing up/out and a small red light. Shin: slender, segmented, with a smaller piston, ending in a tapered blade/claw foot (2-3 small toe hooks). Keep the leg thin and long - that is what makes it scary.",
+      "anchors": {
+        "hip4_L": [
+          0.44,
+          0.24,
+          0.84
+        ],
+        "knee4_L": [
+          0.82,
+          0.78,
+          1.55
+        ],
+        "foot4_L": [
+          1.02,
+          1.42,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "leg1_R",
+      "bbox": {
+        "min": [
+          -1.3,
+          -1.6,
+          0.0
+        ],
+        "max": [
+          -0.36,
+          -0.3,
+          1.7
+        ]
+      },
+      "mirror_of": "leg1_L"
+    },
+    {
+      "id": "leg2_R",
+      "bbox": {
+        "min": [
+          -1.62,
+          -0.8,
+          0.0
+        ],
+        "max": [
+          -0.4,
+          -0.06,
+          1.62
+        ]
+      },
+      "mirror_of": "leg2_L"
+    },
+    {
+      "id": "leg3_R",
+      "bbox": {
+        "min": [
+          -1.62,
+          -0.04,
+          0.0
+        ],
+        "max": [
+          -0.4,
+          0.78,
+          1.62
+        ]
+      },
+      "mirror_of": "leg3_L"
+    },
+    {
+      "id": "leg4_R",
+      "bbox": {
+        "min": [
+          -1.3,
+          0.2,
+          0.0
+        ],
+        "max": [
+          -0.36,
+          1.6,
+          1.7
+        ]
+      },
+      "mirror_of": "leg4_L"
+    }
+  ],
+  "connections": [
+    {
+      "a": "head_face.neck",
+      "b": "thorax.neck"
+    },
+    {
+      "a": "head_face.jaw_hinge",
+      "b": "head_jaws.jaw_hinge"
+    },
+    {
+      "a": "thorax.waist",
+      "b": "abdomen_front.waist"
+    },
+    {
+      "a": "abdomen_front.abd_joint",
+      "b": "abdomen_rear.abd_joint"
+    },
+    {
+      "a": "thorax_core.hip1_L",
+      "b": "leg1_L.hip1_L"
+    },
+    {
+      "a": "thorax_core.hip2_L",
+      "b": "leg2_L.hip2_L"
+    },
+    {
+      "a": "thorax_core.hip3_L",
+      "b": "leg3_L.hip3_L"
+    },
+    {
+      "a": "thorax_core.hip4_L",
+      "b": "leg4_L.hip4_L"
+    }
+  ]
+}
