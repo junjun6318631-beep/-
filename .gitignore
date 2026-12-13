@@ -7,3 +7,4 @@ tools/.trex-cache/
 
 # hiermodel build outputs
 out/
+.preview/
