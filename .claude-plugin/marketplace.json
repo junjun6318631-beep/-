@@ -1,0 +1,16 @@
+{
+  "name": "junjun-plugins",
+  "owner": {
+    "name": "junjun6318631-beep"
+  },
+  "metadata": {
+    "description": "Personal Claude Code plugins (3D modelling with Blender subagents)."
+  },
+  "plugins": [
+    {
+      "name": "hiermodel",
+      "source": "./hiermodel-plugin",
+      "description": "Hierarchical multi-agent 3D modelling in Blender (1000-2000 parts)."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "hiermodel",
+  "version": "0.1.0",
+  "description": "Hierarchical multi-agent hard-surface 3D modelling in Blender: split a model into zones, build each zone with its own subagent (1000-2000 parts total), assemble, render and export.",
+  "author": {"name": "junjun6318631-beep"},
+  "keywords": ["blender", "3d", "modeling", "subagents", "hard-surface"]
+}
