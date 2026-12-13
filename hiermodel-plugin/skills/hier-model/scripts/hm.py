@@ -8,7 +8,7 @@
   hm.py tasks <dir> [--json]           leaf zones to hand to zone-builder agents
   hm.py new-zone <dir> <zone>          write a zones/<zone>.py skeleton with its contract
   hm.py build <dir> <zone> [--render] [--views front,left,iso] [--res 512] [--blend]
-  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend] [--only a,b]
+  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b]
 
 Blender is found via $HM_BLENDER (blender binary), $HM_PYTHON (a python that can
 `import bpy`), `blender` on PATH, or this python if it has bpy.
@@ -331,12 +331,32 @@ def cmd_build(a):
     return 0 if rep.get("ok") else 1
 
 
+def write_viewer(model_dir, spec, glb_path):
+    """Self-contained HTML viewer (three.js from a CDN, model embedded)."""
+    import base64
+    tpl = open(os.path.join(HERE, "viewer_template.html"), encoding="utf-8").read()
+    names = {z["id"]: z["id"] + (" (mirror)" if z.get("mirror_of") else "") for z in S.leaves(spec)}
+    glb = base64.b64encode(open(glb_path, "rb").read()).decode()
+    title = spec.get("name", "model")
+    out = os.path.join(model_dir, "out", f"{title}_viewer.html")
+    html = (tpl.replace("__NAMES__", json.dumps(names, ensure_ascii=False))
+               .replace("__TITLE__", title).replace("__GLB__", glb))
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html)
+    return out
+
+
 def cmd_assemble(a):
     args = ["assemble", os.path.abspath(a.dir), "--views", a.views, "--res", str(a.res)]
     if a.render:
         args.append("--render")
-    if a.export:
-        args += ["--export", a.export]
+    fmts = [x for x in a.export.split(",") if x]
+    want_html = "html" in fmts
+    fmts = [x for x in fmts if x != "html"]
+    if want_html and "glb" not in fmts:
+        fmts.append("glb")
+    if fmts:
+        args += ["--export", ",".join(fmts)]
     if a.only:
         args += ["--only", a.only]
     rep, rc = run_blender(args)
@@ -361,6 +381,12 @@ def cmd_assemble(a):
         print(f"render: {rep['render']} (views: {rep['render_views']})")
     for e in rep.get("exports", []):
         print(f"exported: {e}")
+    if want_html:
+        spec = _load(a.dir)
+        glb = os.path.join(a.dir, "out", f"{spec.get('name', 'model')}.glb")
+        if os.path.exists(glb):
+            print("exported: " + os.path.relpath(write_viewer(a.dir, spec, glb), a.dir)
+                  + "  (open in a browser: orbit, views, explode, zone toggles)")
     return 0 if not rep["errors"] else 1
 
 

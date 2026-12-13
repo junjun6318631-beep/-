@@ -91,10 +91,10 @@ to check one zone without assembling everything. Two review rounds is usually en
 ## 5. Deliver
 
 ```
-HM assemble <model_dir> --render --export glb,blend
+HM assemble <model_dir> --render --export glb,blend,html
 ```
 
-Formats: `glb` (web, game engines, viewers), `blend`, `fbx`, `obj`, `stl` (3D printing).
+Formats: `html` (a self-contained 3D viewer page the user can open by double-click: orbit, camera views, explode by zone, zone toggles; also good to publish as a page), `glb` (web, game engines, viewers), `blend`, `fbx`, `obj`, `stl` (3D printing).
 Give the user the paths, the final part count per zone, and the render.
 
 ## Cost control
