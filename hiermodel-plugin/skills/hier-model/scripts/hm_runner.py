@@ -125,6 +125,59 @@ def stats(parts):
     return {"parts": len(parts), "base_faces": faces, "by_kind": dict(sorted(kinds.items(), key=lambda x: -x[1]))}
 
 
+def detail_report(parts, zone=None):
+    """Size hierarchy (large / medium / small parts) and bare large parts.
+    Studio hard-surface models read as detailed because of a clear size hierarchy:
+    few large forms, more medium, many small. Targets: L 3-12%, M 20-40%, S 50-75%."""
+    if not parts:
+        return {}
+    bpy.context.view_layer.update()
+    boxes = [(ob, *render.world_bounds([ob])) for ob in parts]
+    if zone:
+        ref = max(Vector(zone["bbox"]["max"]) - Vector(zone["bbox"]["min"]))
+    else:
+        lo, hi = render.world_bounds(parts)
+        ref = max(hi - lo)
+    tiers = {"L": 0, "M": 0, "S": 0}
+    large = []
+    for ob, a, b in boxes:
+        d = sorted(b - a)
+        m = (d[1] * d[2]) ** 0.5 / max(ref, 1e-6)   # visual size ~ sqrt of the largest face area
+        t = "L" if m >= 0.25 else ("M" if m >= 0.07 else "S")
+        tiers[t] += 1
+        if t == "L":
+            large.append((ob, a, b))
+    n = len(parts)
+    pct = {k: round(100 * v / n) for k, v in tiers.items()}
+    # a large part is "bare" if few small/medium parts sit on or near its surface
+    bare = []
+    pad = ref * 0.02
+    centers = [((a + b) / 2, ob) for ob, a, b in boxes]
+    for ob, a, b in large:
+        near = 0
+        for c, o2 in centers:
+            if o2 is ob:
+                continue
+            if all(a[i] - pad <= c[i] <= b[i] + pad for i in range(3)):
+                near += 1
+        ext = b - a
+        dims = sorted(ext)
+        area = dims[1] * dims[2] * 2 + dims[0] * dims[2] * 2
+        dens = near / max(area / (ref * ref), 1e-3)
+        if dens < 6:
+            bare.append({"part": ob.name, "attached_parts": near})
+    hints = []
+    if pct["S"] < 50:
+        hints.append("too few small parts: add bolts/indicators/kitbash/greebles (tertiary pass)")
+    if pct["M"] < 18:
+        hints.append("too few medium parts: add plates, hatches, vents, pistons (secondary pass)")
+    if pct["L"] > 15:
+        hints.append("too many large parts: merge or shrink them; large forms should be few")
+    if bare:
+        hints.append(f"{len(bare)} large parts are bare: panelize/layer them or add a cluster of detail")
+    return {"size_tiers_pct": pct, "tier_counts": tiers, "bare_large": bare[:6], "bare_count": len(bare), "hints": hints}
+
+
 def cmd_build_zone(a):
     spec = S.load(a.model_dir)
     byid = S.zones_by_id(spec)
@@ -144,6 +197,7 @@ def cmd_build_zone(a):
         parts, coll = build_zone_any(spec, a.model_dir, zone, mats)
         rep.update(stats(parts))
         rep["bounds"] = bounds_report(parts, zone)
+        rep["detail"] = detail_report(parts, zone)
         b = rep["budget"]
         rep["budget_use"] = f"{rep['parts']}/{b} ({100 * rep['parts'] // max(1, b)}%)"
         rep["ok"] = True
@@ -186,6 +240,7 @@ def cmd_assemble(a):
     t0 = time.time()
     rep = {"model": spec.get("name"), "target": spec.get("part_budget"), "zones": {}, "errors": {}}
     all_parts = []
+    tier_tot = {"L": 0, "M": 0, "S": 0}
     for z in S.leaves(spec):
         if only and z["id"] not in only:
             continue
@@ -193,12 +248,19 @@ def cmd_assemble(a):
             parts, _ = build_zone_any(spec, a.model_dir, z, mats)
             all_parts += parts
             br = bounds_report(parts, z)
+            dr = detail_report(parts, z)
             rep["zones"][z["id"]] = {"parts": len(parts), "budget": S.budget_of(spec, z["id"]),
-                                     "outside": br["outside_count"]}
+                                     "outside": br["outside_count"], "tiers": dr.get("size_tiers_pct"),
+                                     "bare": dr.get("bare_count", 0)}
+            for k, v in dr.get("tier_counts", {}).items():
+                tier_tot[k] += v
         except Exception as e:
             rep["errors"][z["id"]] = f"{type(e).__name__}: {e}"
     rep["total_parts"] = len(all_parts)
     rep.update({k: v for k, v in stats(all_parts).items() if k != "parts"})
+    n = max(1, sum(tier_tot.values()))
+    rep["detail"] = {"size_tiers_pct": {k: round(100 * v / n) for k, v in tier_tot.items()},
+                     "hints": [], "bare_large": []}
     if a.render and all_parts:
         png = os.path.join(out_dir, "assembled.png")
         render.render_sheet(all_parts, png, views=a.views.split(","), res=a.res, cols=2 if len(a.views.split(",")) == 4 else None)

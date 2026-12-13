@@ -308,6 +308,14 @@ def _print_zone_report(rep):
             print(f"    {w['part']}  by {w['outside_by_m']} m")
     else:
         print("  all parts inside the zone bbox")
+    d = rep.get("detail") or {}
+    if d:
+        t = d["size_tiers_pct"]
+        print(f"  size tiers: large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~3-12 / 20-40 / 50-75)")
+        for h in d["hints"]:
+            print(f"  hint: {h}")
+        for b_ in d["bare_large"]:
+            print(f"    bare: {b_['part']} ({b_['attached_parts']} parts on it)")
     if rep.get("render"):
         print(f"  render: {rep['render']}  (views: {rep['render_views']}; magenta = zone bbox + anchors)")
 
@@ -337,9 +345,18 @@ def cmd_assemble(a):
           + f", {rep.get('base_faces', 0)} faces, {rep['seconds']}s")
     for zid, z in rep["zones"].items():
         flag = f"  {z['outside']} outside bbox" if z["outside"] else ""
-        print(f"  {zid:<20} {z['parts']:>5}/{z['budget']}{flag}")
+        t = z.get("tiers") or {}
+        tiers = f"  L/M/S {t.get('L')}/{t.get('M')}/{t.get('S')}%" if t else ""
+        bare = f"  {z['bare']} bare large" if z.get("bare") else ""
+        print(f"  {zid:<20} {z['parts']:>5}/{z['budget']}{tiers}{bare}{flag}")
     for zid, e in rep["errors"].items():
         print(f"  ERROR {zid}: {e}")
+    d = rep.get("detail") or {}
+    if d:
+        t = d["size_tiers_pct"]
+        print(f"size tiers (per zone, summed): large {t['L']}%  medium {t['M']}%  small {t['S']}%")
+        for h in d["hints"]:
+            print(f"hint: {h}")
     if rep.get("render"):
         print(f"render: {rep['render']} (views: {rep['render_views']})")
     for e in rep.get("exports", []):

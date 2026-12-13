@@ -7,7 +7,7 @@
 
 ![example](skills/hier-model/examples/example_bot/preview.png)
 
-(위 이미지는 동봉된 예제 `example_bot`: 6개 구역 + 좌우 미러 2개, 609 파츠.)
+(위 이미지는 동봉된 예제 `example_bot`: 6개 구역 + 좌우 미러 2개, 725 파츠. 몸통은 디테일 가이드를 적용한 버전.)
 
 ## 구성
 
@@ -19,6 +19,7 @@ hiermodel-plugin/
    ├─ SKILL.md                      오케스트레이터 작업 순서 (/hier-model)
    ├─ references/api.md             구역 코드 API (ctx, detail 헬퍼)
    ├─ references/spec.md            model.json 형식과 분할 요령
+   ├─ references/detailing.md       디테일 가이드: 유명 모델 33개에서 뽑은 12개 규칙 + 체크리스트
    ├─ scripts/hm.py                 CLI (일반 파이썬, Blender를 띄움)
    ├─ scripts/hm_runner.py          Blender 내부 실행기
    ├─ scripts/hmlib/                ctx / detail / shapes / render / spec
@@ -41,6 +42,30 @@ hiermodel-plugin/
 
 파츠 수는 손으로 하나씩 찍지 않고 `panelize`(패널 분할), `bolts`, `vent`, `greebles`, `pipe`,
 `piston`, `radial_array`, `helix` 같은 디테일 헬퍼로 늘립니다. 코드 몇 줄로 수십 파츠가 나옵니다.
+
+## 디테일 가이드 (references/detailing.md)
+
+영화 VFX 로봇(트랜스포머, 퍼시픽 림), 스튜디오 미니어처(밀레니엄 팔콘, 스타 디스트로이어,
+데스 스타, 엔터프라이즈 등), 메카 디자인(건담·건프라, 에반게리온, ED-209, 메탈기어 등),
+CG 테스트 모델(유타 티포트, 스탠퍼드 버니 등) 33개의 위키백과 자료에서 뽑은 12개 규칙입니다.
+특정 디자인을 베끼는 게 아니라 기법만 가져옵니다.
+
+1. 크기 위계: 큰 파츠 3~12%, 중간 20~40%, 작은 파츠 50~75%
+2. 단순한 형태부터, 디테일은 나중에
+3. 디테일은 기능이 있어 보이게 (무작위 잡디테일보다 부품처럼 보이는 묶음)
+4. 작은 반복 디테일이 크기감을 만든다 (사다리, 해치, 표시등, 경고 줄무늬)
+5. 프레임 위에 장갑 (건프라 body on frame)
+6. 큰 면은 패널로 나눈다
+7. 쉬는 면을 남긴다 (바쁜 곳과 조용한 곳의 대비)
+8. 실제 사물 부품을 어휘로 (트럭·건설장비·탱크 부품)
+9. 관절에는 작은 파츠가 많이 ("손목 하나에 보이는 파츠 17개")
+10. 얼굴과 초점 부위에 파츠를 몰아준다
+11. 카메라가 보는 쪽에 디테일 (앞 50%, 옆 30%, 뒤 20%)
+12. 하나의 강한 형태 모티프 + 동물·공학 논리
+
+이를 위한 헬퍼 13개(`chamfer_plate`, `layered_plates`, `hazard_stripes`, `hatch`, `honeycomb`,
+`trench`, `antenna`, `truss`, `ladder`, `tank`, `wheel`, `indicator_row`, `kitbash`)가 추가됐고,
+빌드 리포트가 크기 등급 비율과 "맨살로 남은 큰 파츠"를 알려줘서 어디에 디테일이 부족한지 바로 보입니다.
 
 ## 설치
 

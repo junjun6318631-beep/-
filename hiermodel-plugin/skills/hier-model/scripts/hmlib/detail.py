@@ -287,3 +287,248 @@ def treads(ctx, center, axis, radius, width, n=24, mat="rubber", size=None):
     size = size or (width, 2 * math.pi * radius / n * 0.6, radius * 0.08)
     return radial_array(ctx, n, center, axis, radius,
                         lambda p, fr, k: ctx.box(p, (size[1], size[0], size[2]), mat=mat, orient=fr, name="tread"))
+
+
+# ======================================================================
+# Techniques distilled from studio hard-surface models (see references/detailing.md)
+# ======================================================================
+
+def chamfer_plate(ctx, f, fu0=-0.5, fv0=-0.5, fu1=0.5, fv1=0.5, chamfer=0.2, corners=(1, 1, 1, 1),
+                  height=None, mat="primary"):
+    """Armour plate with cut corners (the mecha-armour silhouette). corners = which of
+    (bottom-left, bottom-right, top-right, top-left) are cut; chamfer = fraction of the short side."""
+    s = f.sub(fu0, fv0, fu1, fv1)
+    height = height if height is not None else _thick(s, 0.06)
+    c = min(s.w, s.h) * chamfer
+    hw, hh = s.w / 2, s.h / 2
+    pts = []
+    for (x, y), cut, (dx1, dy1), (dx2, dy2) in (
+            ((-hw, -hh), corners[0], (0, c), (c, 0)),
+            ((hw, -hh), corners[1], (-c, 0), (0, c)),
+            ((hw, hh), corners[2], (0, -c), (-c, 0)),
+            ((-hw, hh), corners[3], (c, 0), (0, -c))):
+        if cut:
+            pts += [(x + dx1, y + dy1), (x + dx2, y + dy2)]
+        else:
+            pts.append((x, y))
+    return ctx.prism(s.at(0, 0, height / 2), pts, height, mat=mat, orient=f, name="chamfer_plate")
+
+
+def layered_plates(ctx, f, layers=3, shrink=0.78, height=None, mats=("primary",), chamfer=0.18, shift_v=0.0):
+    """Stacked, progressively smaller plates (terraced superstructure / layered armour).
+    Each layer sits on the previous one; shift_v slides upper layers along v."""
+    height = height if height is not None else _thick(f, 0.05)
+    out, base = [], f
+    for k in range(layers):
+        s = 1.0 if k == 0 else shrink ** k
+        sub = base.sub(-0.5 * s, -0.5 * s + shift_v * k, 0.5 * s, 0.5 * s + shift_v * k)
+        sub = sub.offset(height * k)
+        out.append(chamfer_plate(ctx, sub, chamfer=chamfer, height=height, mat=mats[k % len(mats)]))
+    return out
+
+
+def hazard_stripes(ctx, f, n=6, mats=("accent", "dark"), slant=0.35, height=0.002):
+    """Diagonal colour-blocked stripes on a frame (scale cue / warning marking). n parts."""
+    out = []
+    w = f.w / n
+    off = slant * f.h
+    for k in range(n):
+        x0 = -f.w / 2 + k * w
+        pts = [(x0, -f.h / 2), (x0 + w, -f.h / 2), (x0 + w + off, f.h / 2), (x0 + off, f.h / 2)]
+        # clip to frame width
+        pts = [(max(-f.w / 2, min(f.w / 2, x)), y) for x, y in pts]
+        if abs(pts[1][0] - pts[0][0]) + abs(pts[2][0] - pts[3][0]) < 1e-4:
+            continue
+        out.append(ctx.prism(f.at(0, 0, height / 2), pts, height, mat=mats[k % len(mats)],
+                             orient=f, bevel=0, name="stripe"))
+    return out
+
+
+def hatch(ctx, f, fu=0.0, fv=0.0, w=None, h=None, mat="secondary", frame_mat="dark"):
+    """Access hatch: recess frame (4) + door (1) + handle (1) + 2 hinges = 8 parts."""
+    w = w or f.w * 0.35
+    h = h or f.h * 0.35
+    s = Frame(f.at(fu, fv), f.u, f.v, f.n, w, h)
+    out = trim(ctx, s, width=min(w, h) * 0.1, mat=frame_mat)
+    t = _thick(s, 0.05)
+    door = ctx.box(s.at(0, 0, t * 0.6), (w * 0.8, h * 0.8, t * 1.2), mat=mat, orient=f, name="hatch_door")
+    out.append(door)
+    out.append(ctx.box(s.at(0.25, 0, t * 1.5), (w * 0.08, h * 0.3, t), mat="metal", orient=f, name="hatch_handle"))
+    for fv_ in (-0.3, 0.3):
+        out.append(ctx.cyl(s.at(-0.42, fv_, t), t * 0.8, h * 0.15, mat="metal", dir=tuple(f.v), name="hatch_hinge"))
+    return out
+
+
+def honeycomb(ctx, f, cols=6, rows=4, mat="dark", height=None, gap=0.15):
+    """Hexagonal cells (armour mesh, intake grille, sensor array). ~cols*rows parts."""
+    out = []
+    cw = f.w / (cols + 0.5)
+    r = cw / math.sqrt(3) * (1 - gap)
+    rh = f.h / rows
+    height = height or _thick(f, 0.04)
+    for j in range(rows):
+        for i in range(cols):
+            du = -f.w / 2 + cw * (i + 0.5 + 0.5 * (j % 2))
+            dv = -f.h / 2 + rh * (j + 0.5)
+            if abs(du) > f.w / 2 - r * 0.8:
+                continue
+            out.append(ctx.cyl(f.at_abs(du, dv, height / 2), min(r, rh * 0.55), height, verts=6,
+                               mat=mat, orient=f, spin=30, bevel=0, name="hex"))
+    return out
+
+
+def trench(ctx, f, along="u", width=0.3, depth=None, greeble_n=8, mat="dark", wall_mat="secondary"):
+    """A channel running across the frame (built ON the surface: two walls + floor detail),
+    the 'trench run' trick for giving long flat hulls depth. 3 + greeble_n parts."""
+    depth = depth or _thick(f, 0.1, hi=0.08)
+    out = []
+    if along == "u":
+        L, W = f.w, f.h * width
+        for s in (-1, 1):
+            out.append(ctx.box(f.at_abs(0, s * W / 2, depth / 2), (L, W * 0.18, depth), mat=wall_mat, orient=f, name="trench_wall"))
+        floor = Frame(f.center, f.u, f.v, f.n, L, W * 0.8)
+    else:
+        L, W = f.h, f.w * width
+        for s in (-1, 1):
+            out.append(ctx.box(f.at_abs(s * W / 2, 0, depth / 2), (W * 0.18, L, depth), mat=wall_mat, orient=f, name="trench_wall"))
+        floor = Frame(f.center, f.u, f.v, f.n, W * 0.8, L)
+    out.append(ctx.box(floor.at(0, 0, depth * 0.05), (floor.w, floor.h, depth * 0.1), mat=mat, orient=f, name="trench_floor"))
+    out += greebles(ctx, floor.offset(depth * 0.1), n=greeble_n, seed=len(ctx.parts), height=depth * 0.5)
+    return out
+
+
+def antenna(ctx, base, dir=(0, 0, 1), length=0.2, segments=3, r=0.008, tip_mat="accent", mat="metal"):
+    """Telescoping antenna: base mount + tapering segments + tip ball (segments + 2 parts)."""
+    b, d = Vector(base), Vector(dir).normalized()
+    out = [ctx.cyl(tuple(b + d * r), r * 2.2, r * 2, mat="dark", dir=tuple(d), name="antenna_base")]
+    seg = length / segments
+    for k in range(segments):
+        rr = r * (1 - 0.25 * k)
+        a = b + d * (r * 2 + seg * k)
+        out.append(ctx.between(tuple(a), tuple(a + d * seg * 1.02), rr, mat=mat, name="antenna"))
+    out.append(ctx.sphere(tuple(b + d * (r * 2 + length)), r * 1.3, mat=tip_mat, name="antenna_tip"))
+    return out
+
+
+def truss(ctx, a, b, width=0.06, n=6, r=None, mat="dark", up=(0, 0, 1)):
+    """Lattice girder from a to b: 2 rails + n zig-zag diagonals + n+1 rungs (exposed frame)."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    side = d.cross(Vector(up))
+    if side.length < 1e-3:
+        side = d.cross(Vector((1, 0, 0)))
+    side = side.normalized() * width / 2
+    r = r or width * 0.08
+    out = [ctx.between(tuple(a + side), tuple(b + side), r, mat=mat, name="truss_rail"),
+           ctx.between(tuple(a - side), tuple(b - side), r, mat=mat, name="truss_rail")]
+    for k in range(n):
+        p0 = a.lerp(b, k / n)
+        p1 = a.lerp(b, (k + 1) / n)
+        s0, s1 = (side, -side) if k % 2 == 0 else (-side, side)
+        out.append(ctx.between(tuple(p0 + s0), tuple(p1 + s1), r * 0.7, mat=mat, name="truss_diag"))
+    return out
+
+
+def ladder(ctx, a, b, width=0.08, rungs=6, r=0.005, mat="metal", up=(0, -1, 0)):
+    """Two rails + rungs (scale cue). rungs + 2 parts."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    side = d.cross(Vector(up)).normalized() * width / 2
+    out = [ctx.between(tuple(a + side), tuple(b + side), r, mat=mat, name="ladder_rail"),
+           ctx.between(tuple(a - side), tuple(b - side), r, mat=mat, name="ladder_rail")]
+    for k in range(rungs):
+        p = a.lerp(b, (k + 0.5) / rungs)
+        out.append(ctx.between(tuple(p + side), tuple(p - side), r * 0.8, mat=mat, name="ladder_rung"))
+    return out
+
+
+def tank(ctx, center, dir, r, length, straps=2, mat="secondary", strap_mat="dark"):
+    """Capsule tank with strap bands and an end valve (3 + straps + 1 parts)."""
+    c, d = Vector(center), Vector(dir).normalized()
+    body = length - 2 * r
+    out = [ctx.cyl(tuple(c), r, max(body, 1e-3), mat=mat, dir=tuple(d), name="tank")]
+    for s in (-1, 1):
+        out.append(ctx.sphere(tuple(c + d * s * body / 2), r, mat=mat, hemi=True, dir=tuple(d * s), name="tank_cap"))
+    for k in range(straps):
+        p = c + d * (-body / 2 + body * (k + 1) / (straps + 1))
+        out.append(ctx.tube(tuple(p), r * 1.06, r * 0.98, r * 0.25, mat=strap_mat, dir=tuple(d), name="tank_strap"))
+    out.append(ctx.cyl(tuple(c + d * (length / 2 + r * 0.1)), r * 0.2, r * 0.3, mat="metal", dir=tuple(d), name="tank_valve"))
+    return out
+
+
+def wheel(ctx, center, axis, r, width, spokes=5, tread_n=0, mat="rubber", hub_mat="metal"):
+    """Tyre + rim + hub + lug bolts (+ optional tread blocks): 'vehicle-mode kibble' that
+    reads instantly as a car part on a robot. 3 + spokes (+ tread_n) parts."""
+    c, ax = Vector(center), Vector(axis).normalized()
+    out = [ctx.tube(tuple(c), r, r * 0.62, width, mat=mat, dir=tuple(ax), name="tyre"),
+           ctx.cyl(tuple(c), r * 0.63, width * 0.7, mat=hub_mat, dir=tuple(ax), name="rim"),
+           ctx.cyl(tuple(c + ax * width * 0.38), r * 0.2, width * 0.15, mat="dark", dir=tuple(ax), name="hub")]
+    out += bolt_ring(ctx, tuple(c + ax * width * 0.35), tuple(ax), r * 0.34, spokes, r=r * 0.05)
+    if tread_n:
+        out += treads(ctx, tuple(c), tuple(ax), r, width, n=tread_n)
+    return out
+
+
+def indicator_row(ctx, f, n=4, fu0=-0.4, fu1=0.4, fv=0.35, r=None, mats=("glow", "accent")):
+    """Row of small round status lights (cheap, high-contrast tertiary detail). n parts."""
+    r = r or max(0.004, min(f.w, f.h) * 0.025)
+    out = []
+    for k in range(n):
+        fu = fu0 + (fu1 - fu0) * k / max(1, n - 1)
+        out.append(ctx.sphere(f.at(fu, fv, 0), r, mat=mats[k % len(mats)], hemi=True, orient=f, name="indicator"))
+    return out
+
+
+# "nurnies": tiny compound assemblies, each reading as a purposeful component
+def _nurnie_stack(ctx, f, du, dv, s):
+    t = s * 0.3
+    return [ctx.box(f.at_abs(du, dv, t / 2), (s, s * 0.7, t), mat="dark", orient=f, name="nurnie"),
+            ctx.cyl(f.at_abs(du, dv, t + t * 0.4), s * 0.25, t * 0.8, mat="metal", orient=f, name="nurnie")]
+
+
+def _nurnie_valve(ctx, f, du, dv, s):
+    t = s * 0.35
+    return [ctx.cyl(f.at_abs(du, dv, t / 2), s * 0.35, t, mat="metal", orient=f, name="nurnie"),
+            ctx.torus(f.at_abs(du, dv, t), s * 0.35, s * 0.06, mat="accent", orient=f, name="nurnie"),
+            ctx.box(f.at_abs(du, dv, t * 1.4), (s * 0.6, s * 0.1, s * 0.08), mat="dark", orient=f, name="nurnie")]
+
+
+def _nurnie_block(ctx, f, du, dv, s):
+    t = s * 0.25
+    out = [ctx.box(f.at_abs(du, dv, t / 2), (s, s * 0.5, t), mat="secondary", orient=f, name="nurnie")]
+    for k in (-1, 0, 1):
+        out.append(ctx.box(f.at_abs(du + k * s * 0.3, dv, t + t * 0.25), (s * 0.12, s * 0.4, t * 0.5), mat="dark", orient=f, name="nurnie"))
+    return out
+
+
+def _nurnie_pipes(ctx, f, du, dv, s):
+    t = s * 0.12
+    out = []
+    for k in (-1, 1):
+        a = f.at_abs(du - s * 0.45, dv + k * s * 0.15, t)
+        b = f.at_abs(du + s * 0.45, dv + k * s * 0.15, t)
+        out.append(ctx.between(a, b, t, mat="metal", name="nurnie"))
+    out.append(ctx.box(f.at_abs(du, dv, t), (s * 0.15, s * 0.5, t * 2.4), mat="dark", orient=f, name="nurnie"))
+    return out
+
+
+NURNIES = (_nurnie_stack, _nurnie_valve, _nurnie_block, _nurnie_pipes)
+
+
+def kitbash(ctx, f, n=6, seed=0, size=None):
+    """Scatter n small compound 'model-kit' assemblies (2-4 parts each) on a jittered grid.
+    Richer than greebles: each one reads as a functional component. ~3n parts."""
+    import random
+    rng = random.Random(f"{ctx.id}:kb:{seed}")
+    cols = max(1, round(math.sqrt(n * f.w / max(f.h, 1e-6))))
+    rows = max(1, math.ceil(n / cols))
+    cw, ch = f.w / cols, f.h / rows
+    s = size or min(cw, ch) * 0.7
+    cells = [(i, j) for i in range(cols) for j in range(rows)]
+    rng.shuffle(cells)
+    out = []
+    for i, j in cells[:n]:
+        du = -f.w / 2 + cw * (i + 0.5)
+        dv = -f.h / 2 + ch * (j + 0.5)
+        out += rng.choice(NURNIES)(ctx, f, du, dv, s * rng.uniform(0.75, 1.0))
+    return out

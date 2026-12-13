@@ -39,7 +39,11 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
   step; subagents cannot spawn their own subagents, so all splitting happens here in the spec.
 - Mirror symmetric halves with `mirror_of` (build `arm_L` only; `arm_R` is generated).
 - Put `anchors` where zones touch and list them in `connections`.
-- Write `style.language` - the shared design vocabulary every builder will follow.
+- Write `style.language` - the shared design vocabulary every builder will follow: one shape
+  motif, one real-world parts source, one anatomy/engineering source
+  (`references/detailing.md` R8, R12).
+- Weight budgets by attention, not volume: head/face and hands ~1.5-2x per volume, front
+  over back (detailing.md R10, R11).
 
 Then `HM validate <model_dir>` until there are no errors, and `HM tree <model_dir>` to show
 the user the plan (zones, budgets) in a few lines before spending tokens on building.
@@ -76,6 +80,8 @@ Look at `out/assembled.png` (front, left, iso, iso_back). Check:
 - proportions and silhouette against the subject
 - consistency: colours, plate style and detail density feel like one model
 - part total near target; zones far under budget are usually under-detailed
+- the report's size tiers (aim large 3-12%, medium 20-40%, small 50-75%) and bare large parts;
+  for fixes, quote the matching rule from `references/detailing.md` to the builder
 
 For fixes, send the specific zone's builder (resume it if possible, else a new one with the
 contract) concrete instructions: "forearm armour is 3 cm too far forward; move it to y=0",
@@ -107,4 +113,6 @@ Give the user the paths, the final part count per zone, and the render.
 - `scripts/hmlib/` - `ctx` (zone API), `detail` (helpers), `shapes`, `render`, `spec`
 - `references/api.md` - the zone-module API; builders read it, you need it only to fix code
 - `references/spec.md` - model.json format and planning rules
-- `examples/example_bot/` - a complete small model (6 built zones + 2 mirrors, ~600 parts)
+- `references/detailing.md` - how to add detail: 12 rules from 33 famous models, a detail-pass
+  checklist, and how to read the size-tier metrics
+- `examples/example_bot/` - a complete small model (6 built zones + 2 mirrors, ~720 parts; torso shows the detailing checklist)

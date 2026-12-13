@@ -118,7 +118,27 @@ All return the list of parts made. Sizes default to fractions of the frame.
 | `D.helix(ctx, n, center, axis, r0, r1, length, turns, make)` | n*k | along a helix (drill flutes, springs) |
 | `D.treads(ctx, center, axis, radius, width, n=24)` | n | tyre / track blocks |
 
+Technique helpers (why and when: `references/detailing.md`):
+
+| helper | parts | use |
+|---|---|---|
+| `D.chamfer_plate(ctx, f, fu0, fv0, fu1, fv1, chamfer=0.2, corners=(1,1,1,1))` | 1 | armour plate with cut corners (bl, br, tr, tl) |
+| `D.layered_plates(ctx, f, layers=3, shrink=0.78, mats=("primary",), shift_v=0)` | layers | stacked terraced armour (frame-then-armour look) |
+| `D.hazard_stripes(ctx, f, n=6, mats=("accent","dark"), slant=0.35)` | n | diagonal warning stripes: colour block + scale cue |
+| `D.hatch(ctx, f, fu, fv, w, h)` | 8 | access hatch: frame, door, handle, hinges |
+| `D.honeycomb(ctx, f, cols=6, rows=4)` | ~cols*rows | hex grille / armour mesh / sensor array |
+| `D.trench(ctx, f, along="u", width=0.3, greeble_n=8)` | 3+n | channel with walls and floor detail across a long face |
+| `D.antenna(ctx, base, dir, length=0.2, segments=3)` | segments+2 | telescoping antenna |
+| `D.truss(ctx, a, b, width=0.06, n=6)` | n+2 | lattice girder: exposed frame |
+| `D.ladder(ctx, a, b, width=0.08, rungs=6, up=normal)` | rungs+2 | human-scale cue |
+| `D.tank(ctx, center, dir, r, length, straps=2)` | 4+straps | capsule tank with straps and valve |
+| `D.wheel(ctx, center, axis, r, width, spokes=5, tread_n=0)` | 3+spokes | tyre, rim, hub, lug bolts: vehicle parts on a robot |
+| `D.indicator_row(ctx, f, n=4, fu0, fu1, fv)` | n | small status lights |
+| `D.kitbash(ctx, f, n=6, seed=0)` | ~3n | compound "model-kit" assemblies that read as components (better than greebles) |
+
 ## Patterns and pitfalls
+
+For how much detail goes where, follow the checklist in `references/detailing.md` section 2.
 
 Work in three passes and check `ctx.remaining` as you go:
 

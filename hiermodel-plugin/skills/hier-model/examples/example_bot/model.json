@@ -14,7 +14,7 @@
       1.9
     ]
   },
-  "part_budget": 640,
+  "part_budget": 774,
   "style": {
     "palette": {
       "primary": [
@@ -47,7 +47,7 @@
           1.6
         ]
       },
-      "budget": 106,
+      "budget": 240,
       "brief": "Chest armour with intake vents, a central glowing core, back pack with exhaust pipes.",
       "anchors": {
         "neck": [

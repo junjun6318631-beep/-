@@ -14,13 +14,16 @@ say which.
 
 ## Steps
 
-1. Read `<dir of hm.py>/../references/api.md` (the API) and `<model_dir>/model.json`.
+1. Read `<dir of hm.py>/../references/api.md` (the API), sections 1-2 of
+   `<dir of hm.py>/../references/detailing.md` (how to add detail), and `<model_dir>/model.json`.
    Skim one existing zone in `<model_dir>/zones/` if there is one, for style consistency.
 2. Run `python3 <hm.py> new-zone <model_dir> <zone>` (skip if the file exists) and write
    `build(ctx)` in `zones/<zone>.py` in three passes:
    - primary forms: the big masses that fill the bbox and touch every anchor
    - secondary forms: armour plates, frames, joints, pistons, panel splits
    - tertiary detail: bolts, vents, greebles, lights, cables
+   For passes 2-3 follow the detail pass checklist in detailing.md section 2 (frame vs armour,
+   panels with rest areas, joints, function clusters, scale cues, fasteners).
    Use the `D.*` helpers for repetition; hand-place only distinctive parts.
 3. Build and look: `python3 <hm.py> build <model_dir> <zone> --render`, then Read the PNG it
    reports (front | left | iso; magenta = your bbox and anchors).
@@ -32,7 +35,9 @@ say which.
 - the build report has no errors and **85-110% of the budget** is used
 - nothing sticks out of the bbox by more than a centimetre or two
 - every anchor has a joint/mount part on it, and it reads as the thing in the brief
-- surfaces are broken up: no large plain face without panels, trim or detail
+- surfaces are broken up: no bare large part in view (the report lists them), except
+  deliberate calm areas
+- size tiers near large 3-12% / medium 20-40% / small 50-75%
 
 ## Rules
 
