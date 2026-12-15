@@ -70,13 +70,13 @@ def build(ctx):
     ctx.sphere(tuple(wr), 0.14, mat="primary", name="wrist")
 
     # ---- foot
-    heel = V(0.82, -1.08, 0.13)
+    heel = V(0.82, -1.08, 0.15)
     knuckle_y = -1.47
     ctx.sphere(tuple(heel), 0.15, mat="primary", name="heel")
     ctx.loft([tuple(wr), (0.82, -1.28, 0.2), (0.82, -1.45, 0.12)], CIRC,
-             [(0.14, 0.12), (0.22, 0.12), (0.34, 0.1)], mat="primary", up=(1, 0, 0), samples=3, name="palm")
+             [(0.14, 0.13), (0.24, 0.11), (0.36, 0.09)], mat="primary", up=(0, 0, 1), samples=3, name="palm")
     # cream sole under the palm
-    ctx.sphere((0.82, -1.3, 0.05), 0.2, mat="secondary", name="palm_pad")
+    ctx.sphere((0.82, -1.3, 0.1), 0.1, mat="secondary", name="palm_pad")
     xs = [0.52, 0.72, 0.92, 1.12]
     tips = []
     for i, x in enumerate(xs):
@@ -93,7 +93,7 @@ def build(ctx):
         ctx.sphere(tuple(tip + V(0, 0, -0.025)), 0.045, mat="secondary", name="toe_tip_pad")
         # claw
         d = (tip - mid).normalized()
-        claw(ctx, tuple(tip), tuple(d + V(0, 0, 0.05)), 0.19, 0.055, down=(0, 0, -1), name="claw")
+        claw(ctx, tuple(tip), tuple(d + V(0, 0, 0.05)), 0.17, 0.055, down=(0, 0, -1), name="claw")
         ctx.torus(tuple(tip), 0.066, 0.016, mat="bone", dir=tuple(d), minor=6, name="claw_sheath")
         # scales on the toe and knuckle
         for t in (0.3, 0.7):
@@ -126,7 +126,7 @@ def build(ctx):
             scale(ctx, (x if x < 1.2 else 1.15, y, 0.2 - r * 0.03), (0, 0.2, 1), (0, -1, -0.2), 0.16,
                   mat=MATS[(r + c) % 3], name="foot_scale")
     # elbow spikes: one big back-pointing, a few smaller around it
-    spike(ctx, tuple(el + V(0.05, 0.14, 0.02)), (0.3, 1, 0.1), 0.4, 0.075, mat="bone", bend=0.3,
+    spike(ctx, tuple(el + V(0.05, 0.14, 0.02)), (0.3, 1, 0.1), 0.3, 0.07, mat="bone", bend=0.3,
           back=(0, 0, -1), name="elbow_spike")
     spike(ctx, tuple(el + V(0.17, 0.08, 0.1)), (0.9, 0.5, 0.3), 0.25, 0.05, mat="bone", bend=0.3,
           back=(0, 1, 0), name="elbow_spike")

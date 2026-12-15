@@ -44,3 +44,13 @@ def build(ctx):
     p0 = spine(t0 + 0.004)
     rx, rz = radius(t0 + 0.004)
     ctx.torus(tuple(p0), rx * 1.0, 0.05, mat="scale3", dir=tuple(tangent(t0)), minor=6, name="tail_collar")
+
+    # big armour scales along the upper flanks (medium parts)
+    from shared import scale
+    for s_angle in (55, 125):
+        for i in range(7):
+            f = (i + 0.5) / 7
+            t = t0 + span * f
+            p, nn = body_point(t, s_angle, out=0.0)
+            scale(ctx, tuple(p), tuple(nn), tuple(tangent(t)), 0.26 - 0.1 * f, mat="scale3", lift=0.45,
+                  name="armour_scale")
