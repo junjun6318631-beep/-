@@ -21,6 +21,25 @@ def build(ctx):
     for a, b, per, size in segs[:3]:
         scale_band(ctx, a, b, 195, 225, 2, 2, size, mat="scale3")
 
+    # flank muscle ridges: chunky lofts (medium parts) along each side
+    prof = [(math.cos(2 * math.pi * k / 8), math.sin(2 * math.pi * k / 8)) for k in range(8)]
+    for a_deg in (15, 165, 205, 335):
+        for (ta, tb) in ((0.77, 0.84), (0.84, 0.91), (0.91, 0.97)):
+            path, sc = [], []
+            for i in range(5):
+                t = ta + (tb - ta) * i / 4
+                pp, nn = body_point(t, a_deg, out=0.0)
+                rr = radius(t)[0] * 0.2 * math.sin(math.pi * (i + 0.5) / 5.0) + 0.012
+                path.append(tuple(pp)); sc.append((rr * 1.3, rr))
+            ctx.loft(path, prof, sc, mat="scale3" if a_deg in (205, 335) else "scale2", up=(0, 0, 1),
+                     samples=3, name="tail_ridge")
+    # dorsal pad plates between spikes (bigger cream-red bumps)
+    for i in range(9):
+        t = 0.78 + 0.2 * i / 8
+        pp, nn = body_point(t, 90, out=0.0)
+        r = radius(t)[1] * 0.55 + 0.02
+        ctx.sphere(tuple(pp), r, mat="scale2", dir=tuple(nn), hemi=True, name="dorsal_pad")
+
     # side knobs (bone) near the base
     for s in (1, -1):
         for i in range(4):
@@ -41,7 +60,7 @@ def build(ctx):
                 (0.17 * k, 0.2 * k), (0.07 * k, 0.1 * k), (0.06 * k, 0.0)]
     z = tip.z
     ctx.prism((tip.x, tip.y, z), outline(1.0), 0.035, mat="bone", smooth=4, rot=(0, 0, ang), name="fin_rim")
-    ctx.prism((tip.x, tip.y, z + 0.012), [(x * 0.86, y * 0.86 + 0.045) for x, y in outline(1.0)], 0.04,
+    ctx.prism((tip.x, tip.y, z + 0.012), [(x * 0.86, y * 0.86 + 0.045) for x, y in outline(1.0)], 0.05,
               mat="membrane", smooth=4, rot=(0, 0, ang), name="fin_membrane")
     side = Vector((d.y, -d.x, 0))
 
