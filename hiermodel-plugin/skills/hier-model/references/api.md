@@ -33,7 +33,19 @@ Every primitive call creates exactly **one part** (one Blender object) and retur
 | `ctx.style` | `spec["style"]` (palette, bevel, language) |
 
 Materials: names from the palette. Defaults always exist:
-`primary secondary dark metal accent rubber glass glow` (glow is emissive).
+`primary secondary dark metal accent rubber glass glow` (glow is emissive). Some presets add
+roles (`yellow`, `glow2`, `chrome`); the contract lists them in `style.materials`. Choose roles
+by job (shell, frame, trim, warning, light); the style preset decides the colours and physical
+material (glass refracts, metal reflects, skin scatters). A spec may add its own roles
+(`"bone"`, `"fur"`, `"lacquer"`); the contract lists them.
+
+Shared code: the model folder is on `sys.path` during builds, so repeated structures can live
+in `<model_dir>/shared.py` and be called from several zone modules
+(`from shared import build_leg`; see `examples/spider_bot`).
+
+Style shape rules are applied for you: `style.shape.max_verts` caps `verts` on round parts,
+`flat` makes every part faceted, `voxel` turns every part into a grid-snapped axis-aligned box
+(rotations are dropped). Bevel width/segments come from the style too.
 
 Going past ~1.6x the budget raises `BudgetExceeded` (stops runaway loops).
 
@@ -66,7 +78,32 @@ ctx.wedge(center, size, mat="primary", **orient)    # full height at local -Y, s
 ctx.lathe(center, [(r,z),...], mat="metal", **orient)
     # revolve a profile around local Z: drill bits, nozzles, stepped barrels. r=0 closes an end
 ctx.between(a, b, r, mat="metal", r2=None)          # cylinder from point a to point b
+ctx.loft(path, profile, scales=1.0, mat="primary", up=(0,0,1), cap=True)
+    # sweep a closed 2D profile [(x,y),...] along a 3D path (world points); scales = one
+    # (sx,sy) or number per path point. Organic and streamlined forms boxes and lathes cannot
+    # make: half an eggplant (half-ellipse profile, teardrop widths), fish, leaves, horns,
+    # blades, bananas, tapered limbs, handles. Profile x = sideways, y = towards `up`.
 ```
+
+## Repeat: copy / array / radial (build once, reuse)
+
+```python
+with ctx.group() as leg:                 # collect the parts made inside the block
+    build_leg(ctx, ...)
+ctx.radial(leg, 8, axis=(0,0,1), center=(0,0,0))          # 8 round an axis (originals = copy 0)
+ctx.radial([sepal], 5, axis=d, center=base, angle=150)    # spread over an arc, ends included
+ctx.array([post], 6, move=(0.16, 0, 0))                   # a row: each copy one step further
+ctx.array([step], 20, move=(0, 0, 0.18), rot=(0, 0, 18))  # spiral staircase
+ctx.copy(parts, move=, rot=, axis=, angle=, about=, scale=, mirror="x")   # one transformed copy
+```
+
+Copies share mesh data (`linked=True`, the default): the .blend and .glb store the mesh once,
+so 200 identical bolts cost one mesh (the source's auto-bevel is baked into it first).
+Texture operations on one copy (`displace`, bump recipes) give that copy its own mesh first,
+so the others stay as they were. Each copy is still a part in the budget. `mirror=` bakes a
+real mirrored mesh (no negative scale). All return the new parts. Use these for anything that
+repeats exactly - legs, spokes, petals, gill ridges, scoring cuts, windows, rivets, rungs;
+vary what should vary (size, colour) by building a few variants and copying each.
 
 `bevel="auto"` adds a small bevel modifier sized from the part (none on tiny parts);
 pass `bevel=0` to disable or a number in metres. Bevels do not count as parts.
@@ -135,6 +172,57 @@ Technique helpers (why and when: `references/detailing.md`):
 | `D.wheel(ctx, center, axis, r, width, spokes=5, tread_n=0)` | 3+spokes | tyre, rim, hub, lug bolts: vehicle parts on a robot |
 | `D.indicator_row(ctx, f, n=4, fu0, fu1, fv)` | n | small status lights |
 | `D.kitbash(ctx, f, n=6, seed=0)` | ~3n | compound "model-kit" assemblies that read as components (better than greebles) |
+
+## Texture (surfaces that need many small things)
+
+Do not build texture out of hundreds of loose parts; it reads as beads glued on. Use these
+(details and the 33 recipes: `references/textures.md`, `hm.py textures`):
+
+```python
+ctx.texture(part, "rock")                              # recipe on one part
+ctx.texture([core] + parts, "fried_batter", lump=0.003) # fuse recipes take a list
+ctx.texture(mound, "rice_grains", n=2600, mat=lambda p, n, rng: "rice")   # scatter recipes
+ctx.fuse(parts, voxel=0.001)          # overlapping parts -> one smooth continuous surface
+ctx.displace(part, strength, scale, kind="noise")       # relief along the normals
+ctx.scatter(target, n, shape="grain", size=(L, W), align="tangent", mat=..., where=...,
+            points=[(p, n, (L, W), mat), ...])         # many items -> ONE part
+```
+
+ctx.coat(part_or_parts, thickness, mat=..., coverage=1.0, lump=None, where=None)
+    # dip in a coating that follows the WHOLE surface: batter, breading, chocolate, moss, snow,
+    # mud. coverage < 1 leaves noise-shaped bare windows; mat may be f(p, n, rng).
+ctx.glaze(part_or_parts, mat="tare", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None)
+    # a thin glossy film poured over the TOP faces in patches: sauce, syrup, honey, glaze,
+    # melted butter, varnish runs, rain film. Give it a transmissive coated material.
+
+Each result is one part (`ob["hm_items"]` = items merged); reports show parts and items.
+Voxel remeshing rounds edges: fuse/displace organic things, use bump recipes on machined parts.
+
+## Neighbours (zones with `rests_on`) and finish passes
+
+```python
+hit = ctx.surface_top(x, y)               # ((x, y, z), normal) of the topmost surface below, or None
+hit = ctx.surface_below(p)                # first surface straight below point p
+ctx.place_on(parts, at=(x, y), gap=0.0, sink=0.0)   # slide over (x, y), then drop until touching
+c = ctx.contact(parts)                    # {"gap": m (>0 floating), "sink": m (>0 buried)}
+# onto="rice" picks one of the rests_on zones (default: all of them)
+```
+
+Build a piece roughly in place, collect it with `ctx.group()`, then `place_on` it. `sink` presses
+soft things in (tempura into rice: 3-4 mm; a cushion: 1 cm); `gap` leaves air. Only the zone's
+`rests_on` zones are visible, as simplified surfaces (~20k triangles): use them for heights and
+contact, not for fine detail.
+
+Finish passes (model.json `finish`, module `finish/<id>.py`) also see the parts of their target
+zones, read-only:
+
+```python
+crusts = ctx.find("veg.*batter*")         # name glob; names are <zone>.<kind>.<nnnn>
+fused = ctx.find(zone="prawns", kind="fused")
+rice = ctx.zone_parts("rice")
+ctx.glaze(crusts + fused, mat="tare", coverage=0.5)    # new parts on top of theirs
+ctx.coat(ctx.find("roof.*"), 0.02, mat="snow", where=lambda p, n: n[2] > 0.5)
+```
 
 ## Patterns and pitfalls
 

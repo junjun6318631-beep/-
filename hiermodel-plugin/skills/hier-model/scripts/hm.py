@@ -2,13 +2,25 @@
 """hm - hierarchical modelling pipeline CLI (runs on plain Python; launches Blender).
 
   hm.py doctor                         find Blender / bpy
-  hm.py init <dir> [--name N] [--example]   new model folder (model.json + zones/)
+  hm.py styles [id] [--json]           list the 20 style presets / show one
+  hm.py materials [name]               physical material library (glass, metals, skin, ...)
+  hm.py textures [name]                texture recipes: which method (fuse/displace/scatter/bump) per surface
+  hm.py init <dir> [--name N] [--example [spider_bot|tendon]] [--style id]   new model folder
   hm.py validate <dir> [--strict]      check the spec (bboxes, budgets, anchors, mirrors)
   hm.py tree <dir>                     zone hierarchy with budgets and build status
   hm.py tasks <dir> [--json]           leaf zones to hand to zone-builder agents
   hm.py new-zone <dir> <zone>          write a zones/<zone>.py skeleton with its contract
-  hm.py build <dir> <zone> [--render] [--views front,left,iso] [--res 512] [--blend]
-  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b]
+  hm.py build <dir> <zone> [--render] [--views front,left,iso] [--res 512] [--blend] [--preset id]
+  hm.py build <dir> [all] [-j 2] [--force]      every out-of-date zone, wave by wave (rests_on order)
+  hm.py build <dir> <group> --children          the leaves of a group zone
+  hm.py build <dir> <finish_id>                 one finish pass over the (cached) assembled zones
+  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b] [--preset id]
+                       [--no-cache]             reuses cached zones (out/zones/*.parts.blend) whose hash matches
+  hm.py selftest [--quick] [--keep]             build the examples and check the pipeline end to end
+  hm.py viewer <dir> [--out file.html] [--preset id] [--no-build]   self-contained 3D viewer with a style panel
+
+--preset tries another style on an existing model without editing model.json.
+--engine cycles renders with physically based light (glass, coat, subsurface); slower than workbench.
 
 Blender is found via $HM_BLENDER (blender binary), $HM_PYTHON (a python that can
 `import bpy`), `blender` on PATH, or this python if it has bpy.
@@ -23,6 +35,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hmlib import spec as S  # noqa: E402
+from hmlib import styles as ST  # noqa: E402
 
 SKILL_DIR = os.path.dirname(HERE)
 
@@ -50,7 +63,7 @@ def find_blender():
     return None, None
 
 
-def run_blender(args, timeout=1800):
+def run_blender(args, timeout=1800, fatal=True):
     kind, path = find_blender()
     if not kind:
         sys.exit("Blender not found. Run `hm.py doctor` for install options.")
@@ -66,8 +79,12 @@ def run_blender(args, timeout=1800):
             rep = json.loads(line[len("HM_REPORT "):])
     if rep is None:
         tail = "\n".join((r.stdout + "\n" + r.stderr).strip().splitlines()[-30:])
-        print("Blender run failed (no report). Last output:\n" + tail)
-        sys.exit(2)
+        msg = ("Blender stopped before writing a report (crash, out of memory, or killed). "
+               "Last output:\n" + tail)
+        if fatal:
+            print(msg)
+            sys.exit(2)
+        return {"ok": False, "zone": args[2] if len(args) > 2 else "?", "error": msg}, r.returncode
     return rep, r.returncode
 
 
@@ -92,68 +109,109 @@ Headless Linux also needs libEGL for previews:  apt-get install -y libegl1 libgl
     return 1
 
 
-EXAMPLE = {
-    "name": "example_bot",
-    "unit": "m",
-    "notes": "Z up, model faces -Y, +X = model's left (_L).",
-    "bounds": {"min": [-0.6, -0.35, 0.0], "max": [0.6, 0.35, 1.9]},
-    "part_budget": 1400,
-    "style": {
-        "palette": {"primary": [0.75, 0.12, 0.1], "secondary": [0.85, 0.85, 0.88]},
-        "bevel": 0.012,
-        "detail_density": 1.0,
-        "language": "boxy industrial mech: chamfered armour plates over dark mechanical frame, exposed pistons at joints",
-    },
-    "zones": [
-        {"id": "torso", "bbox": {"min": [-0.32, -0.25, 1.0], "max": [0.32, 0.25, 1.6]}, "budget": 240,
-         "brief": "Chest armour with intake vents, a central glowing core, back pack with exhaust pipes.",
-         "anchors": {"neck": [0, 0, 1.6], "shoulder_L": [0.32, 0, 1.48], "waist": [0, 0, 1.0]}},
-        {"id": "head", "bbox": {"min": [-0.12, -0.14, 1.6], "max": [0.12, 0.12, 1.88]}, "budget": 120,
-         "brief": "Helmet with visor, antennae, side lenses.", "anchors": {"neck": [0, 0, 1.6]}},
-        {"id": "arm_L", "bbox": {"min": [0.32, -0.14, 0.75], "max": [0.58, 0.14, 1.6]}, "brief": "Left arm group",
-         "anchors": {"shoulder_L": [0.32, 0, 1.48]}},
-        {"id": "upper_arm_L", "parent": "arm_L", "bbox": {"min": [0.32, -0.14, 1.15], "max": [0.58, 0.14, 1.6]},
-         "budget": 110, "brief": "Shoulder pauldron (big armour block) + upper arm frame + elbow piston.",
-         "anchors": {"elbow_L": [0.46, 0, 1.15]}},
-        {"id": "forearm_L", "parent": "arm_L", "bbox": {"min": [0.36, -0.12, 0.75], "max": [0.56, 0.12, 1.15]},
-         "budget": 130, "brief": "Forearm armour, wrist joint, three-fingered claw hand.",
-         "anchors": {"elbow_L": [0.46, 0, 1.15]}},
-        {"id": "arm_R", "mirror_of": "arm_L", "bbox": {"min": [-0.58, -0.14, 0.75], "max": [-0.32, 0.14, 1.6]}},
-        {"id": "pelvis", "bbox": {"min": [-0.25, -0.2, 0.85], "max": [0.25, 0.2, 1.0]}, "budget": 90,
-         "brief": "Hip block with skirt armour plates and hip joints.",
-         "anchors": {"waist": [0, 0, 1.0], "hip_L": [0.15, 0, 0.88]}},
-        {"id": "leg_L", "bbox": {"min": [0.04, -0.25, 0.0], "max": [0.3, 0.2, 0.88]}, "budget": 220,
-         "brief": "Thigh, knee guard, shin with pistons, big boxy foot.", "anchors": {"hip_L": [0.15, 0, 0.88]}},
-        {"id": "leg_R", "mirror_of": "leg_L", "bbox": {"min": [-0.3, -0.25, 0.0], "max": [-0.04, 0.2, 0.88]}},
-    ],
-    "connections": [
-        {"a": "torso.neck", "b": "head.neck"},
-        {"a": "torso.shoulder_L", "b": "arm_L.shoulder_L"},
-        {"a": "upper_arm_L.elbow_L", "b": "forearm_L.elbow_L"},
-        {"a": "torso.waist", "b": "pelvis.waist"},
-        {"a": "pelvis.hip_L", "b": "leg_L.hip_L"},
-    ],
+BLANK = {
+    "name": "model", "units": "m", "part_budget": 60, "seed": 1,
+    "bounds": {"min": [-0.5, -0.5, 0.0], "max": [0.5, 0.5, 1.0]},
+    "style": {"preset": "hard_surface_real", "palette": {}, "language": ""},
+    "zones": [{"id": "main", "bbox": {"min": [-0.5, -0.5, 0.0], "max": [0.5, 0.5, 1.0]}, "budget": 60,
+               "brief": "Describe what this zone builds."}],
 }
 
-BLANK = {
-    "name": "model", "unit": "m", "notes": "Z up, model faces -Y, +X = model's left (_L).",
-    "bounds": {"min": [-1, -1, 0], "max": [1, 1, 2]}, "part_budget": 1500,
-    "style": {"palette": {}, "bevel": 0.01, "detail_density": 1.0, "language": ""},
-    "zones": [], "connections": [],
-}
+EXAMPLES = {"spider_bot": "1200-part realistic horror spider robot (hard surface, shared leg builder)",
+            "tendon": "tempura rice bowl (food: coat batter, loft eggplant, radial copies, 2600 rice grains)"}
 
 
 def cmd_init(a):
+    """New model folder. --example [spider_bot|tendon] copies a bundled example (spec, shared.py, zones)."""
+    import shutil
     os.makedirs(os.path.join(a.dir, "zones"), exist_ok=True)
     p = os.path.join(a.dir, "model.json")
     if os.path.exists(p) and not a.force:
         sys.exit(f"{p} exists (use --force to overwrite)")
-    data = json.loads(json.dumps(EXAMPLE if a.example else BLANK))
+    if a.example:
+        if a.example not in EXAMPLES:
+            sys.exit(f"unknown example '{a.example}': " + ", ".join(EXAMPLES))
+        EXAMPLE_DIR = os.path.join(SKILL_DIR, "examples", a.example)
+        with open(os.path.join(EXAMPLE_DIR, "model.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        for fn in os.listdir(os.path.join(EXAMPLE_DIR, "zones")):
+            if fn.endswith(".py"):
+                shutil.copy(os.path.join(EXAMPLE_DIR, "zones", fn), os.path.join(a.dir, "zones", fn))
+        shutil.copy(os.path.join(EXAMPLE_DIR, "shared.py"), os.path.join(a.dir, "shared.py"))
+    else:
+        data = json.loads(json.dumps(BLANK))
     if a.name:
         data["name"] = a.name
+    if a.style:
+        if a.style not in ST.STYLES:
+            sys.exit(f"unknown style '{a.style}'. Run `hm.py styles` for the list.")
+        # the preset supplies palette, bevel, shape and language; keep only overrides in the spec
+        data["style"] = {"preset": a.style, "palette": {}, "language": ""}
     with open(p, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
-    print(f"wrote {p}" + (" (example spec)" if a.example else ""))
+    print(f"wrote {p}" + (f" ({a.example} example: spec, shared.py and zones/)" if a.example else ""))
+    return 0
+
+
+def cmd_styles(a):
+    if a.json:
+        print(json.dumps(ST.STYLES if not a.id else ST.STYLES.get(a.id), indent=1, ensure_ascii=False))
+        return 0
+    if not a.id:
+        for pid, ko, en, summ in ST.summary_rows():
+            print(f"{pid:<18} {ko} / {en}\n{'':<18} {summ}")
+        print("\nShow one: hm.py styles <id>.  Full guide: references/styles.md#<id>.  "
+              "Use: \"style\": {\"preset\": \"<id>\"} in model.json")
+        return 0
+    st = ST.STYLES.get(a.id)
+    if not st:
+        sys.exit(f"unknown style '{a.id}'. Run `hm.py styles` for the list.")
+    k = st["ko"]
+    print(f"{a.id}: {st['name_ko']} / {st['name_en']}\n  {k['summary']}")
+    print("  shape:  " + "\n          ".join(k["shape"]))
+    print("  colour: " + "\n          ".join(k["color"]))
+    print("  avoid:  " + "\n          ".join(k["avoid"]))
+    print(f"  language: {st['language']}")
+    print("  palette: " + ", ".join(
+        f"{r} " + (v.get("material") or str(v.get("color"))) + (f" emit {v['emit']}" if v.get("emit") else "")
+        for r, v in st["palette"].items()))
+    t = st["tiers"]
+    print(f"  bevel {st['bevel']} m x{st['bevel_segments']} seg, shape {st['shape']}, "
+          f"tiers L{t['L']} M{t['M']} S{t['S']}, bolts/rivets max {st['fastener_max_pct']}%")
+    print(f"  guide: references/styles.md#{a.id}")
+    return 0
+
+
+def cmd_textures(a):
+    sys.path.insert(0, os.path.join(SKILL_DIR, "scripts"))
+    src = open(os.path.join(HERE, "hmlib", "textures.py"), encoding="utf-8").read()
+    # textures.py imports mathutils (Blender); read the table without importing it
+    import re
+    rows = re.findall(r'"(\w+)":\s+\{"ko": "([^"]+)", "method": "([^"]+)",\s*"use": "([^"]+)"', src)
+    for k, ko, meth, use in rows:
+        if a.name and a.name != k:
+            continue
+        print(f"{k:<16} {ko:<16} {meth:<36} {use}")
+    print('\nuse in a zone: ctx.texture(part, "rock") / ctx.texture([core] + lumps, "fried_batter")'
+          '\nguide: references/textures.md')
+    return 0
+
+
+def cmd_materials(a):
+    from hmlib import materials as M
+    if a.name:
+        d = M.get(a.name)
+        if not d:
+            sys.exit(f"unknown material '{a.name}'")
+        print(json.dumps({k: v for k, v in d.items()}, ensure_ascii=False, indent=1))
+        if d.get("ior"):
+            print(f"normal-incidence reflectance F0 = {100 * M.f0_of_ior(float(d['ior'])):.1f}%")
+        return 0
+    for n, d in M.LIBRARY.items():
+        tags = [t for t in ("transmission", "coat", "sheen", "sss", "emit") if d.get(t)]
+        kind = "metal" if d.get("metal") else ("transparent" if d.get("transmission") else "dielectric")
+        print(f"{n:<16} {d['ko']:<14} {kind:<11} {' '.join(tags):<22} {d['use']}")
+    print('\nuse in model.json: "palette": {"glass": {"material": "lens", "absorb": "#b0100c"}}')
     return 0
 
 
@@ -186,7 +244,9 @@ def _zone_status(d, zid):
 
 
 def cmd_tree(a):
+    from hmlib import zonehash as Z
     spec = _load(a.dir)
+    st = Z.status(spec, os.path.abspath(a.dir))
 
     def walk(z, depth):
         zid = z["id"]
@@ -196,20 +256,26 @@ def cmd_tree(a):
             tag = f"mirror of {z['mirror_of']}"
         elif S.is_leaf(spec, zid):
             mod, rep = _zone_status(a.dir, zid)
-            if rep and rep.get("ok"):
+            if rep and rep.get("ok") and st.get(zid) == "stale":
+                tag = "STALE (changed since built)"
+            elif rep and rep.get("ok"):
                 tag = f"built {rep['parts']} parts" + (f", {rep['bounds']['outside_count']} outside bbox" if rep['bounds']['outside_count'] else "")
             elif rep:
                 tag = "BUILD FAILED"
             else:
                 tag = "module written" if mod else "todo"
-        print(f"{'  ' * depth}{zid:<{24 - 2 * depth}} budget {b:>5}  {tag}")
+        ro = S.zones_by_id(spec)[zid].get("rests_on")
+        print(f"{'  ' * depth}{zid:<{24 - 2 * depth}} budget {b:>5}  {tag}" + (f"  (rests on {', '.join(ro)})" if ro else ""))
         for c in S.children(spec, zid):
             walk(c, depth + 1)
 
     for z in spec["zones"]:
         if not z.get("parent"):
             walk(z, 0)
-    total = sum(S.budget_of(spec, z["id"]) for z in S.leaves(spec))
+    for f in S.finishes(spec):
+        mod = os.path.exists(os.path.join(a.dir, "finish", f"{f['id']}.py"))
+        print(f"finish {f['id']:<17} budget {int(f.get('budget', 0)):>5}  {'module written' if mod else 'todo'}")
+    total = sum(S.budget_of(spec, z["id"]) for z in S.leaves(spec)) + sum(int(f.get("budget", 0)) for f in S.finishes(spec))
     print(f"planned total {total} (target {spec.get('part_budget')})")
     return 0
 
@@ -228,31 +294,75 @@ def zone_contract(spec, z):
             if c[s].split(".")[0] in S.path_of(spec, zid):
                 neigh.append({"my_anchor": c[s], "meets": c[o], "at": S.resolve_anchor(spec, c[o])})
     parent_briefs = [S.zones_by_id(spec)[p].get("brief", "") for p in S.path_of(spec, zid)[:-1]]
+    st = spec["style"]
+    style = {"preset": st.get("preset"), "language": st.get("language", ""),
+             "materials": sorted(st["palette"]), "shape": st.get("shape"), "tiers": st.get("tiers"),
+             "fastener_max_pct": st.get("fastener_max_pct"),
+             "guide": f"references/styles.md#{st['preset']}" if st.get("preset") else "references/detailing.md"}
     return {
         "zone": zid, "path": "/".join(S.path_of(spec, zid)), "budget": S.budget_of(spec, zid),
+        "style": style,
         "bbox": z["bbox"], "anchors": anchors, "connections": neigh,
         "brief": z.get("brief", ""), "parent_briefs": [b for b in parent_briefs if b],
         "mirrored_by": [m["id"] for m in spec["zones"] if m.get("mirror_of") in S.path_of(spec, zid)],
+        "rests_on": S.rests_on(spec, zid),
     }
 
 
 def cmd_tasks(a):
+    """Leaf zones grouped into waves: a wave may be built in parallel (one agent per zone) once the
+    previous waves are built, because its zones rest on them. Finish passes come last."""
+    from hmlib import zonehash as Z
     spec = _load(a.dir)
     errs, _ = S.validate(spec, a.dir)
     if errs:
         sys.exit("spec has errors; run validate first")
+    st = Z.status(spec, os.path.abspath(a.dir))
+    build = {z["id"]: z for z in S.build_leaves(spec)}
     out = []
-    for z in S.build_leaves(spec):
-        mod, rep = _zone_status(a.dir, z["id"])
-        c = zone_contract(spec, z)
-        c["status"] = "built" if rep and rep.get("ok") else ("failed" if rep else ("written" if mod else "todo"))
-        out.append(c)
+    for wi, wave in enumerate(S.build_waves(spec)):
+        for zid in wave:
+            if zid not in build:
+                continue                         # mirrors are produced from their source
+            mod, rep = _zone_status(a.dir, zid)
+            c = zone_contract(spec, build[zid])
+            c["wave"] = wi + 1
+            c["status"] = {"cached": "built", "stale": "stale (changed since built)"}.get(
+                st.get(zid), "failed" if rep and not rep.get("ok") else ("written" if mod else "todo"))
+            out.append(c)
+    for f in S.finishes(spec):
+        fz = S.finish_zone(spec, f["id"])
+        mod = os.path.exists(os.path.join(a.dir, "finish", f"{f['id']}.py"))
+        out.append({"zone": f["id"], "finish": True, "wave": "finish", "budget": fz["budget"],
+                    "targets": fz["targets"], "brief": fz["brief"], "bbox": fz["bbox"],
+                    "status": "written" if mod else "todo",
+                    "module": f"finish/{f['id']}.py", "api": "ctx.find / ctx.zone_parts / ctx.surface_top"})
     if a.json:
         print(json.dumps(out, indent=1))
     else:
+        cur = None
         for c in out:
-            print(f"- {c['zone']:<20} budget {c['budget']:>4}  [{c['status']}]  {c['brief'][:70]}")
+            if c["wave"] != cur:
+                cur = c["wave"]
+                print(f"wave {cur}:" if cur != "finish" else "finish (after assembly):")
+            ro = f"  rests on {', '.join(c['rests_on'])}" if c.get("rests_on") else ""
+            print(f"  - {c['zone']:<18} budget {c['budget']:>4}  [{c['status']}]{ro}  {c['brief'][:60]}")
     return 0
+
+
+FINISH_TEMPLATE = '''"""Finish pass: {fid}   (runs after every zone is assembled)
+Budget: {budget} parts   targets: {targets}
+Brief: {brief}
+
+Read other zones' parts, never change them: build new parts on top.
+  ctx.find("veg.*batter*")   ctx.find(zone="prawns", kind="fused")   ctx.zone_parts("rice")
+  ctx.surface_top(x, y, onto="rice")   ctx.glaze(parts, mat=...)   ctx.coat(parts, ...)
+"""
+
+
+def build(ctx):
+    pass
+'''
 
 
 TEMPLATE = '''"""Zone: {zid}   (path {path})
@@ -262,6 +372,7 @@ Anchors (must line up with neighbours):
 Connections:
 {conns}
 Brief: {brief}
+Style: {style}
 {mirror}"""
 from hmlib import detail as D
 
@@ -277,12 +388,27 @@ def build(ctx):
 def cmd_new_zone(a):
     spec = _load(a.dir)
     byid = S.zones_by_id(spec)
+    fin = S.finish_by_id(spec)
+    if a.zone in fin and a.zone not in byid:
+        p = os.path.join(a.dir, "finish", f"{a.zone}.py")
+        if os.path.exists(p) and not a.force:
+            sys.exit(f"{p} exists")
+        fz = S.finish_zone(spec, a.zone)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(FINISH_TEMPLATE.format(fid=a.zone, budget=fz["budget"], targets=", ".join(fz["targets"]),
+                                           brief=fz["brief"]))
+        print(f"wrote {p}")
+        return 0
     if a.zone not in byid or not S.is_leaf(spec, a.zone) or byid[a.zone].get("mirror_of"):
         sys.exit(f"{a.zone} is not a buildable leaf zone")
     p = os.path.join(a.dir, "zones", f"{a.zone}.py")
     if os.path.exists(p) and not a.force:
         sys.exit(f"{p} exists")
     c = zone_contract(spec, byid[a.zone])
+    if c["rests_on"]:
+        c["brief"] += (f"\nRests on: {', '.join(c['rests_on'])} (built first). Place things on it with "
+                       "ctx.place_on(parts, at=(x, y)) / ctx.surface_top(x, y) instead of guessing heights.")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as f:
         f.write(TEMPLATE.format(
@@ -290,6 +416,8 @@ def cmd_new_zone(a):
             anchors="\n".join(f"  {k}: {v}" for k, v in c["anchors"].items()) or "  (none)",
             conns="\n".join(f"  {n['my_anchor']} meets {n['meets']} at {n['at']}" for n in c["connections"]) or "  (none)",
             brief=c["brief"],
+            style=(f"{c['style']['preset']} - read {c['style']['guide']}" if c["style"]["preset"] else "default hard-surface")
+                  + f"\n  materials: {', '.join(c['style']['materials'])}",
             mirror=("Mirrored automatically to: " + ", ".join(c["mirrored_by"]) + " (build only this side)\n") if c["mirrored_by"] else ""))
     print(f"wrote {p}")
     return 0
@@ -297,9 +425,15 @@ def cmd_new_zone(a):
 
 def _print_zone_report(rep):
     if not rep.get("ok"):
-        print(f"FAILED {rep['zone']}:\n{rep.get('error')}")
+        print(f"FAILED {rep['zone']}:\n  {rep.get('error')}")
+        if rep.get("traceback") and os.environ.get("HM_DEBUG"):
+            print(rep["traceback"])
+        elif rep.get("traceback"):
+            print("  (full traceback: out/zones/" + rep["zone"] + ".json, or set HM_DEBUG=1)")
         return
-    print(f"zone {rep['zone']}: {rep['budget_use']} parts, {rep['base_faces']} faces, {rep['seconds']}s")
+    items = rep.get("items", 0)
+    extra = f" ({items} items incl. fused/scattered)" if items and items != rep.get("parts") else ""
+    print(f"zone {rep['zone']}: {rep['budget_use']} parts{extra}, {rep['base_faces']} faces, {rep['seconds']}s")
     print("  by kind: " + ", ".join(f"{k} {v}" for k, v in list(rep["by_kind"].items())[:10]))
     b = rep["bounds"]
     if b["outside_count"]:
@@ -311,102 +445,488 @@ def _print_zone_report(rep):
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
-        print(f"  size tiers: large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~3-12 / 20-40 / 50-75)")
+        tg = d.get("tier_targets") or {"L": [3, 12], "M": [20, 40], "S": [50, 75]}
+        aim = " / ".join(f"{tg[k][0]}-{tg[k][1]}" for k in "LMS")
+        print(f"  size tiers: large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim}"
+              + (f", style {rep.get('preset')})" if rep.get("preset") else ")"))
+        print(f"  bolts/rivets: {d.get('fastener_pct', 0)}% of parts")
         for h in d["hints"]:
             print(f"  hint: {h}")
         for b_ in d["bare_large"]:
             print(f"    bare: {b_['part']} ({b_['attached_parts']} parts on it)")
+    c = rep.get("contact")
+    if c:
+        on = ", ".join(c["on"])
+        if c.get("gap_mm") is None:
+            print(f"  rests on {on}: nothing of it lies under this zone's parts")
+        else:
+            print(f"  rests on {on}: lowest gap {c['gap_mm']} mm, deepest sink {c['sink_mm']} mm")
+            if c["gap_mm"] > 2:
+                print("  hint: the zone floats above what it rests on - ctx.place_on(parts) drops it down")
+        if c.get("stale"):
+            print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved: rebuild it, then this zone")
+    if rep.get("context"):
+        n = sum(1 for v in rep["context"].values() if v == "built")
+        print(f"  context: {len(rep['context'])} zones ({n} rebuilt, the rest from cache)")
     if rep.get("render"):
         print(f"  render: {rep['render']}  (views: {rep['render_views']}; magenta = zone bbox + anchors)")
 
 
-def cmd_build(a):
-    args = ["build-zone", os.path.abspath(a.dir), a.zone, "--views", a.views, "--res", str(a.res)]
+def _build_one(a, zid):
+    args = ["build-zone", os.path.abspath(a.dir), zid, "--views", a.views, "--res", str(a.res)]
     if a.render:
         args.append("--render")
     if a.blend:
         args.append("--blend")
-    rep, rc = run_blender(args)
+    if a.preset:
+        args += ["--preset", a.preset]
+    if a.engine != "workbench":
+        args += ["--engine", a.engine, "--samples", str(a.samples)]
+    rep, rc = run_blender(args, fatal=False)
+    return rep
+
+
+def cmd_build_many(a, zids, label):
+    """Build zones wave by wave (rests_on order), -j at a time. Skips zones whose cache is
+    current unless --force."""
+    from concurrent.futures import ThreadPoolExecutor
+    from hmlib import zonehash as Z
+    spec = _load(a.dir)
+    want = set(zids)
+    st = Z.status(spec, os.path.abspath(a.dir))
+    failed = []
+    for wi, wave in enumerate(S.build_waves(spec)):
+        todo = [z for z in wave if z in want and (a.force or st.get(z) != "cached")]
+        skip = [z for z in wave if z in want and z not in todo]
+        if skip:
+            print(f"wave {wi + 1}: up to date: {', '.join(skip)}")
+        if not todo:
+            continue
+        bad_dep = [z for z in todo if set(S.rests_on(spec, z)) & set(failed)]
+        for z in bad_dep:
+            print(f"SKIP {z}: rests on a zone that failed")
+        todo = [z for z in todo if z not in bad_dep]
+        print(f"wave {wi + 1}: building {', '.join(todo)}" + (f"  (-j {a.jobs})" if a.jobs > 1 else ""))
+        with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+            for rep in ex.map(lambda z: _build_one(a, z), todo):
+                _print_zone_report(rep)
+                if not rep.get("ok"):
+                    failed.append(rep.get("zone"))
+    if S.finishes(spec):
+        print("finish passes run in `hm.py assemble` (or build one alone: hm.py build <dir> <finish id>)")
+    print(f"{label}: {len(failed)} failed" + (f" ({', '.join(failed)})" if failed else ""))
+    return 1 if failed else 0
+
+
+def cmd_build(a):
+    spec = _load(a.dir)
+    byid = S.zones_by_id(spec)
+    if a.zone in ("all", None, ""):
+        return cmd_build_many(a, [z["id"] for z in S.leaves(spec)], "all zones")
+    if a.zone in byid and not S.is_leaf(spec, a.zone) and a.children:
+        return cmd_build_many(a, [z["id"] for z in S.leaves_under(spec, a.zone)], f"group {a.zone}")
+    rep = _build_one(a, a.zone)
     _print_zone_report(rep)
     return 0 if rep.get("ok") else 1
-
-
-def write_viewer(model_dir, spec, glb_path):
-    """Self-contained HTML viewer (three.js from a CDN, model embedded)."""
-    import base64
-    tpl = open(os.path.join(HERE, "viewer_template.html"), encoding="utf-8").read()
-    names = {z["id"]: z["id"] + (" (mirror)" if z.get("mirror_of") else "") for z in S.leaves(spec)}
-    glb = base64.b64encode(open(glb_path, "rb").read()).decode()
-    title = spec.get("name", "model")
-    out = os.path.join(model_dir, "out", f"{title}_viewer.html")
-    html = (tpl.replace("__NAMES__", json.dumps(names, ensure_ascii=False))
-               .replace("__TITLE__", title).replace("__GLB__", glb))
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(html)
-    return out
 
 
 def cmd_assemble(a):
     args = ["assemble", os.path.abspath(a.dir), "--views", a.views, "--res", str(a.res)]
     if a.render:
         args.append("--render")
-    fmts = [x for x in a.export.split(",") if x]
+    if a.export:
+        args += ["--export", a.export]
+    if a.only:
+        args += ["--only", a.only]
+    if a.preset:
+        args += ["--preset", a.preset]
+    if a.engine != "workbench":
+        args += ["--engine", a.engine, "--samples", str(a.samples)]
+    if a.no_cache:
+        args.append("--no-cache")
+    fmts = [x for x in (a.export or "").split(",") if x]
     want_html = "html" in fmts
     fmts = [x for x in fmts if x != "html"]
     if want_html and "glb" not in fmts:
         fmts.append("glb")
     if fmts:
-        args += ["--export", ",".join(fmts)]
-    if a.only:
-        args += ["--only", a.only]
+        i = args.index("--export") if "--export" in args else None
+        if i is not None:
+            args[i + 1] = ",".join(fmts)
+        else:
+            args += ["--export", ",".join(fmts)]
+    elif "--export" in args:
+        i = args.index("--export")
+        del args[i:i + 2]
     rep, rc = run_blender(args)
     tgt = rep.get("target")
-    print(f"assembled {rep['model']}: {rep['total_parts']} parts" + (f" (target {tgt})" if tgt else "")
+    print(f"assembled {rep['model']}" + (f" [style {rep['preset']}]" if rep.get("preset") else "")
+          + f": {rep['total_parts']} parts" + (f" (target {tgt})" if tgt else "")
+          + (f" ({rep['items']} items incl. fused/scattered)" if rep.get("items") and rep.get("items") != rep.get("total_parts") else "")
           + f", {rep.get('base_faces', 0)} faces, {rep['seconds']}s")
     for zid, z in rep["zones"].items():
         flag = f"  {z['outside']} outside bbox" if z["outside"] else ""
         t = z.get("tiers") or {}
         tiers = f"  L/M/S {t.get('L')}/{t.get('M')}/{t.get('S')}%" if t else ""
         bare = f"  {z['bare']} bare large" if z.get("bare") else ""
-        print(f"  {zid:<20} {z['parts']:>5}/{z['budget']}{tiers}{bare}{flag}")
+        nh = len(z.get("hints") or [])
+        hint = f"  {nh} hint{'s' if nh > 1 else ''} (hm.py build {a.dir} {zid})" if nh else ""
+        print(f"  {zid:<20} {z['parts']:>5}/{z['budget']}{tiers}{bare}{flag}{hint}")
+    for fid, f in (rep.get("finish") or {}).items():
+        it = f" ({f['items']} items)" if f["items"] != f["parts"] else ""
+        print(f"  finish {fid:<13} {f['parts']:>5}/{f['budget']}{it}")
+    cl = rep.get("cache") or {}
+    if cl:
+        built = [z for z, v in cl.items() if v == "built"]
+        print(f"cache: {len(cl) - len(built)} zones reused" + (f", rebuilt {', '.join(built)}" if built else ""))
     for zid, e in rep["errors"].items():
         print(f"  ERROR {zid}: {e}")
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
-        print(f"size tiers (per zone, summed): large {t['L']}%  medium {t['M']}%  small {t['S']}%")
+        tg = d.get("tier_targets") or {"L": [3, 12], "M": [20, 40], "S": [50, 75]}
+        aim = " / ".join(f"{tg[k][0]}-{tg[k][1]}" for k in "LMS")
+        print(f"size tiers (per zone, summed): large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim})")
         for h in d["hints"]:
             print(f"hint: {h}")
     if rep.get("render"):
         print(f"render: {rep['render']} (views: {rep['render_views']})")
     for e in rep.get("exports", []):
         print(f"exported: {e}")
-    if want_html:
-        spec = _load(a.dir)
-        glb = os.path.join(a.dir, "out", f"{spec.get('name', 'model')}.glb")
-        if os.path.exists(glb):
-            print("exported: " + os.path.relpath(write_viewer(a.dir, spec, glb), a.dir)
-                  + "  (open in a browser: orbit, views, explode, zone toggles)")
+    if want_html and not rep["errors"]:
+        print(f"exported: {write_viewer(a.dir, preset=a.preset or None)}")
     return 0 if not rep["errors"] else 1
+
+
+# ------------------------------------------------------------------ viewer
+ASSETS = os.path.join(SKILL_DIR, "assets")
+
+
+def _hexify(c):
+    f = lambda x: x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055
+    return "#" + "".join(f"{round(max(0.0, min(1.0, f(v))) * 255):02x}" for v in c[:3])
+
+
+def _viewer_palette(resolved):
+    """Resolved (linear) palette -> viewer palette: sRGB hex colours + physical fields."""
+    out = {}
+    for r, d in resolved.items():
+        e = {k: v for k, v in d.items() if k not in ("color", "absorb", "sss_radius") and not k.startswith("_")}
+        e["color"] = _hexify(d["color"])
+        if d.get("absorb") is not None:
+            e["absorb"] = _hexify(d["absorb"])
+        out[r] = e
+    return out
+
+
+def _viewer_styles():
+    out = {}
+    for pid, st in ST.STYLES.items():
+        e = {k: st[k] for k in ("name_ko", "name_en", "viewer", "ko", "language")}
+        e["palette"] = _viewer_palette(S.resolve_style({"preset": pid})["palette"])
+        out[pid] = e
+    return out
+
+
+def write_viewer(model_dir, preset=None, out=None, glb=None):
+    """Self-contained HTML viewer: three.js r147 + the model's .glb inlined, plus a style panel
+    that restyles the model live (palette, material mode, outline, lights, hidden part kinds)."""
+    import base64
+    spec = _load(model_dir) if not preset else S.load(model_dir, preset)
+    name = spec.get("name", "model")
+    glb = glb or os.path.join(model_dir, "out", f"{name}.glb")
+    if not os.path.exists(glb):
+        sys.exit(f"{glb} not found; run `hm.py assemble {model_dir} --export glb` first")
+    with open(os.path.join(ASSETS, "viewer.html"), encoding="utf-8") as f:
+        html = f.read()
+    libs = []
+    for fn in ("three.min.js", "OrbitControls.js", "GLTFLoader.js", "RoomEnvironment.js"):
+        with open(os.path.join(ASSETS, "three", fn), encoding="utf-8") as f:
+            js = f.read()
+        if "</script" in js.lower():
+            sys.exit(f"{fn} contains </script>; cannot inline it")
+        libs.append(f"<script>/* three.js r147 {fn} (MIT) */\n{js}\n</script>")
+    pid = spec["style"].get("preset")
+    vstyles = _viewer_styles()
+    if pid in vstyles:
+        # the model's own preset shows its real palette, including model.json overrides
+        vstyles[pid] = dict(vstyles[pid])
+        vstyles[pid]["palette"] = _viewer_palette(spec["style"]["palette"])
+        vstyles[pid]["language"] = spec["style"].get("language", "")
+    data = {
+        "styles": vstyles, "order": ST.ORDER, "preset": pid, "initial": pid or "original",
+        "language": spec["style"].get("language", ""),
+        "zone_names": {z["id"]: z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+    }
+    with open(glb, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("ascii")
+    title = name.replace("<", "").replace(">", "").replace("&", "")
+    data_js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    for ph, val in (("<!--__THREE__-->", "\n".join(libs)), ("__GLB__", b64), ("__DATA__", data_js)):
+        if html.count(ph) != 1:
+            sys.exit(f"viewer template: placeholder {ph} must appear exactly once")
+        html = html.replace(ph, val)
+    html = html.replace("__TITLE__", title)
+    out = os.path.abspath(out or os.path.join(model_dir, "out", f"{name}_viewer.html"))
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html)
+    md = os.path.abspath(model_dir)
+    return os.path.relpath(out, md) if out.startswith(md + os.sep) else out
+
+
+def cmd_viewer(a):
+    if not a.no_build:
+        args = ["assemble", os.path.abspath(a.dir), "--export", "glb"]
+        if a.preset:
+            args += ["--preset", a.preset]
+        rep, rc = run_blender(args)
+        if rep["errors"]:
+            for zid, e in rep["errors"].items():
+                print(f"ERROR {zid}: {e}")
+            return 1
+        print(f"built {rep['total_parts']} parts" + (f" with style {rep['preset']}" if rep.get("preset") else ""))
+    p = write_viewer(a.dir, preset=a.preset or None, out=a.out or None)
+    print(f"viewer: {p}  (open in a browser; works offline)")
+    return 0
+
+
+# ------------------------------------------------------------------ selftest
+SELFTEST_VIEWER = r"""
+import asyncio, json, sys
+from playwright.async_api import async_playwright
+async def main(path, styles, shot):
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--ignore-gpu-blocklist'])
+        pg = await b.new_page(viewport={'width': 900, 'height': 640})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg.on('console', lambda m: errs.append(m.text[:300]) if m.type == 'error' else None)
+        await pg.route('**/*', lambda r: r.abort() if r.request.url.startswith('http') else r.continue_())
+        await pg.goto('file://' + path)
+        await pg.wait_for_function('window.__viewer && window.__viewer.ready', timeout=90000)
+        for s in styles:
+            await pg.evaluate(f"window.__viewer.applyStyle('{s}')")
+            await pg.wait_for_timeout(400)
+        await pg.evaluate("window.__viewer.applyStyle('original')")
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path=shot)
+        await b.close()
+        print(json.dumps(errs))
+asyncio.run(main(sys.argv[1], sys.argv[2].split(','), sys.argv[3]))
+"""
+
+
+class _T:
+    def __init__(self):
+        self.ok, self.bad, self.skipped = 0, [], []
+
+    def check(self, name, cond, detail=""):
+        if cond:
+            self.ok += 1
+            print(f"  ok    {name}")
+        else:
+            self.bad.append(name)
+            print(f"  FAIL  {name}" + (f"\n        {detail}" if detail else ""))
+        return cond
+
+    def skip(self, name, why):
+        self.skipped.append(name)
+        print(f"  skip  {name} ({why})")
+
+
+def _hm(*args, timeout=1800):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "hm.py")] + [str(x) for x in args],
+                       capture_output=True, text=True, timeout=timeout)
+    return r.returncode, r.stdout + r.stderr
+
+
+def _glb_json(path):
+    import struct
+    with open(path, "rb") as f:
+        b = f.read()
+    n = struct.unpack("<I", b[12:16])[0]
+    return json.loads(b[20:20 + n])
+
+
+def _img_diff(a, b):
+    """Mean absolute difference (0-255) of two images at the reference's size, or None without PIL."""
+    try:
+        from PIL import Image, ImageChops, ImageStat
+    except ImportError:
+        return None
+    ia = Image.open(a).convert("RGB")
+    ib = Image.open(b).convert("RGB").resize(ia.size)
+    return sum(ImageStat.Stat(ImageChops.difference(ia, ib)).mean) / 3
+
+
+def _viewer_check(t, html, tag, work):
+    try:
+        import playwright  # noqa: F401
+    except ImportError:
+        t.skip(f"{tag}: viewer opens without errors", "playwright not installed")
+        return
+    scr = os.path.join(work, "_viewer_check.py")
+    with open(scr, "w") as f:
+        f.write(SELFTEST_VIEWER)
+    shot = os.path.join(os.path.dirname(html), "viewer_check.png")
+    r = subprocess.run([sys.executable, scr, os.path.abspath(html), "cel_anime,voxel,hologram", shot],
+                       capture_output=True, text=True, timeout=600)
+    try:
+        errs = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        t.check(f"{tag}: viewer opens without errors", False, (r.stdout + r.stderr)[-600:])
+        return
+    t.check(f"{tag}: viewer opens and switches styles without errors", not errs, "; ".join(errs[:3]))
+
+
+def _selftest_synthetic(t, work):
+    src = os.path.join(SKILL_DIR, "examples", "_selftest")
+    d = os.path.join(work, "synthetic")
+    shutil.copytree(src, d)
+    print("synthetic model (rests_on, place_on, copies, finish, cache, errors):")
+    rc, out = _hm("validate", d)
+    t.check("validate", rc == 0, out[-400:])
+    rc, out = _hm("build", d, "-j", "2")
+    t.check("build all in waves (zone code asserts copies, place_on, surface_top)", rc == 0 and "0 failed" in out,
+            out[-1200:])
+    t.check("waves: table before cups/lamp_L, mirror after", out.find("building table") < out.find("building cups")
+            < out.find("building lamp_R"), out[:400])
+    rc, out = _hm("build", d, "dust")
+    t.check("finish pass builds alone (find / zone_parts / target filter)", rc == 0 and "zone dust:" in out, out[-800:])
+    rc, out = _hm("assemble", d, "--export", "glb,html")
+    t.check("assemble with finish + export", rc == 0 and "exported" in out, out[-800:])
+    t.check("assemble reuses every cached zone", "cache: 4 zones reused" in out and "rebuilt" not in out, out[-400:])
+    glb = os.path.join(d, "out", "selftest.glb")
+    if os.path.exists(glb):
+        J = _glb_json(glb)
+        names = [n.get("name", "") for n in J.get("nodes", [])]
+        t.check("glb has no render staging (floor)", not any(n.startswith("hm_floor") for n in names), str(names[:5]))
+        mats = [m["name"] for m in J.get("materials", [])]
+        dup = [m for m in mats if m.rsplit(".", 1)[-1].isdigit()]
+        t.check("cached zones share materials (no .001 copies)", not dup, ", ".join(dup))
+        t.check("finish parts exported", any(n.startswith("dust.") for n in names))
+        t.check("linked copies stored once (meshes < nodes)", len(J["meshes"]) < len(J["nodes"]),
+                f"{len(J['meshes'])} meshes, {len(J['nodes'])} nodes")
+    from hmlib import zonehash as Z
+    with open(os.path.join(d, "zones", "table.py"), "a") as f:
+        f.write("\n# changed\n")
+    st = Z.status(S.load(d), d)
+    t.check("editing a zone makes it and everything resting on it stale",
+            st == {"table": "stale", "cups": "stale", "lamp_L": "stale", "lamp_R": "stale"}, str(st))
+    rc, out = _hm("assemble", d)
+    t.check("assemble rebuilds only stale zones", rc == 0 and "rebuilt" in out, out[-400:])
+    # error reporting
+    with open(os.path.join(d, "zones", "cups.py"), "a") as f:
+        f.write("\n\ndef _broken(ctx):\n    pass\n")
+    p = os.path.join(d, "zones", "cups.py")
+    with open(p) as f:
+        code = f.read()
+    with open(p, "w") as f:
+        f.write(code.replace("        dz = ctx.place_on(cup)", "        ctx.box((0, 0, 0.9), (0.1, 0.1, 0.1), mat='no_such_role')\n        dz = ctx.place_on(cup)"))
+    rc, out = _hm("build", d, "cups")
+    t.check("errors point at the zone file and line", rc != 0 and "zones/cups.py:" in out and "no_such_role" in out,
+            out[-600:])
+    rc, out = _hm("build", d, "nope")
+    t.check("unknown zone names the real zones", rc != 0 and "unknown zone 'nope'" in out and "table" in out, out[-400:])
+    return d
+
+
+def _selftest_example(t, work, name, lo, hi, update_refs):
+    d = os.path.join(work, name)
+    print(f"example {name}:")
+    rc, out = _hm("init", d, "--example", name)
+    if not t.check(f"{name}: init", rc == 0, out[-300:]):
+        return
+    rc, out = _hm("validate", d)
+    t.check(f"{name}: validate", rc == 0, out[-400:])
+    rc, out = _hm("build", d, "-j", "2", timeout=3600)
+    t.check(f"{name}: build all", rc == 0 and "0 failed" in out, out[-1200:])
+    rc, out = _hm("assemble", d, "--render", "--views", "iso", "--res", "256", "--export", "glb,html", timeout=3600)
+    t.check(f"{name}: assemble from cache + export", rc == 0 and "exported" in out and "rebuilt" not in out, out[-800:])
+    import re
+    m = re.search(r": (\d+) parts", out)
+    n = int(m.group(1)) if m else -1
+    t.check(f"{name}: part count {n} in {lo}-{hi}", lo <= n <= hi)
+    html = [f for f in os.listdir(os.path.join(d, "out")) if f.endswith("_viewer.html")]
+    if html:
+        _viewer_check(t, os.path.join(d, "out", html[0]), name, work)
+    png = os.path.join(d, "out", "assembled.png")
+    ref = os.path.join(SKILL_DIR, "examples", name, "ref_iso.png")
+    if update_refs and os.path.exists(png):
+        shutil.copy(png, ref)
+        print(f"  ref   updated {os.path.relpath(ref, SKILL_DIR)}")
+    elif os.path.exists(ref) and os.path.exists(png):
+        diff = _img_diff(ref, png)
+        if diff is None:
+            t.skip(f"{name}: render matches reference", "Pillow not installed")
+        else:
+            t.check(f"{name}: render matches reference (mean diff {diff:.1f} < 6)", diff < 6,
+                    f"compare {png} with {ref}; if the change is intended: hm.py selftest --update-refs")
+    else:
+        t.skip(f"{name}: render matches reference", "no reference image")
+
+
+def cmd_selftest(a):
+    """End-to-end check of the pipeline. --quick: synthetic model only (about a minute)."""
+    import tempfile
+    import time
+    t0 = time.time()
+    kind, path = find_blender()
+    if not kind:
+        sys.exit("Blender not found (hm.py doctor)")
+    work = tempfile.mkdtemp(prefix="hm_selftest_")
+    t = _T()
+    try:
+        _selftest_synthetic(t, work)
+        if not a.quick:
+            _selftest_example(t, work, "tendon", 120, 160, a.update_refs)
+            _selftest_example(t, work, "spider_bot", 1150, 1250, a.update_refs)
+            sp = os.path.join(work, "spider_bot")
+            if os.path.exists(sp):
+                rc, out = _hm("build", sp, "legs_L")
+                t.check("group zone: explains and suggests --children", rc != 0 and "group zone" in out, out[-400:])
+    finally:
+        if not a.keep:
+            shutil.rmtree(work, ignore_errors=True)
+        else:
+            print(f"kept: {work}")
+    print(f"\nselftest: {t.ok} passed, {len(t.bad)} failed, {len(t.skipped)} skipped, {time.time() - t0:.0f}s")
+    for b in t.bad:
+        print(f"  FAILED: {b}")
+    return 1 if t.bad else 0
 
 
 def main():
     p = argparse.ArgumentParser(prog="hm.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
-    s = sub.add_parser("init"); s.add_argument("dir"); s.add_argument("--name"); s.add_argument("--example", action="store_true"); s.add_argument("--force", action="store_true")
+    s = sub.add_parser("styles"); s.add_argument("id", nargs="?"); s.add_argument("--json", action="store_true")
+    s = sub.add_parser("materials"); s.add_argument("name", nargs="?")
+    s = sub.add_parser("textures"); s.add_argument("name", nargs="?")
+    s = sub.add_parser("init"); s.add_argument("dir"); s.add_argument("--name"); s.add_argument("--example", nargs="?", const="spider_bot", default=None); s.add_argument("--force", action="store_true")
+    s.add_argument("--style", default="")
     s = sub.add_parser("validate"); s.add_argument("dir"); s.add_argument("--strict", action="store_true")
     s = sub.add_parser("tree"); s.add_argument("dir")
     s = sub.add_parser("tasks"); s.add_argument("dir"); s.add_argument("--json", action="store_true")
     s = sub.add_parser("new-zone"); s.add_argument("dir"); s.add_argument("zone"); s.add_argument("--force", action="store_true")
-    s = sub.add_parser("build"); s.add_argument("dir"); s.add_argument("zone"); s.add_argument("--render", action="store_true")
+    s = sub.add_parser("build"); s.add_argument("dir"); s.add_argument("zone", nargs="?", default="all"); s.add_argument("--render", action="store_true")
+    s.add_argument("-j", "--jobs", type=int, default=1); s.add_argument("--force", action="store_true")
+    s.add_argument("--children", action="store_true")
     s.add_argument("--views", default="front,left,iso"); s.add_argument("--res", type=int, default=512); s.add_argument("--blend", action="store_true")
+    s.add_argument("--preset", default="")
+    s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"]); s.add_argument("--samples", type=int, default=48)
     s = sub.add_parser("assemble"); s.add_argument("dir"); s.add_argument("--render", action="store_true")
     s.add_argument("--views", default="front,left,iso,iso_back"); s.add_argument("--res", type=int, default=640)
-    s.add_argument("--export", default=""); s.add_argument("--only", default="")
+    s.add_argument("--export", default=""); s.add_argument("--only", default=""); s.add_argument("--preset", default="")
+    s.add_argument("--no-cache", action="store_true")
+    s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"]); s.add_argument("--samples", type=int, default=48)
+    s = sub.add_parser("selftest"); s.add_argument("--quick", action="store_true"); s.add_argument("--keep", action="store_true")
+    s.add_argument("--update-refs", action="store_true")
+    s = sub.add_parser("viewer"); s.add_argument("dir"); s.add_argument("--out", default="")
+    s.add_argument("--preset", default=""); s.add_argument("--no-build", action="store_true")
     a = p.parse_args()
-    fn = {"doctor": cmd_doctor, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
-          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble}[a.cmd]
+    fn = {"doctor": cmd_doctor, "styles": cmd_styles, "materials": cmd_materials, "textures": cmd_textures, "viewer": cmd_viewer, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
+          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest}[a.cmd]
     sys.exit(fn(a))
 
 

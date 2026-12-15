@@ -83,6 +83,12 @@ class ZoneContext:
         self.mats = materials
         self.style = spec["style"]
         self.density = float(self.style.get("detail_density", 1.0))
+        sh = self.style.get("shape") or {}
+        self.flat = bool(sh.get("flat"))
+        self.max_verts = int(sh.get("max_verts") or 0)
+        b = spec.get("bounds")
+        height = (b["max"][2] - b["min"][2]) if b else 2.0
+        self.voxel = float(sh.get("voxel") or 0) * height      # grid size in metres (0 = off)
         self.bbox_min = Vector(zone["bbox"]["min"])
         self.bbox_max = Vector(zone["bbox"]["max"])
         self.budget = specmod.budget_of(spec, self.id)
@@ -90,6 +96,8 @@ class ZoneContext:
         self.parts = []
         self.rng = random.Random(self.id)
         self._n = 0
+        self.model_dir = None          # set by the runner (neighbour proxies live in <model>/out/zones)
+        self.all_parts = None          # finish passes only: every assembled part
 
     # ------------------------------------------------------------ info
     @property
@@ -119,13 +127,42 @@ class ZoneContext:
     # ------------------------------------------------------------ core
     def _auto_verts(self, r):
         v = int((10 + r * 160) * self.density)
-        return max(6, min(48, v - v % 2))
+        v = max(6, min(48, v - v % 2))
+        return self._cap_verts(v)
+
+    def _cap_verts(self, v):
+        """style.shape.max_verts caps round parts (low-poly / PS1 looks)."""
+        if self.max_verts and v > self.max_verts:
+            return self.max_verts
+        return v
 
     def _auto_bevel(self, dims):
         mn = min(d for d in dims if d > 0) if any(d > 0 for d in dims) else 0
         if mn < 0.015:
             return 0.0
-        return min(self.style.get("bevel", 0.01), mn * 0.12)
+        return min(float(self.style.get("bevel", 0.01)), mn * float(self.style.get("bevel_ratio", 0.12)))
+
+    def _voxelize(self, bm, center, q):
+        """Voxel style: replace the part by an axis-aligned box on the grid that covers it."""
+        g = self.voxel
+        m = q.to_matrix()
+        lo = Vector((1e9, 1e9, 1e9)); hi = Vector((-1e9, -1e9, -1e9))
+        for v in bm.verts:
+            p = m @ v.co
+            lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
+        bm.free()
+        lo = lo + Vector(center); hi = hi + Vector(center)
+        a = Vector([math.floor(lo[i] / g + 0.25) * g for i in range(3)])
+        b = Vector([math.ceil(hi[i] / g - 0.25) * g for i in range(3)])
+        for i in range(3):
+            if b[i] - a[i] < g - 1e-9:
+                c = round(((lo[i] + hi[i]) / 2) / g - 0.5) * g
+                a[i], b[i] = c, c + g
+        # snapped boxes share planes; inflate each a hair (later parts - usually the detail - a bit
+        # more) so coincident faces do not z-fight in renders and viewers
+        eps = g * 0.004 * (1 + self._n % 6)
+        size = tuple(b - a + Vector((2 * eps,) * 3))
+        return shapes.box(size), tuple((a + b) / 2), size
 
     def _rotation(self, rot, dir, orient, spin):
         if orient is not None:
@@ -152,9 +189,17 @@ class ZoneContext:
             raise KeyError(f"unknown material '{mat}'; palette has {sorted(self.mats)}")
         self._n += 1
         nm = f"{self.id}.{name or kind}.{self._n:04d}"
+        if self.voxel > 0:
+            bm, center, dims = self._voxelize(bm, center, self._rotation(rot, dir, orient, spin))
+            rot = dir = orient = None
+            spin = 0.0
+            bevel = 0
         me = bpy.data.meshes.new(nm)
         bm.to_mesh(me)
         bm.free()
+        if self.flat:
+            for poly in me.polygons:
+                poly.use_smooth = False
         me.materials.append(self.mats[mat])
         ob = bpy.data.objects.new(nm, me)
         self.coll.objects.link(ob)
@@ -166,7 +211,7 @@ class ZoneContext:
         if bevel and bevel > 0:
             md = ob.modifiers.new("Bevel", "BEVEL")
             md.width = bevel
-            md.segments = 2
+            md.segments = int(self.style.get("bevel_segments", 2))
             md.limit_method = "ANGLE"
             md.angle_limit = math.radians(40)
         ob["hm_zone"] = self.id
@@ -181,20 +226,20 @@ class ZoneContext:
 
     def cyl(self, center, r, depth, mat="metal", verts=None, r2=None, bevel="auto", **o):
         """Cylinder along local Z (use dir=...). r2 makes a cone/frustum."""
-        v = verts or self._auto_verts(max(r, r2 or 0))
+        v = self._cap_verts(verts) if verts else self._auto_verts(max(r, r2 or 0))
         return self._make("cyl", shapes.cylinder(r, depth, v, r2), center, mat, bevel, dims=(2 * r, 2 * r, depth), **o)
 
     def tube(self, center, r_out, r_in, depth, mat="metal", verts=None, bevel="auto", **o):
-        v = verts or self._auto_verts(r_out)
+        v = self._cap_verts(verts) if verts else self._auto_verts(r_out)
         return self._make("tube", shapes.tube(r_out, r_in, depth, v), center, mat, bevel,
                           dims=(r_out - r_in, r_out - r_in, depth), **o)
 
     def sphere(self, center, r, mat="metal", verts=None, hemi=False, **o):
-        v = verts or self._auto_verts(r)
+        v = self._cap_verts(verts) if verts else self._auto_verts(r)
         return self._make("sphere", shapes.sphere(r, v, hemi), center, mat, 0, **o)
 
     def torus(self, center, R, r, mat="metal", verts=None, minor=8, **o):
-        v = verts or self._auto_verts(R)
+        v = self._cap_verts(verts) if verts else self._auto_verts(R)
         return self._make("torus", shapes.torus(R, r, v, minor), center, mat, 0, **o)
 
     def prism(self, center, profile, depth, mat="primary", bevel="auto", **o):
@@ -210,8 +255,15 @@ class ZoneContext:
 
     def lathe(self, center, profile_rz, mat="metal", verts=None, **o):
         """Revolve [(r, z), ...] around local Z. r=0 at an end closes it to a point."""
-        v = verts or self._auto_verts(max(p[0] for p in profile_rz))
+        v = self._cap_verts(verts) if verts else self._auto_verts(max(p[0] for p in profile_rz))
         return self._make("lathe", shapes.lathe(profile_rz, v), center, mat, 0, **o)
+
+    def loft(self, path, profile, scales=1.0, mat="primary", up=(0, 0, 1), cap=True, name=None):
+        """Sweep a closed 2D profile along a path (world points), widths from `scales` per point.
+        One part. For organic and streamlined forms primitives cannot make: an eggplant half, a
+        fish body, a leaf, a horn, a blade, a banana. (Voxel styles still box it.)"""
+        bm = shapes.loft(path, profile, scales, up, cap)
+        return self._make("loft", bm, (0, 0, 0), mat, 0, name=name)
 
     def between(self, a, b, r, mat="metal", verts=None, r2=None, **o):
         """Cylinder (rod, strut, pipe segment) from point a to point b."""
@@ -265,3 +317,11 @@ class ZoneContext:
             v = Vector((0, 0, 1)); u = v.cross(n)
         ext = hi - lo
         return Frame(c, u, v, n, abs(ext.dot(u)), abs(ext.dot(v)))
+
+
+# surface texture operations: ctx.fuse / ctx.displace / ctx.scatter / ctx.texture (texture_ops.py)
+from .texture_ops import install as _install_texture_ops  # noqa: E402
+
+_install_texture_ops(ZoneContext)
+from .neighbors import install as _install_neighbors  # noqa: E402
+_install_neighbors(ZoneContext)

@@ -8,23 +8,132 @@ import bpy
 
 
 # ----------------------------------------------------------------- materials
+def _set(bsdf, name, value):
+    sock = bsdf.inputs.get(name)
+    if sock is not None:
+        sock.default_value = value
+
+
+def _gltf_output_group():
+    """Node group the glTF exporter reads `Thickness` from (for KHR_materials_volume)."""
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g is None:
+        g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    if not g.interface.items_tree:
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        g.interface.new_socket("Thickness", in_out="INPUT", socket_type="NodeSocketFloat")
+    return g
+
+
+def add_bump(m, bump):
+    """Shader-only relief: procedural texture (world position) -> Bump -> BSDF normal (+ coat).
+    bump = {"kind": noise|voronoi|wave|checker|bricks, "scale": feature size in metres,
+            "strength": 0-1, "distance": m (default scale/4), "distortion": for wave}.
+    Shows in Blender renders (Cycles/EEVEE); glTF cannot carry procedural textures."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if bsdf is None:
+        return
+    kind = bump.get("kind", "noise")
+    feat = max(1e-5, float(bump.get("scale", 0.005)))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    if kind == "voronoi":
+        tx = nt.nodes.new("ShaderNodeTexVoronoi")
+        out = tx.outputs["Distance"]
+    elif kind == "wave":
+        tx = nt.nodes.new("ShaderNodeTexWave")
+        tx.wave_type = "BANDS"
+        tx.inputs["Distortion"].default_value = float(bump.get("distortion", 0.5))
+        out = tx.outputs["Fac"]
+    elif kind == "checker":
+        tx = nt.nodes.new("ShaderNodeTexChecker")
+        out = tx.outputs["Fac"]
+    elif kind == "bricks":
+        tx = nt.nodes.new("ShaderNodeTexBrick")
+        out = tx.outputs["Fac"]
+    else:
+        tx = nt.nodes.new("ShaderNodeTexNoise")
+        if "Detail" in tx.inputs:
+            tx.inputs["Detail"].default_value = 6.0
+        out = tx.outputs["Fac"]
+    tx.inputs["Scale"].default_value = 1.0 / feat
+    nt.links.new(geo.outputs["Position"], tx.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = float(bump.get("strength", 0.4))
+    bp.inputs["Distance"].default_value = float(bump.get("distance", feat / 4))
+    nt.links.new(out, bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    if "Coat Normal" in bsdf.inputs and bump.get("coat", False):
+        nt.links.new(bp.outputs["Normal"], bsdf.inputs["Coat Normal"])
+
+
 def make_materials(palette):
+    """Palette roles -> Blender materials (Principled BSDF), with the physical fields of
+    hmlib/materials.py: ior, transmission, volume absorption, coat, sheen, subsurface, alpha."""
     mats = {}
     for name, d in palette.items():
         m = bpy.data.materials.get("hm_" + name) or bpy.data.materials.new("hm_" + name)
         col = list(d.get("color", [0.5, 0.5, 0.5]))[:3]
-        m.diffuse_color = col + [1.0]          # Workbench / viewport colour
-        m.metallic = float(d.get("metal", 0.0))
-        m.roughness = float(d.get("rough", 0.5))
-        m.use_nodes = True
-        bsdf = m.node_tree.nodes.get("Principled BSDF")
+        metal, rough = float(d.get("metal", 0.0)), float(d.get("rough", 0.5))
+        tr = float(d.get("transmission") or 0.0)
+        # viewport values only drive the Workbench preview: full metal renders near-black there,
+        # so cap it; transmissive parts show their absorption tint, lightened and see-through
+        view = col
+        if tr > 0 and d.get("absorb"):
+            view = [0.35 + 0.65 * c for c in d["absorb"]]
+        m.diffuse_color = view + [1.0 - 0.55 * tr]
+        m.metallic = min(metal, 0.45)
+        m.roughness = max(rough, 0.3)
+        if hasattr(m, "use_nodes"):
+            m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        out = nt.nodes.get("Material Output")
         if bsdf:
-            bsdf.inputs["Base Color"].default_value = col + [1.0]
-            bsdf.inputs["Metallic"].default_value = m.metallic
-            bsdf.inputs["Roughness"].default_value = m.roughness
+            _set(bsdf, "Base Color", col + [1.0])
+            _set(bsdf, "Metallic", metal)
+            _set(bsdf, "Roughness", rough)
+            if d.get("ior") is not None:
+                _set(bsdf, "IOR", float(d["ior"]))
+            if d.get("specular") is not None:
+                _set(bsdf, "Specular IOR Level", float(d["specular"]))
+            if tr:
+                _set(bsdf, "Transmission Weight", tr)
+            if d.get("coat"):
+                _set(bsdf, "Coat Weight", float(d["coat"]))
+                _set(bsdf, "Coat Roughness", float(d.get("coat_rough", 0.05)))
+            if d.get("sheen"):
+                _set(bsdf, "Sheen Weight", float(d["sheen"]))
+                _set(bsdf, "Sheen Roughness", float(d.get("sheen_rough", 0.5)))
+                # sheen takes the surface's own hue (velvet, peach fuzz, mushroom cap); the default
+                # white tint exports as a white KHR_materials_sheen colour and greys dark surfaces
+                tint = d.get("sheen_tint") or [min(1.0, c * 1.6 + 0.04) for c in col]
+                _set(bsdf, "Sheen Tint", list(tint)[:3] + [1.0])
+            if d.get("sss"):
+                _set(bsdf, "Subsurface Weight", float(d["sss"]))
+                _set(bsdf, "Subsurface Radius", tuple(d.get("sss_radius", (1.0, 0.2, 0.1))))
+                _set(bsdf, "Subsurface Scale", float(d.get("sss_scale", 0.01)))
+            if d.get("alpha") is not None and float(d["alpha"]) < 1:
+                _set(bsdf, "Alpha", float(d["alpha"]))
+                if hasattr(m, "surface_render_method"):
+                    m.surface_render_method = "BLENDED"
             if d.get("emit"):
-                bsdf.inputs["Emission Color"].default_value = col + [1.0]
-                bsdf.inputs["Emission Strength"].default_value = float(d["emit"])
+                _set(bsdf, "Emission Color", col + [1.0])
+                _set(bsdf, "Emission Strength", float(d["emit"]))
+        if out is not None and d.get("absorb") is not None and tr:
+            va = nt.nodes.get("hm_absorb") or nt.nodes.new("ShaderNodeVolumeAbsorption")
+            va.name = "hm_absorb"
+            va.inputs["Color"].default_value = list(d["absorb"])[:3] + [1.0]
+            # Beer-Lambert: transmitted colour = absorb after absorb_dist metres
+            va.inputs["Density"].default_value = 1.0 / max(float(d.get("absorb_dist", 0.01)), 1e-4)
+            nt.links.new(va.outputs[0], out.inputs["Volume"])
+        if d.get("bump") and not nt.nodes.get("Bump"):
+            add_bump(m, d["bump"])
+        if d.get("thickness"):
+            gn = nt.nodes.get("hm_gltf") or nt.nodes.new("ShaderNodeGroup")
+            gn.name = "hm_gltf"
+            gn.node_tree = _gltf_output_group()
+            gn.inputs["Thickness"].default_value = float(d["thickness"])
         mats[name] = m
     return mats
 
@@ -192,4 +301,40 @@ def lathe(profile_rz, verts=24):
         fs = e.link_faces
         if len(fs) == 2 and fs[0].normal.angle(fs[1].normal, 0) > math.radians(35):
             e.smooth = False
+    return bm
+
+
+def loft(path, profile, scales, up=(0.0, 0.0, 1.0), cap=True):
+    """Sweep a closed 2D profile [(x, y), ...] along a 3D path [(x, y, z), ...] (world coords).
+    scales: one (sx, sy) per path point (or a number) - widths along the path. The profile's x runs
+    sideways, y towards `up` (kept as upright as the path allows). Eggplants, fish, leaves, horns,
+    blades, tapered limbs, handles, bananas."""
+    from mathutils import Vector
+    bm = bmesh.new()
+    P = [Vector(p) for p in path]
+    upv = Vector(up).normalized()
+    rings = []
+    prev_side = None
+    for i, p in enumerate(P):
+        t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        side = t.cross(upv)
+        if side.length < 1e-6:
+            side = prev_side or Vector((1, 0, 0))
+        side.normalize()
+        prev_side = side
+        nrm = side.cross(t).normalized()
+        sc = scales[i] if isinstance(scales, (list, tuple)) else scales
+        sx, sy = (sc, sc) if not isinstance(sc, (list, tuple)) else sc
+        rings.append([bm.verts.new(p + side * (x * sx) + nrm * (y * sy)) for x, y in profile])
+    n = len(profile)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    if cap:
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = True
     return bm

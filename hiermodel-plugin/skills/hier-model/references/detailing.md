@@ -1,22 +1,155 @@
-# Detailing guide: what famous models teach about adding detail
+# Detailing guide: form and detail for any subject
 
-Distilled from 33 well-known models (film VFX robots, studio miniatures, mecha designs,
-CG test models), using their Wikipedia articles. Facts marked (≈) came from a
-summarised part of the article: treat them as approximate.
+How to turn a rough blockout into a model that reads as detailed and believable - a creature, a
+building, a car, a chair, a rock formation or a robot. Section 1 holds for every subject;
+section 2 adapts it to the common subject families; section 4 keeps the hard-surface rules
+learned from 33 famous film and kit models, for machines.
+
 Use these as **techniques**. Never copy a specific copyrighted design (its name, look or
 characteristic silhouette) unless the user owns it.
 
+A style preset changes the amounts: toy, product, clay, low-poly, voxel and PS1 styles want few
+small parts; cel and comic styles want clearly separated parts. Read your preset's section in
+`styles.md` first; the build report uses the preset's size-tier targets.
+
+This plugin builds with primitives (boxes, cylinders, lathes, prisms, spheres). Hard and
+constructed subjects map directly. Organic subjects (animals, people, plants) are approximated
+by segments: tapered boxes, lathed profiles, chains of spheres and `between` rods. Plan them as
+segmented forms (like an articulated figure or a carved wooden model), not as one smooth skin.
+
 ## Contents
-1. The 12 rules (with the hmlib recipe for each)
-2. Detail pass checklist (what to do, in order, for one zone)
-3. Case notes: 33 models and the lesson from each
-4. Reading the build report's detail metrics
+1. Universal principles U1-U10 (any subject)
+2. Subject notes: characters, animals and arthropods, vehicles, architecture, props and
+   furniture, nature and terrain, machines and robots
+3. Detail pass checklist (one zone, any subject)
+4. Hard-surface rules R1-R12 (machines)
+5. Case notes: 33 famous hard-surface models
+6. Reading the build report's detail metrics
 
 ---
 
-## 1. The 12 rules
+## 1. Universal principles
 
-### R1. Size hierarchy: few large, more medium, many small
+### U1. Silhouette first
+A model is recognised by its outline before any detail is seen: a spider by eight bent legs
+around a small body, a castle by towers and crenellations, a car by its wheel arches and
+glasshouse. **Recipe:** pass 1 is 5-15 primitives per zone that already give the right outline
+from the front and side renders. If the silhouette is not recognisable, no amount of detail fixes it.
+
+### U2. Big, medium, small
+Every convincing model has three size levels: a few big masses that set proportion, medium forms
+that describe structure (plates, limb segments, windows, drawers, boulders on a slope), and many
+small details that set scale and texture (bolts, scales, bricks, stitches, pebbles). The levels
+should differ in size by roughly 3x or more; same-size detail everywhere reads as noise.
+**Recipe:** the build report's size tiers (preset targets) measure exactly this.
+
+### U3. Rest areas and focal points
+Detail is valuable by contrast. Keep 20-30% of the visible surface calm and concentrate detail
+where the eye should go: a face or head, hands or tools, joints, an entrance, a control panel, the
+area where two materials or systems meet. **Recipe:** give the focal zones 1.5-2x the budget per
+volume of the rest; leave large calm planes on backs and sides.
+
+### U4. Construction logic: show how it was made or grown
+Detail is believable when it follows how the object came to exist. Manufactured: plates, seams,
+fasteners, castings, extrusions. Built: courses of bricks, beams resting on posts, roofs shedding
+water. Grown: segments that taper away from the body, overlapping scales or plates that point
+the same way, joints thicker than the shafts between them. Eroded: layers, cracks along planes,
+debris at the bottom. **Recipe:** before detailing a zone, write down which of these it is and
+pick helpers that follow that logic (`ribs` for beams or segments, `layered_plates` for
+overlapping plates or strata, `radial_array` for petals or spokes).
+
+### U5. Scale cues
+The viewer judges size from details they know: a door, a step, a handle, a rivet, a window, a
+brick, a fingernail. Small repeated known-size details make big things look big; oversized
+details make things look small or toy-like (which is what toy styles want). **Recipe:** decide the
+intended scale and put one familiar-size element in each zone (`ladder`, `hatch`, a door, a row
+of windows, `indicator_row`, rivets, claws).
+
+### U6. Real-world reference vocabulary
+Inventions read as real when their parts are borrowed from real things: insect anatomy for a
+walker, truck parts for a robot, Gothic buttresses for a tower, bicycle tubes for a frame. Pick one
+or two sources per model and repeat them. **Recipe:** name the sources in `style.language`
+("arachnid anatomy + industrial hydraulics") so every zone builder uses the same vocabulary.
+
+### U7. One shape language
+Round reads friendly and soft, square stable and heavy, triangular and pointed fast or dangerous.
+A model reads as designed when one family dominates (about 70%) and the others are accents.
+Horror leans on long thin points, asymmetry and too many repeated elements (legs, eyes, teeth);
+heroic designs on broad tops and narrow bases; cute ones on big round heads and short limbs.
+
+### U8. Layering and overlap
+Real things are built in layers: skin over muscle over bone, cladding over frame, bark over
+wood, roof over rafters. Show at least two layers at edges, openings and joints, and let upper
+layers overlap lower ones in a consistent direction (scales and shingles point down and back,
+armour plates overlap toward the extremities). **Recipe:** a `dark` inner layer showing in gaps,
+`layered_plates`, `chamfer_plate` with small gaps.
+
+### U9. Break surfaces where the material or structure changes
+Seams, colour changes and steps belong at structural lines: panel joints, floor lines, segment
+borders, the edge of a carapace, the change from wood to metal. A colour change in the middle of a
+flat face looks painted on. **Recipe:** split big faces with `panelize`, `trim`, `ribs`; change
+`mat` at part borders only.
+
+### U10. Detail where the camera looks
+Front and three-quarter views get most of the detail (about 50% front, 30% sides, 20% back);
+undersides and backs get structure, not ornament, unless the subject is seen from all sides
+(a hanging lamp, a creature that will be orbited in a viewer).
+
+---
+
+## 2. Subject notes
+
+| subject | zones (typical) | primary forms | detail that sells it | helpers |
+|---|---|---|---|---|
+| Characters / humanoids | head, torso, pelvis, upper/lower limbs, hands, feet | tapered boxes and lathed limbs; head as a sphere or box with a jaw block | face features (2-3x budget), clothing layers, straps, seams, joints | `lathe`, `box(taper=)`, `between`, `layered_plates`, `trim` |
+| Animals and arthropods (spiders, insects, crabs) | body segments (cephalothorax, abdomen), head/eye cluster, each leg or leg pair, mouthparts, tail | segment chains: tapered boxes or lathes per segment, joints as spheres or tubes | joints thicker than segments, segments taper toward the tips, repeated elements (legs, eyes, spines), hairs/spines as thin cones, plates overlapping toward the rear | `between`, `lathe`, `sphere`, `radial_array`, `cyl(r2=)` for spines |
+| Vehicles | chassis, cabin, front, rear, wheels/tracks per side, details | boxes with taper for bodywork, cylinders for wheels | wheel arches, glass with frames, lights, grilles, mirrors, panel gaps, exhausts | `wheel`, `treads`, `light`, `vent`, `panelize`, `chamfer_plate` |
+| Architecture | foundation, floors, facade per side, roof, towers | boxes per floor, prisms for roofs, cylinders for towers | rhythm of windows and columns, cornices and trims at floor lines, doors and stairs for scale, roof tiles | `ribs`, `trim`, `panelize`, `radial_array`, `ladder` (stairs) |
+| Props and furniture | main body, legs or base, moving parts, fittings | boxes and lathes | edge profiles, handles, hinges, joinery, feet, wear-prone edges | `trim`, `hinge`, `lathe`, `bolts` (screws) |
+| Nature and terrain (rocks, trees, cliffs) | base mass, major chunks, debris | tilted boxes, wedges and prisms clustered; trunks as lathes or `between` chains | strata in one direction, cracks along planes, debris at the bottom, branch taper (each child thinner than its parent) | `prism`, `wedge`, `between`, `ctx.rng` for variation |
+| Machines and robots | per section or limb | see section 4 | frame vs armour, joints, function clusters, fasteners | section 4 |
+
+Surface texture (crust, grain, fur, scales, bark, pores) is not built from loose parts: see
+`textures.md` for which method (scatter, fuse, displace, bump) suits each surface.
+
+Organic accuracy tips with primitives: keep 3-4 segments per limb, make every joint a slightly
+larger sphere or tube than the segments it connects, angle segments (no straight 180-degree
+chains), and vary sizes of repeated elements by a few percent with `ctx.rng` so nothing looks
+copy-pasted.
+
+---
+
+## 3. Detail pass checklist (one zone, any subject)
+
+After the primary forms are right (U1):
+
+1. **Layers** (U8): what is the inner layer (frame, bone, structure) and the outer (shell, skin,
+   cladding)? Let the inner layer show at gaps, joints and openings.
+2. **Break the big faces** (U9): split any face larger than about 1/4 of the zone along
+   structural lines. Keep 20-30% calm (U3).
+3. **Joints and connections**: where parts meet, add the connector (hinge, socket, collar, knuckle,
+   flange, mortar line, branch collar).
+4. **Function or anatomy clusters** (U4, U6): 2-4 per zone that read as a real component
+   (a valve cluster, an eye cluster, a doorway with steps, a knot hole).
+5. **Scale cue** (U5): at least one familiar-size element.
+6. **Small detail pass**: the subject's small vocabulary (bolts, scales, bricks, hairs, stitches,
+   pebbles). Most parts come from here in detailed styles; almost none in calm styles.
+7. **Check the report**: size tiers near the preset's targets, no bare large parts in view (unless
+   a deliberate rest area), budget 85-110%. Then render.
+
+Rough share of a zone's budget in detailed styles: primary forms 5%, medium structure 25%, joints
+and connections 15%, clusters 20%, scale cues 5%, small detail 30%.
+
+---
+
+## 4. Hard-surface rules R1-R12 (machines, robots, vehicles, sci-fi props)
+
+The rules below are the hard-surface version of section 1, learned from famous VFX models,
+studio miniatures and mecha kits. Use them for machines, robots, vehicles and sci-fi props; the
+checklist under them is the mechanical version of section 3.
+
+
+#### R1. Size hierarchy: few large, more medium, many small
 Hard-surface work reads as "detailed" when there are three clear size tiers. The Driller in
 *Transformers: Dark of the Moon* had over 70,000 parts versus about 10,000 for Optimus
 Prime (≈). Most of that count is small pieces on top of a readable large silhouette.
@@ -24,20 +157,20 @@ Prime (≈). Most of that count is small pieces on top of a readable large silho
 prints these tiers. Large = primitives; medium = `panelize`, `chamfer_plate`, `hatch`,
 `vent`, `piston`; small = `bolts`, `indicator_row`, `kitbash`, `greebles`, `rivet_line`.
 
-### R2. Start simple, then add relief detail
+#### R2. Start simple, then add relief detail
 Many Star Wars ship models "began as simple shapes" and got greebles from commercial
 model kits (Greeble). Joe Johnston's Falcon was a simple base form, "detailed with various
 kit parts" (Millennium Falcon). **Recipe:** pass 1 is 5-15 primitives only. Render. When the
 silhouette is right, add detail. Never detail a form you might still move.
 
-### R3. Detail implies function
+#### R3. Detail implies function
 Greebles "imply mechanical function without necessarily having any real purpose" (Greeble).
 Random noise reads as noise; clusters that look like valves, tanks, junction boxes and pipe
 runs read as machinery. **Recipe:** prefer `kitbash` (2-4-part assemblies that look like
 components) over `greebles`. Connect things: run a `pipe` or `cable_bundle` from a `tank` to a
 joint, put a `hatch` where a person would service it, put `vent` near heat (engines, joints).
 
-### R4. Detail creates scale
+#### R4. Detail creates scale
 Greebles "may also serve to create an illusion of scale" (Greeble). ILM put "additional hull
 details" on the 91 cm Star Destroyer instead of building it bigger; the 2.6 m version had
 internal lights "to provide a better sense of scale" (Star Destroyer). **Recipe:** small
@@ -45,7 +178,7 @@ repeated human-scale items make a big object feel big: `ladder`, `hatch`, `indic
 `hazard_stripes`, `rivet_line`, small `light`s. The smaller the detail relative to the form,
 the larger the form looks. Keep at least one item of "human" size per zone.
 
-### R5. Layer: frame first, armour on top
+#### R5. Layer: frame first, armour on top
 Gunpla Perfect Grade kits use "body on frame": separate exterior panels on an articulated
 internal frame, and some kits build in phases: bare frame, then metal detail, then armour
 (Gunpla, ≈). Iron Man's Hulkbuster is described as a shell over the standard suit (≈).
@@ -54,14 +187,14 @@ plates" (≈). **Recipe:** build a `dark` core/frame, put `primary` plates over 
 gaps so the frame shows at joints and edges. Use `layered_plates` for stacked armour and
 `truss` / `ribs` where the frame is exposed.
 
-### R6. Break big surfaces into panels with seams
+#### R6. Break big surfaces into panels with seams
 Gunpla finishing names "panel lining" and "panel line scribing". The original Enterprise
 had a painted "Aztec" pattern to suggest interlocking panels (USS Enterprise, ≈).
 **Recipe:** no plain face larger than about 1/4 of the zone. `panelize` (gaps = panel lines),
 `chamfer_plate` with cut corners, `trim` along edges, or `hazard_stripes`/colour blocks.
 The build report lists "bare large parts" so you can find the plain faces.
 
-### R7. Leave rest areas (contrast between busy and calm)
+#### R7. Leave rest areas (contrast between busy and calm)
 The Enterprise hull was kept smooth "with a sense that the ship's components were serviced
 from inside", and the design "very simple, but immediately identifiable" (USS Enterprise).
 The GM keeps the Gundam silhouette but "cuts away ornamental features" (Gundam).
@@ -69,7 +202,7 @@ The GM keeps the Gundam silhouette but "cuts away ornamental features" (Gundam).
 weapon and the chest; keep 20-30% of the visible area as clean panelled plates. Calm areas
 make busy ones look busier.
 
-### R8. Use real-world parts as the vocabulary
+#### R8. Use real-world parts as the vocabulary
 *Transformers* (2007): Bay rejected "boxy" designs and asked for "more car parts" (≈); each
 robot is built around a real vehicle (Peterbilt 379, Camaro, Mack Granite). Devastator was
 assembled from construction vehicles (≈). Pacific Rim's Jaegers took shape language from Art
@@ -79,7 +212,7 @@ design language in `style.language` ("truck parts: grilles, wheels, windscreen p
 exhaust stacks") and use matching helpers: `wheel`, `tank`, `vent` (grille), `light`,
 `pipe` (exhaust), `treads`.
 
-### R9. Joints need many small visible parts
+#### R9. Joints need many small visible parts
 "Turning a wrist required 17 visible parts" (Transformers 2007, ≈). Gunpla joints use ball and
 socket pivots, poly-caps and "doubly-articulated" hinges, with trim panels sliding over the
 bend (Gunpla). Evangelion's movement was imagined as bundles of wires contracting like
@@ -87,21 +220,21 @@ muscles (Evangelion). **Recipe:** every joint gets: a socket (`tube` or `sphere`
 or ring of bolts (`bolt_ring`), one or two `piston`s or a `cable_bundle` spanning the joint, and
 an armour plate that overlaps it. Budget 10-25 parts per major joint.
 
-### R10. The face and focal points get the most pieces
+#### R10. The face and focal points get the most pieces
 In Revenge of the Fallen, "The heads had to be designed with more pieces in order to express
 emotions" (≈). Bay preferred "Rubik's Cube"-like mechanical faces to a liquid-metal face (≈).
 ED-209 has no eyes, deliberately, to be less sympathetic (ED-209). **Recipe:** in the spec,
 give the head and hands 1.5-2x the budget per volume of the limbs. Faces are made of many
 small plates (`layered_plates`, `chamfer_plate`) around one strong feature (visor, `lens`).
 
-### R11. Detail where the camera looks
+#### R11. Detail where the camera looks
 The Return of the Jedi Death Star model only had its front side completed (Death Star). The
 11-foot Enterprise was filmed only from one side and some details were only on that side.
 Dark of the Moon's effects "had to be designed for 3D" (≈). AT-ST was made "more detailed"
 for closer shots (Walker). **Recipe:** spend most of the budget on the front and 3/4 views:
 roughly front 50%, sides 30%, back 20%. Distant or hidden faces get panels, not bolts.
 
-### R12. Shape language from one strong idea, then animal or engineering logic
+#### R12. Shape language from one strong idea, then animal or engineering logic
 ED-209's designer drew on killer whales and an A-7 Corsair (ED-209). AT-AT motion was studied
 from elephants (Walker). Gipsy Danger came from Art Deco towers; Pacific Rim designers mixed
 outlandish shapes with "real animal anatomy" (≈). Metal Gear's design premise: "for a tank to
@@ -112,7 +245,7 @@ builder repeats the same motifs (for example a chamfered corner, a V-crest, a st
 
 ---
 
-## 2. Detail pass checklist (one zone)
+### Hard-surface checklist (one zone)
 
 After the primary forms are right (R2):
 
@@ -135,7 +268,7 @@ function clusters 20%, scale cues 5%, fasteners 30%.
 
 ---
 
-## 3. Case notes (33 models)
+## 5. Case notes: 33 famous hard-surface models
 
 | # | Model (source article) | Fact | Lesson → recipe |
 |---|---|---|---|
@@ -175,7 +308,7 @@ function clusters 20%, scale cues 5%, fasteners 30%.
 
 ---
 
-## 4. Reading the build report's detail metrics
+## 6. Reading the build report's detail metrics
 
 `hm.py build` and `hm.py assemble` print:
 

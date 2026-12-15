@@ -1,8 +1,12 @@
 """Runs INSIDE Blender (blender -b -P hm_runner.py -- ...) or with the bpy module
 (python hm_runner.py ...). Called by hm.py; not meant to be run by hand.
 
-  build-zone <model_dir> <zone_id> [--render] [--views a,b] [--res N] [--blend]
-  assemble   <model_dir> [--render] [--views ...] [--res N] [--export glb,blend] [--only z1,z2]
+  build-zone <model_dir> <zone_or_finish_id> [--render] [--views a,b] [--res N] [--blend] [--preset id]
+  assemble   <model_dir> [--render] [--views ...] [--res N] [--export glb,blend] [--only z1,z2] [--preset id]
+             [--no-cache]
+
+Built zones are cached in out/zones/<id>.parts.blend (+ .cache.json hash, .proxy.npz surface);
+assemble reuses them while their hash matches (hmlib/zonehash.py).
 """
 import argparse
 import importlib.util
@@ -21,6 +25,32 @@ from mathutils import Matrix, Vector  # noqa: E402
 from hmlib import spec as S  # noqa: E402
 from hmlib import shapes, render  # noqa: E402
 from hmlib.ctx import ZoneContext, BudgetExceeded  # noqa: E402
+from hmlib import cache as C  # noqa: E402
+from hmlib.neighbors import NeighbourError  # noqa: E402
+
+
+class UserError(Exception):
+    """A problem in the model (spec, zone code) with a message meant for the user."""
+
+
+def user_error(e, model_dir):
+    """Short, located message for an exception raised by model code: the deepest frame that is
+    in the model folder (zones/, finish/, shared.py), plus the exception."""
+    if isinstance(e, (UserError, NeighbourError, BudgetExceeded)):
+        return str(e)
+    md = os.path.abspath(model_dir)
+    where = ""
+    if isinstance(e, SyntaxError) and e.filename:
+        where = f"{os.path.relpath(e.filename, md)}:{e.lineno}: {(e.text or '').strip()}"
+    else:
+        for fr in reversed(traceback.extract_tb(e.__traceback__)):
+            if os.path.abspath(fr.filename).startswith(md):
+                where = f"{os.path.relpath(fr.filename, md)}:{fr.lineno} in {fr.name}(): {fr.line}"
+                break
+    msg = f"{type(e).__name__}: {e}"
+    if isinstance(e, KeyError) and "palette has" not in str(e):
+        msg += "  (unknown material role or dict key?)"
+    return (where + "\n    " + msg) if where else msg
 
 
 def argv():
@@ -32,17 +62,17 @@ def fresh_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def load_zone_module(model_dir, zid):
+def load_zone_module(model_dir, zid, folder="zones"):
     if model_dir not in sys.path:
         sys.path.insert(0, model_dir)          # lets zones do `from shared import ...`
-    path = os.path.join(model_dir, "zones", f"{zid}.py")
+    path = os.path.join(model_dir, folder, f"{zid}.py")
     if not os.path.exists(path):
-        raise FileNotFoundError(f"zones/{zid}.py not found")
-    spec = importlib.util.spec_from_file_location(f"hm_zone_{zid}", path)
+        raise UserError(f"{folder}/{zid}.py not found (hm.py new-zone {model_dir} {zid} writes a skeleton)")
+    spec = importlib.util.spec_from_file_location(f"hm_{folder}_{zid}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     if not hasattr(mod, "build"):
-        raise AttributeError(f"zones/{zid}.py has no build(ctx) function")
+        raise UserError(f"{folder}/{zid}.py has no build(ctx) function")
     return mod
 
 
@@ -52,11 +82,72 @@ def new_collection(name):
     return c
 
 
-def build_leaf(spec, model_dir, zone, coll, mats):
+def make_ctx(spec, model_dir, zone, coll, mats):
     ctx = ZoneContext(spec, zone, coll, mats)
+    ctx.model_dir = os.path.abspath(model_dir)
+    return ctx
+
+
+def build_leaf(spec, model_dir, zone, coll, mats):
+    ctx = make_ctx(spec, model_dir, zone, coll, mats)
     mod = load_zone_module(model_dir, zone["id"])
     mod.build(ctx)
     return ctx.parts
+
+
+class Builder:
+    """Gets each leaf zone's parts from the cache when its hash matches, else builds (and caches)
+    it. log: {zone: 'cached' | 'built'}."""
+
+    def __init__(self, spec, model_dir, mats, use_cache=True):
+        self.spec, self.model_dir, self.mats, self.use_cache = spec, os.path.abspath(model_dir), mats, use_cache
+        self.memo, self.log = {}, {}
+
+    def _hash(self, zid):
+        return C.zone_hash(self.spec, self.model_dir, zid, self.memo)
+
+    def leaf(self, zone, coll, force=False):
+        zid = zone["id"]
+        h = self._hash(zid)
+        if self.use_cache and not force and C.is_valid(self.model_dir, zid, h):
+            self.log[zid] = "cached"
+            return C.load(self.model_dir, zid, coll, self.mats)
+        if zone.get("mirror_of"):
+            parts = self._mirror(zone, coll)
+        else:
+            parts = build_leaf(self.spec, self.model_dir, zone, coll, self.mats)
+        C.save(self.model_dir, zid, parts, h)
+        self.log[zid] = "built"
+        return parts
+
+    def _mirror(self, zone, coll):
+        src_parts = []
+        tmp = new_collection("_tmp_" + zone["id"])
+        for leaf in S.leaves_under(self.spec, zone["mirror_of"]):
+            src_parts += self.leaf(leaf, tmp)
+        parts = mirror_parts(src_parts, zone["id"], coll)
+        for ob in src_parts:
+            me = ob.data
+            bpy.data.objects.remove(ob)
+            if me is not None and me.users == 0:
+                bpy.data.meshes.remove(me)
+        bpy.data.collections.remove(tmp)
+        return parts
+
+
+def run_finish(spec, model_dir, fid, mats, all_parts):
+    """A finish pass: its own collection, the whole model as its box, read access to the target
+    zones' parts (ctx.find / ctx.zone_parts) and their surfaces (ctx.surface_top ...)."""
+    z = S.finish_zone(spec, fid)
+    coll = new_collection(fid)
+    ctx = make_ctx(spec, model_dir, z, coll, mats)
+    tg = set(z["targets"])
+    ctx.all_parts = [p for p in all_parts if p.get("hm_zone") in tg]
+    mod = load_zone_module(model_dir, fid, folder="finish")
+    mod.build(ctx)
+    for ob in ctx.parts:
+        ob["hm_stage"] = "finish"
+    return ctx.parts, coll
 
 
 def mirror_parts(parts, target_zone_id, coll):
@@ -69,7 +160,7 @@ def mirror_parts(parts, target_zone_id, coll):
         me = ob.data.copy()
         me.transform(flip @ mw)
         me.flip_normals()
-        nm = ob.name.replace(ob["hm_zone"] + ".", target_zone_id + ".", 1)
+        nm = C._base(ob.name).replace(ob["hm_zone"] + ".", target_zone_id + ".", 1)
         nob = bpy.data.objects.new(nm, me)
         for md in ob.modifiers:
             if md.type == "BEVEL":
@@ -82,29 +173,18 @@ def mirror_parts(parts, target_zone_id, coll):
     return out
 
 
-def build_zone_any(spec, model_dir, zone, mats):
-    """Build a leaf zone or a mirror zone. Returns (parts, collection)."""
-    coll = new_collection(zone["id"])
-    if zone.get("mirror_of"):
-        src_parts = []
-        tmp = new_collection("_tmp_" + zone["id"])
-        for leaf in S.leaves_under(spec, zone["mirror_of"]):
-            src_parts += build_leaf(spec, model_dir, leaf, tmp, mats)
-        parts = mirror_parts(src_parts, zone["id"], coll)
-        for ob in src_parts:
-            me = ob.data
-            bpy.data.objects.remove(ob)
-            bpy.data.meshes.remove(me)
-        bpy.data.collections.remove(tmp)
-        return parts, coll
-    return build_leaf(spec, model_dir, zone, coll, mats), coll
+def voxel_grid(spec):
+    b = spec.get("bounds")
+    h = (b["max"][2] - b["min"][2]) if b else 2.0
+    return float((spec["style"].get("shape") or {}).get("voxel") or 0) * h
 
 
-def bounds_report(parts, zone):
+def bounds_report(parts, zone, extra_tol=0.0):
+    """extra_tol: voxel styles snap parts outwards by up to one grid cell."""
     bpy.context.view_layer.update()
     lo, hi = Vector(zone["bbox"]["min"]), Vector(zone["bbox"]["max"])
     size = hi - lo
-    tol = Vector([max(0.01, s * 0.04) for s in size])
+    tol = Vector([max(0.01, s * 0.04) + extra_tol for s in size])
     bad = []
     for ob in parts:
         a, b = render.world_bounds([ob])
@@ -122,15 +202,26 @@ def stats(parts):
         k = ob.get("hm_kind", "?")
         kinds[k] = kinds.get(k, 0) + 1
         faces += len(ob.data.polygons)
-    return {"parts": len(parts), "base_faces": faces, "by_kind": dict(sorted(kinds.items(), key=lambda x: -x[1]))}
+    items = sum(int(ob.get("hm_items", 1)) for ob in parts)
+    return {"parts": len(parts), "items": items, "base_faces": faces,
+            "by_kind": dict(sorted(kinds.items(), key=lambda x: -x[1]))}
 
 
-def detail_report(parts, zone=None):
-    """Size hierarchy (large / medium / small parts) and bare large parts.
-    Studio hard-surface models read as detailed because of a clear size hierarchy:
-    few large forms, more medium, many small. Targets: L 3-12%, M 20-40%, S 50-75%."""
+def part_name_kind(ob):
+    """Semantic kind from the part name '<zone>.<name>.<n>' (bolt, rivet, panel, ...)."""
+    bits = ob.name.split(".")
+    return bits[1] if len(bits) >= 3 else ob.get("hm_kind", "?")
+
+
+def detail_report(parts, zone=None, style=None):
+    """Size hierarchy (large / medium / small parts), bare large parts and fastener share.
+    Targets come from the style preset (style.tiers); the hard-surface default is
+    L 3-12%, M 20-40%, S 50-75%. Calm styles (vinyl toy, product, low-poly) want far
+    fewer small parts, so their presets lower S and may skip the bare-part check."""
     if not parts:
         return {}
+    style = style or {}
+    tg = style.get("tiers") or {"L": [3, 12], "M": [20, 40], "S": [50, 75]}
     bpy.context.view_layer.update()
     boxes = [(ob, *render.world_bounds([ob])) for ob in parts]
     if zone:
@@ -167,39 +258,93 @@ def detail_report(parts, zone=None):
         if dens < 6:
             bare.append({"part": ob.name, "attached_parts": near})
     hints = []
-    if pct["S"] < 50:
-        hints.append("too few small parts: add bolts/indicators/kitbash/greebles (tertiary pass)")
-    if pct["M"] < 18:
-        hints.append("too few medium parts: add plates, hatches, vents, pistons (secondary pass)")
-    if pct["L"] > 15:
-        hints.append("too many large parts: merge or shrink them; large forms should be few")
+    if pct["S"] < tg["S"][0]:
+        hints.append(f"too few small parts for this style (aim {tg['S'][0]}-{tg['S'][1]}%): "
+                     "add bolts/indicators/kitbash/greebles (tertiary pass)")
+    if pct["S"] > tg["S"][1]:
+        hints.append(f"too many small parts for this style (aim {tg['S'][0]}-{tg['S'][1]}%): "
+                     "merge them into bigger readable forms")
+    if pct["M"] < tg["M"][0] - 2:
+        hints.append(f"too few medium parts (aim {tg['M'][0]}-{tg['M'][1]}%): "
+                     "add plates, hatches, vents, pistons (secondary pass)")
+    if pct["L"] > tg["L"][1] + 3:
+        hints.append(f"too many large parts (aim {tg['L'][0]}-{tg['L'][1]}%): merge or shrink them")
+    if pct["L"] < tg["L"][0] - 2 and tg["L"][0] >= 10:
+        hints.append(f"too few large forms for this style (aim {tg['L'][0]}-{tg['L'][1]}%): "
+                     "build with fewer, bigger masses")
+    if not style.get("bare_check", True):
+        bare = []
     if bare:
         hints.append(f"{len(bare)} large parts are bare: panelize/layer them or add a cluster of detail")
-    return {"size_tiers_pct": pct, "tier_counts": tiers, "bare_large": bare[:6], "bare_count": len(bare), "hints": hints}
+    fk = sum(1 for ob in parts if part_name_kind(ob) in ("bolt", "rivet"))
+    fpct = round(100 * fk / n)
+    fmax = style.get("fastener_max_pct")
+    if fmax is not None and fpct > fmax:
+        hints.append(f"bolts/rivets are {fpct}% of parts; this style allows ~{fmax}%: "
+                     "remove bolt_border/rivet_line, use seams, trims or colour blocks instead")
+    return {"size_tiers_pct": pct, "tier_targets": tg, "fastener_pct": fpct, "tier_counts": tiers, "bare_large": bare[:6], "bare_count": len(bare), "hints": hints}
+
+
+def contact_report(spec, model_dir, zone, parts, mats):
+    """How a zone that rests_on others meets them: lowest gap / deepest sink (mm), plus whether
+    those zones' proxies are up to date."""
+    deps = S.rests_on(spec, zone["id"])
+    if not deps or not parts:
+        return None
+    memo = {}
+    stale = [d for d in deps if not C.is_valid(model_dir, d, C.zone_hash(spec, model_dir, d, memo))]
+    ctx = make_ctx(spec, model_dir, zone, None, mats)
+    c = ctx.contact(parts)
+    if c["gap"] is None:
+        return {"on": deps, "stale": stale, "gap_mm": None, "sink_mm": None}
+    return {"on": deps, "stale": stale, "gap_mm": round(1000 * max(0.0, c["gap"]), 1),
+            "sink_mm": round(1000 * c["sink"], 1)}
 
 
 def cmd_build_zone(a):
-    spec = S.load(a.model_dir)
-    byid = S.zones_by_id(spec)
-    if a.zone not in byid:
-        raise SystemExit(f"unknown zone {a.zone}")
-    zone = byid[a.zone]
-    if not S.is_leaf(spec, a.zone):
-        raise SystemExit(f"{a.zone} has subzones; build its leaves: "
-                         + ", ".join(z['id'] for z in S.leaves_under(spec, a.zone)))
+    """Always writes a report (out/zones/<id>.json + HM_REPORT line), also on errors."""
     out_dir = os.path.join(a.model_dir, "out", "zones")
     os.makedirs(out_dir, exist_ok=True)
-    fresh_scene()
-    mats = shapes.make_materials(spec["style"]["palette"])
-    rep = {"zone": a.zone, "budget": S.budget_of(spec, a.zone), "ok": False}
+    rep = {"zone": a.zone, "ok": False}
     t0 = time.time()
     try:
-        parts, coll = build_zone_any(spec, a.model_dir, zone, mats)
+        spec = S.load(a.model_dir, a.preset or None)
+        byid = S.zones_by_id(spec)
+        fin = S.finish_by_id(spec)
+        rep["preset"] = spec["style"].get("preset")
+        if a.zone not in byid and a.zone not in fin:
+            raise UserError(f"unknown zone '{a.zone}'. Zones: {', '.join(byid)}"
+                            + (f"; finish passes: {', '.join(fin)}" if fin else ""))
+        if a.zone in byid and not S.is_leaf(spec, a.zone):
+            kids = [z["id"] for z in S.leaves_under(spec, a.zone)]
+            rep["group"] = kids
+            raise UserError(f"'{a.zone}' is a group zone (it has subzones); it has no module of its own. "
+                            f"Build its leaves: {', '.join(kids)}  (hm.py build <dir> {a.zone} --children)")
+        fresh_scene()
+        mats = shapes.make_materials(spec["style"]["palette"])
+        rep["budget"] = S.budget_of(spec, a.zone)
+        is_finish = a.zone in fin and a.zone not in byid
+        context_parts = []
+        if is_finish:
+            zone = S.finish_zone(spec, a.zone)
+            bld = Builder(spec, a.model_dir, mats)
+            for w in S.build_waves(spec):
+                for zid in w:
+                    if zid in zone["targets"]:
+                        context_parts += bld.leaf(byid[zid], new_collection(zid))
+            rep["context"] = bld.log
+            parts, coll = run_finish(spec, a.model_dir, a.zone, mats, context_parts)
+        else:
+            zone = byid[a.zone]
+            coll = new_collection(a.zone)
+            parts = Builder(spec, a.model_dir, mats).leaf(zone, coll, force=True)
         rep.update(stats(parts))
-        rep["bounds"] = bounds_report(parts, zone)
-        rep["detail"] = detail_report(parts, zone)
+        rep["bounds"] = bounds_report(parts, zone, voxel_grid(spec))
+        rep["detail"] = detail_report(parts, zone, spec["style"])
         b = rep["budget"]
         rep["budget_use"] = f"{rep['parts']}/{b} ({100 * rep['parts'] // max(1, b)}%)"
+        if not is_finish:
+            rep["contact"] = contact_report(spec, os.path.abspath(a.model_dir), zone, parts, mats)
         rep["ok"] = True
         if a.render:
             anchors = {}
@@ -210,19 +355,22 @@ def cmd_build_zone(a):
                     sw = S.swap_side(an)
                     anchors[sw] = S.resolve_anchor(spec, f"{a.zone}.{sw}")
             bb = (zone["bbox"]["min"], zone["bbox"]["max"])
-            markers = render.add_marker_objects(coll, bb, anchors)
-            lo, hi = render.world_bounds(parts + markers[:1])
+            shown = parts + context_parts
+            markers = render.add_marker_objects(coll, bb, anchors) if not is_finish else []
+            lo, hi = render.world_bounds(shown + markers[:1])
             png = os.path.join(out_dir, f"{a.zone}.png")
-            render.render_sheet(parts, png, views=a.views.split(","), res=a.res, frame_bounds=(lo, hi))
+            render.render_sheet(shown, png, views=a.views.split(","), res=a.res, frame_bounds=(lo, hi),
+                                look=spec["style"].get("render"), engine=a.engine, samples=a.samples)
             rep["render"] = os.path.relpath(png, a.model_dir)
             rep["render_views"] = a.views
         if a.blend:
             p = os.path.join(out_dir, f"{a.zone}.blend")
             bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(p))
-    except BudgetExceeded as e:
-        rep["error"] = str(e)
-    except Exception:
-        rep["error"] = traceback.format_exc(limit=6)
+    except (S.SpecError,) as e:
+        rep["error"] = f"spec error: {e}"
+    except Exception as e:
+        rep["error"] = user_error(e, a.model_dir)
+        rep["traceback"] = traceback.format_exc(limit=12)
     rep["seconds"] = round(time.time() - t0, 1)
     with open(os.path.join(out_dir, f"{a.zone}.json"), "w") as f:
         json.dump(rep, f, indent=1)
@@ -231,7 +379,7 @@ def cmd_build_zone(a):
 
 
 def cmd_assemble(a):
-    spec = S.load(a.model_dir)
+    spec = S.load(a.model_dir, a.preset or None)
     out_dir = os.path.join(a.model_dir, "out")
     os.makedirs(out_dir, exist_ok=True)
     fresh_scene()
@@ -241,32 +389,68 @@ def cmd_assemble(a):
     rep = {"model": spec.get("name"), "target": spec.get("part_budget"), "zones": {}, "errors": {}}
     all_parts = []
     tier_tot = {"L": 0, "M": 0, "S": 0}
-    for z in S.leaves(spec):
+    bld = Builder(spec, a.model_dir, mats, use_cache=not a.no_cache)
+    byid = S.zones_by_id(spec)
+    order = [byid[zid] for w in S.build_waves(spec) for zid in w]
+    for z in order:
         if only and z["id"] not in only:
             continue
         try:
-            parts, _ = build_zone_any(spec, a.model_dir, z, mats)
+            parts = bld.leaf(z, new_collection(z["id"]))
             all_parts += parts
-            br = bounds_report(parts, z)
-            dr = detail_report(parts, z)
+            br = bounds_report(parts, z, voxel_grid(spec))
+            if z.get("mirror_of"):
+                # a mirror has the same detail as its source leaves; measuring it against the whole
+                # group's box would misclassify every part as small
+                src = [rep["zones"].get(l["id"]) for l in S.leaves_under(spec, z["mirror_of"])]
+                src = [x for x in src if x]
+                tc = {k: sum(x["_tier_counts"].get(k, 0) for x in src) for k in "LMS"}
+                nn = max(1, sum(tc.values()))
+                dr = {"size_tiers_pct": {k: round(100 * v / nn) for k, v in tc.items()}, "tier_counts": tc,
+                      "bare_count": sum(x["bare"] for x in src), "hints": [],
+                      "fastener_pct": round(sum(x["fasteners"] * x["parts"] for x in src) / max(1, sum(x["parts"] for x in src)))}
+            else:
+                dr = detail_report(parts, z, spec["style"])
             rep["zones"][z["id"]] = {"parts": len(parts), "budget": S.budget_of(spec, z["id"]),
                                      "outside": br["outside_count"], "tiers": dr.get("size_tiers_pct"),
-                                     "bare": dr.get("bare_count", 0)}
+                                     "bare": dr.get("bare_count", 0), "hints": dr.get("hints", []),
+                                     "fasteners": dr.get("fastener_pct", 0), "_tier_counts": dr.get("tier_counts", {})}
             for k, v in dr.get("tier_counts", {}).items():
                 tier_tot[k] += v
         except Exception as e:
-            rep["errors"][z["id"]] = f"{type(e).__name__}: {e}"
+            rep["errors"][z["id"]] = user_error(e, a.model_dir)
+    rep["cache"] = bld.log
+    rep["finish"] = {}
+    if not rep["errors"]:
+        for f in S.finishes(spec):
+            if only and f["id"] not in only:
+                continue
+            try:
+                fparts, _ = run_finish(spec, a.model_dir, f["id"], mats, all_parts)
+                all_parts += fparts
+                rep["finish"][f["id"]] = {"parts": len(fparts), "budget": int(f.get("budget", 0)),
+                                          "items": sum(int(p.get("hm_items", 1)) for p in fparts)}
+            except Exception as e:
+                rep["errors"]["finish " + f["id"]] = user_error(e, a.model_dir)
     rep["total_parts"] = len(all_parts)
     rep.update({k: v for k, v in stats(all_parts).items() if k != "parts"})
     n = max(1, sum(tier_tot.values()))
     rep["detail"] = {"size_tiers_pct": {k: round(100 * v / n) for k, v in tier_tot.items()},
-                     "hints": [], "bare_large": []}
+                     "tier_targets": spec["style"].get("tiers"), "hints": [], "bare_large": []}
+    rep["preset"] = spec["style"].get("preset")
     if a.render and all_parts:
         png = os.path.join(out_dir, "assembled.png")
-        render.render_sheet(all_parts, png, views=a.views.split(","), res=a.res, cols=2 if len(a.views.split(",")) == 4 else None)
+        render.render_sheet(all_parts, png, views=a.views.split(","), res=a.res,
+                            cols=2 if len(a.views.split(",")) == 4 else None, look=spec["style"].get("render"),
+                            engine=a.engine, samples=a.samples)
         rep["render"] = os.path.relpath(png, a.model_dir)
         rep["render_views"] = a.views
     rep["exports"] = []
+    # the check render adds a floor (Cycles); it is staging, not part of the model
+    for nm in ("hm_floor",):
+        ob = bpy.data.objects.get(nm)
+        if ob is not None:
+            bpy.data.objects.remove(ob, do_unlink=True)
     for fmt in [x for x in (a.export or "").split(",") if x]:
         p = os.path.abspath(os.path.join(out_dir, f"{spec.get('name', 'model')}.{fmt}"))
         if fmt == "blend":
@@ -301,6 +485,9 @@ def main():
     b.add_argument("--views", default="front,left,iso")
     b.add_argument("--res", type=int, default=512)
     b.add_argument("--blend", action="store_true")
+    b.add_argument("--preset", default="")
+    b.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
+    b.add_argument("--samples", type=int, default=48)
     s = sub.add_parser("assemble")
     s.add_argument("model_dir")
     s.add_argument("--render", action="store_true")
@@ -308,6 +495,10 @@ def main():
     s.add_argument("--res", type=int, default=640)
     s.add_argument("--export", default="")
     s.add_argument("--only", default="")
+    s.add_argument("--preset", default="")
+    s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
+    s.add_argument("--samples", type=int, default=48)
+    s.add_argument("--no-cache", action="store_true")
     a = p.parse_args(argv())
     rc = cmd_build_zone(a) if a.cmd == "build-zone" else cmd_assemble(a)
     sys.stdout.flush()

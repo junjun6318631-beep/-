@@ -10,7 +10,7 @@
     {
       "name": "hiermodel",
       "source": "./hiermodel-plugin",
-      "description": "Hierarchical multi-agent 3D modelling in Blender (1000-2000 parts)."
+      "description": "Hierarchical multi-agent 3D modelling in Blender (1000-2000 parts, 20 style presets, HTML viewer)."
     }
   ]
 }

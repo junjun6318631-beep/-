@@ -15,7 +15,11 @@ say which.
 ## Steps
 
 1. Read `<dir of hm.py>/../references/api.md` (the API), sections 1-2 of
-   `<dir of hm.py>/../references/detailing.md` (how to add detail), and `<model_dir>/model.json`.
+   `<dir of hm.py>/../references/detailing.md` (how to add detail: section 1 for any subject, the
+   subject note in section 2, section 4 for machines), your preset's section in
+   `<dir of hm.py>/../references/styles.md` (contract `style.guide`; skip if there is no preset),
+   and `<model_dir>/model.json`. Where the style section and detailing.md disagree (bolts, small
+   parts, bevels), the style section wins.
    Skim one existing zone in `<model_dir>/zones/` if there is one, for style consistency.
 2. Run `python3 <hm.py> new-zone <model_dir> <zone>` (skip if the file exists) and write
    `build(ctx)` in `zones/<zone>.py` in three passes:
@@ -23,8 +27,21 @@ say which.
    - secondary forms: armour plates, frames, joints, pistons, panel splits
    - tertiary detail: bolts, vents, greebles, lights, cables
    For passes 2-3 follow the detail pass checklist in detailing.md section 2 (frame vs armour,
-   panels with rest areas, joints, function clusters, scale cues, fasteners).
+   panels with rest areas, joints, function clusters, scale cues, fasteners), minus the steps your
+   style forbids. For surfaces that need many small things (crusts, grains, fur, scales,
+   bark, rock) use the texture methods in `references/textures.md` (`ctx.texture`, `ctx.fuse`,
+   `ctx.scatter`, `ctx.displace`, `ctx.coat` for things dipped or covered all over, `ctx.glaze`
+   for sauce/syrup poured on top) instead of loose parts. Make organic forms with `ctx.loft`
+   and check the silhouette reads as the real thing. Anything that repeats exactly: build it
+   once inside `with ctx.group() as g:` and `ctx.radial` / `ctx.array` / `ctx.copy` it. Use material roles (`primary`, `dark`, `accent`, ... and extras listed in
+   `style.materials`) by their job; the preset chooses the actual colours. Shape rules
+   (`style.shape`: flat shading, max cylinder sides, voxel grid) are applied by the build itself.
    Use the `D.*` helpers for repetition; hand-place only distinctive parts.
+   If your contract has `rests_on`, those zones are already built: build pieces roughly in
+   place inside `with ctx.group() as g:` and drop them with `ctx.place_on(g, sink=...)`, or read
+   heights with `ctx.surface_top(x, y)` - never guess the height of a surface you rest on.
+   If you were given a finish pass (`finish/<id>.py`), you see the target zones' parts through
+   `ctx.find(...)` / `ctx.zone_parts(...)`; add new parts on top, never modify theirs.
 3. Build and look: `python3 <hm.py> build <model_dir> <zone> --render`, then Read the PNG it
    reports (front | left | iso; magenta = your bbox and anchors).
 4. Fix and repeat. **At most 3 render rounds.** Between renders, use the text report
@@ -37,7 +54,8 @@ say which.
 - every anchor has a joint/mount part on it, and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas
-- size tiers near large 3-12% / medium 20-40% / small 50-75%
+- size tiers near the style's targets (`style.tiers`; the report prints "aim ...") and no
+  bolt/rivet warning
 
 ## Rules
 
