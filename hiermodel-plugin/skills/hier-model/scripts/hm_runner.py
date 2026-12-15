@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 from hmlib import spec as S  # noqa: E402
 from hmlib import shapes, render  # noqa: E402
-from hmlib.ctx import ZoneContext, BudgetExceeded  # noqa: E402
+from hmlib.ctx import ZoneContext, BudgetExceeded, Frame  # noqa: E402
 from hmlib import cache as C  # noqa: E402
 from hmlib.neighbors import NeighbourError  # noqa: E402
 
@@ -230,11 +230,17 @@ def detail_report(parts, zone=None, style=None):
     else:
         lo, hi = render.world_bounds(parts)
         ref = max(hi - lo)
+    from hmlib import subjects as SU
+    sub = SU.get(style.get("subject"))
     tiers = {"L": 0, "M": 0, "S": 0}
     large = []
     for ob, a, b in boxes:
         d = sorted(b - a)
         m = (d[1] * d[2]) ** 0.5 / max(ref, 1e-6)   # visual size ~ sqrt of the largest face area
+        items = int(ob.get("hm_items", 1))
+        if items > 1 and ob.get("hm_kind") == "scatter":
+            # a scattered heap (rice, gravel, sprinkles) is many small things, not one big part
+            m /= items ** 0.5
         t = "L" if m >= 0.25 else ("M" if m >= 0.07 else "S")
         tiers[t] += 1
         if t == "L":
@@ -260,26 +266,24 @@ def detail_report(parts, zone=None, style=None):
             bare.append({"part": ob.name, "attached_parts": near})
     hints = []
     if pct["S"] < tg["S"][0]:
-        hints.append(f"too few small parts for this style (aim {tg['S'][0]}-{tg['S'][1]}%): "
-                     "add bolts/indicators/kitbash/greebles (tertiary pass)")
+        hints.append(f"too few small parts for this style (aim {tg['S'][0]}-{tg['S'][1]}%): {sub['small']}")
     if pct["S"] > tg["S"][1]:
         hints.append(f"too many small parts for this style (aim {tg['S'][0]}-{tg['S'][1]}%): "
                      "merge them into bigger readable forms")
     if pct["M"] < tg["M"][0] - 2:
-        hints.append(f"too few medium parts (aim {tg['M'][0]}-{tg['M'][1]}%): "
-                     "add plates, hatches, vents, pistons (secondary pass)")
+        hints.append(f"too few medium parts (aim {tg['M'][0]}-{tg['M'][1]}%): {sub['medium']}")
     if pct["L"] > tg["L"][1] + 3:
-        hints.append(f"too many large parts (aim {tg['L'][0]}-{tg['L'][1]}%): merge or shrink them")
+        hints.append(f"too many large parts (aim {tg['L'][0]}-{tg['L'][1]}%): {sub['large']}")
     if pct["L"] < tg["L"][0] - 2 and tg["L"][0] >= 10:
         hints.append(f"too few large forms for this style (aim {tg['L'][0]}-{tg['L'][1]}%): "
                      "build with fewer, bigger masses")
-    if not style.get("bare_check", True):
+    if not style.get("bare_check", True) or not sub["bare_check"]:
         bare = []
     if bare:
-        hints.append(f"{len(bare)} large parts are bare: panelize/layer them or add a cluster of detail")
+        hints.append(f"{len(bare)} large parts are bare: {sub['bare']}")
     fk = sum(1 for ob in parts if part_name_kind(ob) in ("bolt", "rivet"))
     fpct = round(100 * fk / n)
-    fmax = style.get("fastener_max_pct")
+    fmax = style.get("fastener_max_pct") if sub["fasteners"] else None
     if fmax is not None and fpct > fmax:
         hints.append(f"bolts/rivets are {fpct}% of parts; this style allows ~{fmax}%: "
                      "remove bolt_border/rivet_line, use seams, trims or colour blocks instead")
@@ -485,6 +489,59 @@ def cmd_assemble(a):
     return 0 if not rep["errors"] else 1
 
 
+KIT_DEMO_ZONE = {"id": "kit", "bbox": {"min": [-0.35, -0.3, 0.0], "max": [0.35, 0.3, 0.55]}, "budget": 900,
+                 "anchors": {}, "parent": None, "brief": ""}
+
+
+def kit_demo(ctx):
+    """The same zone code for every style: a block dressed by the style's kit."""
+    body = ctx.box((0, 0, 0.16), (0.4, 0.26, 0.3), mat="primary", name="body")
+    front = ctx.face(body, "-Y")
+    ctx.kit.dress(front.sub(-0.5, -0.5, 0.5, 0.15))
+    top = ctx.face(body, "+Z")
+    ctx.kit.dress(top.sub(-0.5, -0.5, 0.5, 0.5))
+    ctx.kit.vent(front.sub(-0.42, 0.2, 0.05, 0.46))
+    for fu in (0.18, 0.36):
+        ctx.kit.light(front.at(fu, 0.33, 0.0), front.n, r=0.022)
+    head = ctx.box((0, 0.02, 0.385), (0.18, 0.14, 0.12), mat="secondary", name="head")
+    hf = ctx.face(head, "-Y")
+    ctx.kit.dress(hf, split=(1, 1), inset="none")
+    ctx.kit.emblem(Frame(Vector(hf.at(0, 0.25, ctx.kit.thick(hf) * 2 + 0.002)), hf.u, hf.v, hf.n, 0.09, 0.05))
+    side = ctx.face(body, "+X")
+    ctx.kit.dress(side.sub(-0.5, -0.5, 0.5, 0.5), split=(1, 1))
+    for sgn in (-1, 1):
+        ctx.kit.joint((sgn * 0.235, 0, 0.18), axis=(1, 0, 0), r=0.05, length=0.07)
+        arm = ctx.box((sgn * 0.3, 0, 0.1), (0.06, 0.08, 0.2), mat="secondary", name="arm")
+    ctx.kit.pipe([(-0.17, 0.14, 0.05), (-0.17, 0.16, 0.3), (0.05, 0.16, 0.3)], r=0.012)
+    ctx.kit.greeble(ctx.face(body, "+Y").sub(-0.1, -0.4, 0.45, 0.4))
+    for fu in (-0.3, -0.1, 0.1, 0.3):
+        ctx.kit.fastener(top.at(fu, -0.47), top.n, size=0.007)
+
+
+def cmd_kitsheet(a):
+    """One render per style of the same zone code (kit_demo), for `hm.py kit-sheet`."""
+    from hmlib import styles as ST
+    from hmlib.ctx import Frame as _F  # noqa: F401
+    out_dir = os.path.abspath(a.out)
+    os.makedirs(out_dir, exist_ok=True)
+    rep = {"styles": {}, "errors": {}}
+    for pid in (a.styles.split(",") if a.styles else ST.ORDER):
+        try:
+            fresh_scene()
+            spec = {"name": "kit", "bounds": {"min": [-0.4, -0.35, 0], "max": [0.4, 0.35, 0.6]}, "seed": 1,
+                    "style": S.resolve_style({"preset": pid}), "zones": [dict(KIT_DEMO_ZONE)]}
+            mats = shapes.make_materials(spec["style"]["palette"])
+            ctx = make_ctx(spec, a.out, spec["zones"][0], new_collection("kit"), mats)
+            kit_demo(ctx)
+            png = os.path.join(out_dir, f"{pid}.png")
+            render.render_sheet(ctx.parts, png, views=["iso"], res=a.res, look=spec["style"].get("render"))
+            rep["styles"][pid] = {"parts": len(ctx.parts), "png": png, "kit": ctx.kit.info()}
+        except Exception as e:
+            rep["errors"][pid] = user_error(e, a.out)
+    print("HM_REPORT " + json.dumps(rep))
+    return 0 if not rep["errors"] else 1
+
+
 def cmd_swatch(a):
     """One sphere per palette role, in rows facing the front camera: a Cycles render (front view)
     plus a .glb of the same spheres, and where each sphere lands in the render. `hm.py swatch`
@@ -550,6 +607,10 @@ def main():
     b.add_argument("--preset", default="")
     b.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
     b.add_argument("--samples", type=int, default=48)
+    k = sub.add_parser("kitsheet")
+    k.add_argument("out")
+    k.add_argument("--styles", default="")
+    k.add_argument("--res", type=int, default=420)
     w = sub.add_parser("swatch")
     w.add_argument("model_dir")
     w.add_argument("--preset", default="")
@@ -570,7 +631,7 @@ def main():
     s.add_argument("--bake", action="store_true")
     s.add_argument("--tex-budget", type=float, default=8.0)
     a = p.parse_args(argv())
-    rc = {"build-zone": cmd_build_zone, "swatch": cmd_swatch}.get(a.cmd, cmd_assemble)(a)
+    rc = {"build-zone": cmd_build_zone, "swatch": cmd_swatch, "kitsheet": cmd_kitsheet}.get(a.cmd, cmd_assemble)(a)
     sys.stdout.flush()
     os._exit(rc)  # bpy-as-module can hang on interpreter shutdown
 

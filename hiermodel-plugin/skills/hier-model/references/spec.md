@@ -36,6 +36,14 @@
 - **style.preset**: one of the 20 presets (`hm.py styles`; guide in `references/styles.md`). It
   supplies everything below; any key written here overrides it. No preset = the original
   hard-surface defaults.
+- **subject**: what the model is - `machine`, `creature`, `character`, `food`, `building`,
+  `nature`, `prop`. Build-report hints, the bolt/rivet check, the "bare large part" check and the
+  size-tier targets (averaged with the style's) follow it. Without it the reports assume a machine.
+- **style.kit**: overrides for the preset's part kit (`hm.py styles <id>` shows it), e.g.
+  `{"panel": {"edge": "rivets", "split": [3, 1]}, "joint": "ball", "greeble": 0.3}`. Fields:
+  `panel` {form, corner, split, layers, edge, inset, thick}, `fastener`, `joint`, `vent`, `light`,
+  `pipe`, `emblem`, `greeble` (0-1), `mats` (part role -> palette role). Values in api.md "Style
+  part kit".
 - **style.palette**: overrides/additions to the materials (`primary secondary dark metal accent
   rubber glass glow`, plus preset extras such as `yellow`, `glow2`, `chrome`, plus any role you add).
   A value is `"#rrggbb"` (sRGB), `[r,g,b]` (0-1, linear) or a dict of physical fields:

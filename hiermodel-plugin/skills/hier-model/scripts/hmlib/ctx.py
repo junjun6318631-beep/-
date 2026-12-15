@@ -242,28 +242,80 @@ class ZoneContext:
         v = self._cap_verts(verts) if verts else self._auto_verts(R)
         return self._make("torus", shapes.torus(R, r, v, minor), center, mat, 0, **o)
 
-    def prism(self, center, profile, depth, mat="primary", bevel="auto", **o):
-        """Extrude polygon `profile` [(x,y),...] (local XY) by `depth` along local Z."""
+    def prism(self, center, profile, depth, mat="primary", bevel="auto", smooth=0, **o):
+        """Extrude polygon `profile` [(x,y),...] (local XY) by `depth` along local Z.
+        smooth=4 rounds the outline (organic slices, pebbles, cushions) and shades it soft."""
         xs = [p[0] for p in profile]
         ys = [p[1] for p in profile]
         dims = (max(xs) - min(xs), max(ys) - min(ys), depth)
-        return self._make("prism", shapes.prism(profile, depth), center, mat, bevel, dims=dims, **o)
+        return self._make("prism", shapes.prism(profile, depth, smooth), center, mat, bevel, dims=dims, **o)
 
     def wedge(self, center, size, mat="primary", bevel="auto", **o):
         """Full height at local -Y sloping to 0 at local +Y."""
         return self._make("wedge", shapes.wedge(size), center, mat, bevel, dims=size, **o)
 
-    def lathe(self, center, profile_rz, mat="metal", verts=None, **o):
-        """Revolve [(r, z), ...] around local Z. r=0 at an end closes it to a point."""
+    def lathe(self, center, profile_rz, mat="metal", verts=None, smooth=0, **o):
+        """Revolve [(r, z), ...] around local Z. r=0 at an end closes it to a point.
+        smooth=4 rounds the profile and keeps every edge soft (vases, gourds, mushroom caps)."""
         v = self._cap_verts(verts) if verts else self._auto_verts(max(p[0] for p in profile_rz))
-        return self._make("lathe", shapes.lathe(profile_rz, v), center, mat, 0, **o)
+        return self._make("lathe", shapes.lathe(profile_rz, v, smooth), center, mat, 0, **o)
 
-    def loft(self, path, profile, scales=1.0, mat="primary", up=(0, 0, 1), cap=True, name=None):
+    def loft(self, path, profile, scales=1.0, mat="primary", up=(0, 0, 1), cap=True, name=None,
+             twist=0.0, closed=False, samples=1, smooth_profile=0):
         """Sweep a closed 2D profile along a path (world points), widths from `scales` per point.
         One part. For organic and streamlined forms primitives cannot make: an eggplant half, a
-        fish body, a leaf, a horn, a blade, a banana. (Voxel styles still box it.)"""
-        bm = shapes.loft(path, profile, scales, up, cap)
+        fish body, a leaf, a horn, a blade, a banana. (Voxel styles still box it.)
+        profile may be one profile per path point (same vertex count) to morph the section;
+        twist (degrees, total or per point) twists it; closed=True makes a ring; samples=4-6
+        smooths the path (Catmull-Rom); smooth_profile=3 rounds a coarse section. UVs included."""
+        bm = shapes.loft(path, profile, scales, up, cap, twist=twist, closed=closed, samples=samples,
+                         smooth_profile=smooth_profile)
         return self._make("loft", bm, (0, 0, 0), mat, 0, name=name)
+
+    def leaf(self, base, tip, width, mat="primary", up=(0, 0, 1), curl=0.25, droop=0.15, twist=0.0,
+             serration=0, serr_depth=0.12, midrib=0.4, thickness=None, shape="ovate", segments=10,
+             name="leaf"):
+        """A leaf, petal, feather vane or fin as one part: a thin lofted blade from `base` to `tip`.
+        width: widest point (m). curl: how much the blade cups across (0 flat, 0.5 a deep U).
+        droop: how far the tip bends down toward -up, as a fraction of the length. twist: degrees.
+        serration: teeth along the edge (count), serr_depth their depth (fraction of width).
+        midrib: depth of the central vein groove on top (fraction of the thickness).
+        shape: "ovate" (widest near the base), "lanceolate" (long, narrow), "round", "heart"
+        (lobed base). Mitsuba, basil, maple teeth, lettuce, petals, scales, fins."""
+        b, t = Vector(base), Vector(tip)
+        L = (t - b).length
+        if L < 1e-6:
+            raise ValueError("leaf(): base and tip are the same point")
+        th = thickness or max(width * 0.025, 0.0002)
+        upv = Vector(up).normalized()
+        n = max(4, int(segments))
+        path, scales = [], []
+        for i in range(n + 1):
+            f = i / n
+            p = b + (t - b) * f - upv * (droop * L * f * f)
+            path.append(tuple(p))
+            if shape == "lanceolate":
+                w = math.sin(math.pi * f) ** 0.8 * (1 - 0.35 * f)
+            elif shape == "round":
+                w = math.sin(math.pi * min(1.0, f * 1.05)) ** 0.5
+            elif shape == "heart":
+                w = (math.sin(math.pi * f) ** 0.6) * (1.0 + 0.35 * max(0.0, 0.3 - f) / 0.3)
+            else:
+                w = math.sin(math.pi * f ** 0.8) ** 0.7
+            if serration and 0.05 < f < 0.97:
+                ph = (f * serration) % 1.0
+                w *= 1.0 - serr_depth * (1.0 - ph)
+            scales.append((max(w, 0.02) * width / 2, 1.0))
+        k = 7                                     # points per surface across the blade
+        top, bot = [], []
+        for j in range(k):
+            x = -1 + 2 * j / (k - 1)
+            y = curl * width / 2 * x * x
+            groove = -th * midrib * max(0.0, 1 - abs(x) * 4)
+            top.append((x, y + th / 2 + groove))
+            bot.append((x, y - th / 2))
+        profile = top[::-1] + bot[1:-1]
+        return self.loft(path, profile, scales, mat=mat, up=tuple(upv), name=name, twist=twist)
 
     def between(self, a, b, r, mat="metal", verts=None, r2=None, **o):
         """Cylinder (rod, strut, pipe segment) from point a to point b."""
@@ -325,3 +377,6 @@ from .texture_ops import install as _install_texture_ops  # noqa: E402
 _install_texture_ops(ZoneContext)
 from .neighbors import install as _install_neighbors  # noqa: E402
 _install_neighbors(ZoneContext)
+# style part kit: ctx.kit.panel / dress / fastener / joint / vent / light / pipe / emblem (kit.py)
+from .kit import install as _install_kit  # noqa: E402
+_install_kit(ZoneContext)

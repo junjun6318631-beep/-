@@ -26,6 +26,12 @@ say which.
    - primary forms: the big masses that fill the bbox and touch every anchor
    - secondary forms: armour plates, frames, joints, pistons, panel splits
    - tertiary detail: bolts, vents, greebles, lights, cables
+   **Passes 2-3 go through the style's part kit, `ctx.kit`** (contract `style.kit` says what it
+   builds in this style): `ctx.kit.dress(frame)` on each big face (plate + seams + edge trim +
+   inset + fasteners in the style's form), `ctx.kit.joint(...)` at hinges, `ctx.kit.pipe([...])`
+   for hoses, `ctx.kit.vent/light/fastener/emblem/greeble` for small detail. Don't hand-model a
+   bolt, a vent or a panel edge the kit has: the same code then gives rivets in steampunk, hex
+   bolts in a real robot and nothing in vinyl. Hand-model only what is unique to the subject.
    For passes 2-3 follow the detail pass checklist in detailing.md section 2 (frame vs armour,
    panels with rest areas, joints, function clusters, scale cues, fasteners), minus the steps your
    style forbids. For surfaces that need many small things (crusts, grains, fur, scales,
@@ -34,7 +40,8 @@ say which.
    for sauce/syrup poured on top) instead of loose parts. Make organic forms with `ctx.loft`
    and check the silhouette reads as the real thing. Anything that repeats exactly: build it
    once inside `with ctx.group() as g:` and `ctx.radial` / `ctx.array` / `ctx.copy` it. Use material roles (`primary`, `dark`, `accent`, ... and extras listed in
-   `style.materials`) by their job; the preset chooses the actual colours. Shape rules
+   `style.materials`) by their job; the preset chooses the actual colours. For organic shapes
+   use `smooth=` on prism/lathe, `ctx.loft(..., twist=, samples=)` and `ctx.leaf(...)`. Shape rules
    (`style.shape`: flat shading, max cylinder sides, voxel grid) are applied by the build itself.
    Use the `D.*` helpers for repetition; hand-place only distinctive parts.
    If your contract has `rests_on`, those zones are already built: build pieces roughly in
@@ -54,6 +61,8 @@ say which.
 - every anchor has a joint/mount part on it, and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas
+- most plates, joints, vents and fasteners come from `ctx.kit` (the style shows in the parts,
+  not only in the colours)
 - size tiers near the style's targets (`style.tiers`; the report prints "aim ...") and no
   bolt/rivet warning
 

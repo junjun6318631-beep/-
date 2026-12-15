@@ -17,6 +17,7 @@ Every primitive call creates exactly **one part** (one Blender object) and retur
 - Orientation
 - Primitives
 - Frames (placing things on faces)
+- Style part kit (`ctx.kit`)
 - detail helpers (part multipliers)
 - Patterns and pitfalls
 
@@ -72,18 +73,72 @@ ctx.cyl(center, r, depth, mat="metal", verts=None, r2=None, bevel="auto", **orie
 ctx.tube(center, r_out, r_in, depth, mat="metal", verts=None, **orient)   # ring, collar, barrel
 ctx.sphere(center, r, mat="metal", verts=None, hemi=False, **orient)      # hemi: dome on local +Z
 ctx.torus(center, R, r, mat="metal", verts=None, minor=8, **orient)       # lies in local XY
-ctx.prism(center, profile, depth, mat="primary", **orient)
+ctx.prism(center, profile, depth, mat="primary", smooth=0, **orient)
     # extrude polygon [(x,y),...] (local XY) by depth along local Z: chamfered plates, fins, blades
+    # smooth=4-6 rounds the outline (Catmull-Rom) and shades it smooth: pebbles, slices, petals
 ctx.wedge(center, size, mat="primary", **orient)    # full height at local -Y, slopes to 0 at +Y
-ctx.lathe(center, [(r,z),...], mat="metal", **orient)
+ctx.lathe(center, [(r,z),...], mat="metal", smooth=0, **orient)
     # revolve a profile around local Z: drill bits, nozzles, stepped barrels. r=0 closes an end
+    # smooth=4-6 turns a few profile points into a soft curve: buns, bottles, pumpkins, domes
 ctx.between(a, b, r, mat="metal", r2=None)          # cylinder from point a to point b
-ctx.loft(path, profile, scales=1.0, mat="primary", up=(0,0,1), cap=True)
+ctx.loft(path, profile, scales=1.0, mat="primary", up=(0,0,1), cap=True,
+         twist=0.0, closed=False, samples=1, smooth_profile=0)
     # sweep a closed 2D profile [(x,y),...] along a 3D path (world points); scales = one
     # (sx,sy) or number per path point. Organic and streamlined forms boxes and lathes cannot
     # make: half an eggplant (half-ellipse profile, teardrop widths), fish, leaves, horns,
     # blades, bananas, tapered limbs, handles. Profile x = sideways, y = towards `up`.
+    # profile may be a LIST of profiles, one per path point (same vertex count, same start
+    #   angle and winding) -> the section morphs: square base to round tip, flat to oval
+    # twist: degrees in total (or one per point) -> drill flutes, horns, twisted ropes
+    # closed=True: the path is a loop (ring, tyre, torus knot), no caps
+    # samples=4-6: Catmull-Rom resample of a coarse path -> smooth curves from 4-5 points
+    # smooth_profile=3-4: round a polygonal profile. Writes a UV layer (u around, v along).
+ctx.leaf(base, tip, width, mat="primary", up=(0,0,1), curl=0.25, droop=0.15, twist=0.0,
+         serration=0, serr_depth=0.12, midrib=0.4, thickness=None, shape="ovate", segments=10)
+    # a leaf / petal / fin / feather vane as one thin lofted part, cupped (curl), bent (droop),
+    # toothed (serration), with a vein groove (midrib). shape: ovate | lanceolate | round | heart.
+    # Mitsuba = 3 heart leaves radial; basil, lettuce, maple, rose petals, fish fins, scales.
 ```
+
+## Style part kit (`ctx.kit`)
+
+The style preset decides what plates, edges, fasteners, joints, vents, lights, pipes, emblems and
+greebles LOOK like. Zone code calls the same functions in every style; `hm.py styles <id>` prints
+the kit, `hm.py kit-sheet --out DIR --styles a,b` renders it. Use the kit for everything it covers
+and hand-model only what is unique to the subject.
+
+```python
+ctx.kit.dress(f, mat=None, inset=None, edge=None, split=None, fasteners=True)
+    # THE main call: a full panel on frame f in the style - plate(s) in the style's form, seam
+    # split, edge trim (bolts | rivets | rolled | glow | chrome | wire | weld), inset (greeble |
+    # vent | decal | flute | zimmerit | hatch | grime) and fasteners. Returns the parts.
+ctx.kit.panel(f, mat=None, form=None, thick=None)   # one plate only: chamfer | round | pillow |
+    # lump | slab | stepped | facet | sheet | box
+ctx.kit.thick(f)                       # plate thickness the style uses on f (to stack on top)
+ctx.kit.edge(f, kind) / ctx.kit.inset(f, kind)       # one of the above on its own
+ctx.kit.fastener(p, normal, size=None, kind=None)    # hex | dome | flush | brass | stud | tab
+ctx.kit.joint(center, axis=(1,0,0), r=0.03, length=None)
+    # frame | ball | hinge | soft | pin | gear | bellows | peg | tab | cube
+ctx.kit.vent(f)        # slats | honeycomb | dots | speedlines | bold | porthole | glow | printed
+ctx.kit.light(p, normal=(0,-1,0), r=0.01)   # lens | flat | bulb | neon | dot | cube | porthole
+ctx.kit.pipe([p0, p1, ...], r=0.008)        # plain | flanged | cable | chrome | bundle | bellows
+ctx.kit.emblem(f)      # v_crest | stencil | sunburst | gear | badge | sign | logo | printed | star
+ctx.kit.greeble(f, n=None)                  # density from the style; 0 in toy/minimal styles
+ctx.kit.mat(role)      # the palette role the kit uses for "panel", "trim", "fastener", ...
+ctx.kit.info()         # one-line summary of what this style builds
+```
+
+Example (same code, every style):
+
+```python
+f = ctx.face(hull, "-Y")                   # any Frame (here the front of a part)
+ctx.kit.dress(f)                           # armour / boiler plate / vinyl shell ...
+ctx.kit.joint(ctx.anchor("hip_L"), axis=(1, 0, 0), r=0.04)
+ctx.kit.vent(f.sub(0.25, -0.3, 0.3, 0.2).offset(ctx.kit.thick(f)))
+ctx.kit.pipe([a, (a + b) / 2 + Vector((0, 0.03, 0)), b], r=0.006)
+```
+
+A model may override single kit fields in `style.kit` (references/spec.md).
 
 ## Repeat: copy / array / radial (build once, reuse)
 
@@ -191,9 +246,13 @@ ctx.scatter(target, n, shape="grain", size=(L, W), align="tangent", mat=..., whe
 ctx.coat(part_or_parts, thickness, mat=..., coverage=1.0, lump=None, where=None)
     # dip in a coating that follows the WHOLE surface: batter, breading, chocolate, moss, snow,
     # mud. coverage < 1 leaves noise-shaped bare windows; mat may be f(p, n, rng).
-ctx.glaze(part_or_parts, mat="tare", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None)
+ctx.glaze(part_or_parts, mat="tare", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None,
+          feather=0.5, drips=0, drip_len=None, pool=False)
     # a thin glossy film poured over the TOP faces in patches: sauce, syrup, honey, glaze,
     # melted butter, varnish runs, rain film. Give it a transmissive coated material.
+    # feather: 0 = hard cut edge, 0.5 = thins out towards the edge (default), 1 = very soft
+    # drips=n: n runs that follow gravity down the surface from the lowest edges, bead at the
+    #   end (drip_len, default 1/4 of the part size); pool=True: a flat puddle where each lands
 
 Each result is one part (`ob["hm_items"]` = items merged); reports show parts and items.
 Voxel remeshing rounds edges: fuse/displace organic things, use bump recipes on machined parts.

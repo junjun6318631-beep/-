@@ -126,6 +126,8 @@ def resolve_style(style_in, preset_override=None):
     r.update((pre or {}).get("render", {}))
     r.update(st.get("render") or {})
     out["render"] = r
+    from . import style_kits as SK
+    out["kit"] = SK.resolve(pid if pre else None, st.get("kit"))
     if pid and not pre:
         out["_unknown_preset"] = pid
     return out
@@ -141,6 +143,11 @@ def load(model_dir, preset_override=None):
         except json.JSONDecodeError as e:
             raise SpecError(f"model.json is not valid JSON: {e}")
     spec["style"] = resolve_style(spec.get("style", {}), preset_override)
+    subj = spec.get("subject")
+    if subj:
+        from . import subjects as SU
+        spec["style"]["subject"] = subj
+        spec["style"]["tiers"] = SU.blend_tiers(spec["style"].get("tiers"), subj)
     for z in spec.get("zones", []):
         z.setdefault("parent", None)
         z.setdefault("anchors", {})
@@ -310,6 +317,13 @@ def validate(spec, model_dir=None, strict=False):
     if st.get("_unknown_preset"):
         from . import styles as ST
         errs.append(f"style.preset '{st['_unknown_preset']}' is unknown; choose one of: {', '.join(ST.ORDER)}")
+    if spec.get("subject"):
+        from . import subjects as SU
+        if spec["subject"] not in SU.SUBJECTS:
+            errs.append(f"subject '{spec['subject']}' is unknown; choose one of: {', '.join(SU.SUBJECTS)}")
+    else:
+        warns.append("no 'subject' (machine, creature, character, food, building, nature, prop): "
+                     "build-report hints assume a machine")
     from . import materials as M
     for role, d in st.get("palette", {}).items():
         if d.get("_unknown_material"):

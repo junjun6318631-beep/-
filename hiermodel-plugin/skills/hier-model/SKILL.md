@@ -31,12 +31,27 @@ arthropods, vehicles, architecture, props, nature, machines): it suggests the zo
 primary forms and the detail that sells that kind of subject. Organic subjects are built as
 segmented forms (primitives cannot make one smooth skin); tell the user that up front.
 
-**Style.** Run `HM styles` and map the user's words to one preset ("Gundam-like" -> `real_robot`,
-"cute toy" -> `vinyl_toy`, "Minecraft-like" -> `voxel`, "retro game" -> `ps1`, "Borderlands /
-anime" -> `cel_anime`). If nothing is said, use `hard_surface_real`. Read that preset's section in
-`references/styles.md` before planning: it changes the part target and budgets, not just colours.
-Toy, product, clay and low-poly styles want far fewer, larger parts (often 200-600 in total);
-say so to the user instead of padding to 1000+.
+**Style first.** The style is chosen before any zone is planned, because it decides what the
+parts ARE, not only their colours: every preset has a part kit (`ctx.kit`) that builds plates,
+edges, fasteners, joints, vents, lights, pipes and emblems in that style's form (rivets on round
+boiler plates in `steampunk`, chamfered split armour with hex bolts in `real_robot`, stepped
+plaques and sunbursts in `art_deco`, seamless pillowy shells in `vinyl_toy`).
+
+1. Run `HM styles` and map the user's words to one preset ("Gundam-like" -> `real_robot`,
+   "cute toy" -> `vinyl_toy`, "Minecraft-like" -> `voxel`, "retro game" -> `ps1`, "Borderlands /
+   anime" -> `cel_anime`). If nothing is said, offer 2-3 that fit and pick `hard_surface_real`
+   if they don't care.
+2. Show the user the candidates as parts: `HM kit-sheet --out <dir> --styles a,b,c` renders the
+   same demo plate in each style (panel, seams, trim, fasteners, joint, vent, light, pipe,
+   emblem) into `kit_sheet.jpg`; show that image and let them choose. A few seconds, no tokens
+   beyond the image.
+3. Run `HM styles <preset>` and read its section in `references/styles.md` (shape, colour, part
+   kit and the research behind it). It changes the part target and budgets: toy, product, clay
+   and low-poly styles want far fewer, larger parts (often 200-600 in total); say so to the user
+   instead of padding to 1000+.
+4. Set `"subject"` in model.json (machine, creature, character, food, building, nature, prop):
+   build-report hints and size-tier targets follow it (no "add bolts" advice on a rice bowl).
+   Kit details can be overridden per model in `style.kit` (references/spec.md).
 
 ## 2. Write the spec
 
@@ -75,8 +90,10 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
   `ctx.radial(g, 8, ...)`, `ctx.array(g, 6, move=...)`, `ctx.copy(g, mirror="x")` (linked
   meshes, references/api.md "Repeat").
 - Organic shapes (fruit, vegetables, fish, leaves, horns, blades) come from `ctx.loft` (a
-  profile swept along a path with varying width), not from stacked boxes or prisms: check the
-  silhouette against the real thing before adding detail.
+  profile swept along a path with varying width; `twist=`, `samples=` for smooth curves, a list
+  of profiles to morph the section), `ctx.leaf` for leaves and petals, and `smooth=` on
+  `prism`/`lathe` - not from stacked boxes: check the silhouette against the real thing before
+  adding detail.
 - Weight budgets by attention, not volume: faces, hands, entrances and control areas ~1.5-2x
   per volume, front over back (detailing.md U3, U10).
 
@@ -98,7 +115,8 @@ its prompt. Each prompt must contain:
 
 1. the absolute path of `hm.py` and of `<model_dir>`
 2. the zone id and its full contract JSON from `tasks` (it includes a `style` block: preset,
-   language, material roles, shape rules, tier targets, bolt limit, guide section)
+   subject, language, material roles, shape rules, tier targets, bolt limit, the part kit line,
+   guide section), and "build plates, joints, vents and fasteners with `ctx.kit`"
 3. `style.language`, the preset id with "read `references/styles.md#<preset>`", and the overall
    subject ("a 1.9 m red mining mech with a drill arm")
 4. what neighbours look like where they meet (one line each), so seams match

@@ -239,6 +239,49 @@ def build(ctx):
 - `tree`가 "written, not built yet"으로 중단된 구역을 보여줍니다. 그 빌더는 새로 띄우지 말고 이어서 진행합니다.
 - `shared.py`는 오케스트레이터만 씁니다. 모델 폴더의 모든 `.py`(zones/, out/ 제외)가 캐시 해시에 들어갑니다.
 
+## 작풍 파츠 키트와 형상 확장 (v0.8)
+
+**작풍을 먼저 고르고, 파츠는 그 작풍대로 만듭니다.** 작풍이 색만 바꾸는 게 아니라 판, 모서리, 체결구,
+관절, 통풍구, 조명, 파이프, 엠블럼의 *모양*과 *재질*을 정해요. 구역 코드는 어느 작풍이든 같은 함수를 부르고,
+model.json의 작풍이 무엇을 만들지 결정합니다.
+
+```python
+ctx.kit.dress(frame)        # 판 + 이음선 + 모서리 마감 + 안쪽 디테일 + 체결구, 작풍 모양으로
+ctx.kit.joint(p, axis=(1,0,0), r=0.04)
+ctx.kit.vent(f); ctx.kit.light(p, n); ctx.kit.pipe([a, b, c]); ctx.kit.emblem(f)
+```
+
+| 작풍 | 판 | 모서리 | 관절 | 통풍구 | 엠블럼 |
+|---|---|---|---|---|---|
+| 스팀펑크 | 둥근 보일러판 | 리벳 | 톱니 | 둥근 창 | 톱니 배지 |
+| 리얼 로봇 | 모따기 장갑, 2×2 분할 | 없음(패널라인) | 프레임 | 슬랫 | 스텐실 |
+| 아르데코 | 계단형 | 크롬 띠 | 핀 | 가로 홈 | 선버스트 |
+| 비닐 토이 | 매끈한 쿠션형 | 없음 | 끼움 핀 | 없음 | 인쇄 |
+| 밀리터리 | 두꺼운 슬래브 | 용접선 | 경첩 | 슬랫 | 스텐실 |
+
+20개 작풍 전부 키트가 있어요. 위키백과에서 작풍별 대표작(건담, 패트레이버, 노스트로모, 크라이슬러 빌딩,
+브라운 SK4, 베어브릭, 월레스와 그로밋, 마인크래프트 등) 58개 문서를 조사해서 *만드는 방식*만 규칙으로 옮겼어요
+(56개 읽음, 2개는 문서 없음). 특정 디자인은 베끼지 않습니다. 각 작풍의 근거와 대표작은 `references/styles.md`의
+"Part kit" 문단에 있어요.
+
+- `hm.py kit-sheet --out DIR --styles steampunk,real_robot,art_deco`: 같은 시연 판을 작풍별로 렌더한
+  비교 이미지(`kit_sheet.jpg`). 모델을 만들기 전에 사용자에게 보여주고 고르게 해요.
+- `hm.py styles <id>`: 그 작풍의 색, 모양, 파츠 키트, 조사 근거를 출력해요.
+- model.json `style.kit`으로 키트 일부만 바꿀 수 있어요: `{"panel": {"edge": "rivets"}, "joint": "ball"}`.
+- 구역 빌더 서브에이전트는 판, 관절, 통풍구, 체결구를 `ctx.kit`으로 만들도록 지침이 바뀌었어요.
+
+**대상(subject).** model.json에 `"subject": "food"`처럼 적어요(machine, creature, character, food,
+building, nature, prop). 빌드 리포트의 힌트, 크기 비율 목표, 볼트 검사가 대상에 맞춰져서 밥에 "해치를
+추가하세요" 같은 힌트가 더 안 나와요. 흩뿌린 밥알 같은 질감 파츠는 덩어리가 아니라 낱알 크기로 셉니다.
+
+**형상 확장**
+- `ctx.loft`: 단면 목록(위치마다 다른 단면, 사각→원 변형), `twist=`(비틀기), `closed=True`(고리),
+  `samples=`(거친 경로를 부드러운 곡선으로), UV 자동 생성.
+- `ctx.leaf(base, tip, width, curl=, droop=, serration=, shape="heart")`: 잎, 꽃잎, 지느러미.
+- `prism`/`lathe`의 `smooth=4`: 각진 윤곽을 부드러운 곡선으로(호박, 빵, 조약돌).
+- `ctx.glaze(..., feather=0.5, drips=3, pool=True)`: 소스 가장자리가 점점 얇아지고, 아래로 흘러내린
+  자국과 고인 웅덩이를 만들어요.
+
 ## HTML 뷰어
 
 `hm.py viewer <폴더>` 또는 `assemble --export html`이 **파일 하나짜리 오프라인 뷰어**를 만듭니다.
@@ -325,6 +368,9 @@ python3 $H init food --example tendon    # 텐동 예제 (질감 시스템 사�
 
 ## 변경 기록
 
+- **0.8.0**: 작풍 파츠 키트(`ctx.kit`, 20개 작풍, 위키백과 대표작 조사), 작풍 먼저 고르는 작업 순서,
+  `hm.py kit-sheet`, `styles <id>`에 키트 표시, 구역 계약에 키트 줄. `subject`(대상별 힌트·비율).
+  형상: loft 단면 변형·비틀기·고리·곡선 재표본·UV, `ctx.leaf`, prism/lathe `smooth`, glaze 가장자리 페더·흘러내림·웅덩이.
 - **0.7.0**: 내보내기 품질 — `assemble --bake`(bump를 노멀맵으로), `--max-faces`(삼각형 예산), 뷰어 glb gzip 압축,
   three.js r170 + AgX 톤 매핑으로 렌더와 색 맞춤, `hm.py swatch`(재질별 ΔE).
   버그 수정: 기준 렌더 비교가 다리 하나 빠진 것을 못 잡던 문제(칸별 비교, 512px), 뷰어 검사가 조용히 건너뛰던 문제(Node Playwright, `--strict`),

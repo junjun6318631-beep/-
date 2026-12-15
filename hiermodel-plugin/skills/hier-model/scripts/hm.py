@@ -178,6 +178,19 @@ def cmd_styles(a):
     t = st["tiers"]
     print(f"  bevel {st['bevel']} m x{st['bevel_segments']} seg, shape {st['shape']}, "
           f"tiers L{t['L']} M{t['M']} S{t['S']}, bolts/rivets max {st['fastener_max_pct']}%")
+    try:
+        from hmlib import style_kits as SK
+        kk = SK.KITS.get(a.id) or SK.BASE
+        pn = kk["panel"]
+        print(f"  part kit: panel {pn['form']} (corner {pn['corner']}, split {tuple(pn['split'])}, "
+              f"layers {pn.get('layers', 1)}, edge {pn['edge']}, inset {pn['inset']})")
+        print(f"            fastener {kk['fastener']}, joint {kk['joint']}, vent {kk['vent']}, "
+              f"light {kk['light']}, pipe {kk['pipe']}, emblem {kk['emblem']}, greeble {kk['greeble']}")
+        for n in kk.get("notes", []):
+            print(f"    - {n}")
+        print("  see it: hm.py kit-sheet --styles " + a.id + "   use it: ctx.kit.dress(frame) etc.")
+    except ImportError:
+        pass
     print(f"  guide: references/styles.md#{a.id}")
     return 0
 
@@ -297,7 +310,8 @@ def zone_contract(spec, z):
     st = spec["style"]
     style = {"preset": st.get("preset"), "language": st.get("language", ""),
              "materials": sorted(st["palette"]), "shape": st.get("shape"), "tiers": st.get("tiers"),
-             "fastener_max_pct": st.get("fastener_max_pct"),
+             "fastener_max_pct": st.get("fastener_max_pct"), "subject": st.get("subject"),
+             "kit": _kit_line(st.get("kit")),
              "guide": f"references/styles.md#{st['preset']}" if st.get("preset") else "references/detailing.md"}
     return {
         "zone": zid, "path": "/".join(S.path_of(spec, zid)), "budget": S.budget_of(spec, zid),
@@ -307,6 +321,15 @@ def zone_contract(spec, z):
         "mirrored_by": [m["id"] for m in spec["zones"] if m.get("mirror_of") in S.path_of(spec, zid)],
         "rests_on": S.rests_on(spec, zid),
     }
+
+
+def _kit_line(k):
+    """Short description of the part kit a builder must use (ctx.kit.*)."""
+    if not k:
+        return None
+    p = k["panel"]
+    return (f"ctx.kit builds: panel {p['form']} edge {p['edge']} inset {p['inset']}; fastener {k['fastener']}; "
+            f"joint {k['joint']}; vent {k['vent']}; light {k['light']}; pipe {k['pipe']}; emblem {k['emblem']}")
 
 
 EST_BASE = 30000   # a builder reads the brief, api.md excerpts, writes code, 2-3 builds + renders
@@ -400,8 +423,10 @@ from hmlib import detail as D
 
 def build(ctx):
     # 1. primary forms (big masses, 5-15 parts) - fill the bbox, respect anchors
-    # 2. secondary forms (plates, frames, joints) - split masses with panelize/trim
-    # 3. tertiary detail (bolts, vents, greebles, pipes) until ctx.remaining ~ 0
+    # 2. secondary forms in the STYLE's kit: ctx.kit.dress(frame) on each big face,
+    #    ctx.kit.joint(...) at hinges, ctx.kit.pipe([...]) for hoses/cables
+    # 3. tertiary detail: ctx.kit.vent / .light / .fastener / .emblem / .greeble until ctx.remaining ~ 0
+    #    (the kit decides their shape - rivets or hex bolts, portholes or slats - from model.json's style)
     pass
 '''
 
@@ -829,6 +854,36 @@ def cmd_swatch(a):
     return 0 if worst <= a.max_de else 1
 
 
+def cmd_kit_sheet(a):
+    """Render the same zone code in every style (or --styles a,b) and tile the results: shows
+    what each style's part kit builds."""
+    from PIL import Image, ImageDraw
+    out = os.path.abspath(a.out or "kit_sheet")
+    args = ["kitsheet", out, "--res", str(a.res)] + (["--styles", a.styles] if a.styles else [])
+    rep, rc = run_blender(args, timeout=3600)
+    for pid, e in rep["errors"].items():
+        print(f"ERROR {pid}: {e}")
+    items = list(rep["styles"].items())
+    if not items:
+        return 1
+    cols = min(5, len(items))
+    rows = (len(items) + cols - 1) // cols
+    R = a.res
+    sheet = Image.new("RGB", (cols * R, rows * (R + 22)), (20, 22, 26))
+    d = ImageDraw.Draw(sheet)
+    for i, (pid, info) in enumerate(items):
+        r, c = divmod(i, cols)
+        im = Image.open(info["png"]).convert("RGB").resize((R, R))
+        sheet.paste(im, (c * R, r * (R + 22) + 22))
+        d.text((c * R + 6, r * (R + 22) + 5), f"{pid}  ({info['parts']} parts)", fill=(230, 230, 230))
+    p = os.path.join(out, "kit_sheet.jpg")
+    sheet.save(p, quality=88)
+    for pid, info in items:
+        print(f"{pid:<18} {info['parts']:>4} parts  {info['kit']}")
+    print(f"sheet: {p}")
+    return 0 if not rep["errors"] else 1
+
+
 def cmd_viewer(a):
     if not a.no_build:
         args = ["assemble", os.path.abspath(a.dir), "--export", "glb"]
@@ -1047,6 +1102,27 @@ def _selftest_synthetic(t, work):
     return d
 
 
+def _selftest_shapes(t, work):
+    """Stage-4 shapes (zone code asserts its own geometry) and the style part kits."""
+    import re
+    d = os.path.join(work, "shapes")
+    shutil.copytree(os.path.join(SKILL_DIR, "examples", "_selftest_shapes"), d)
+    print("shapes and part kits:")
+    rc, out = _hm("build", d)
+    t.check("smooth lathe, glaze drips+pool, leaf, morph/twist/closed loft (asserted in zone code)",
+            rc == 0 and "zone organic:" in out and "0 failed" in out, out[-900:])
+    t.check("kit.dress/joint/vent/light/pipe/emblem build in steampunk", "zone kit:" in out, out[-600:])
+    t.check("subject 'prop' gives prop hints, not machine hints", "hatch" not in out and "piston" not in out, out[-600:])
+    ks = os.path.join(work, "kits")
+    rc, out = _hm("kit-sheet", "--out", ks, "--styles", "steampunk,real_robot,vinyl_toy", "--res", "200")
+    counts = {m.group(1): int(m.group(2)) for m in re.finditer(r"^(\w+)\s+(\d+) parts", out, re.M)}
+    t.check("kit-sheet builds 3 styles", rc == 0 and len(counts) == 3 and os.path.exists(os.path.join(ks, "kit_sheet.jpg")),
+            out[-600:])
+    t.check("styles build different parts (counts differ)", len(set(counts.values())) == 3, str(counts))
+    t.check("vinyl_toy kit is sparse, steampunk dense", counts.get("vinyl_toy", 999) * 3 < counts.get("steampunk", 0),
+            str(counts))
+
+
 def _selftest_example(t, work, name, lo, hi, update_refs):
     d = os.path.join(work, name)
     print(f"example {name}:")
@@ -1119,6 +1195,7 @@ def cmd_selftest(a):
     t = _T()
     try:
         _selftest_synthetic(t, work)
+        _selftest_shapes(t, work)
         if not a.quick:
             _selftest_example(t, work, "tendon", 120, 160, a.update_refs)
             _selftest_example(t, work, "spider_bot", 1150, 1250, a.update_refs)
@@ -1177,11 +1254,13 @@ def main():
     s = sub.add_parser("swatch"); s.add_argument("dir"); s.add_argument("--preset", default="")
     s.add_argument("--res", type=int, default=768); s.add_argument("--max-de", type=float, default=10.0)
     s.add_argument("--reuse", action="store_true", help="reuse the last Cycles render (viewer changes only)")
+    s = sub.add_parser("kit-sheet"); s.add_argument("--out", default=""); s.add_argument("--styles", default="")
+    s.add_argument("--res", type=int, default=420)
     s = sub.add_parser("viewer"); s.add_argument("dir"); s.add_argument("--out", default="")
     s.add_argument("--preset", default=""); s.add_argument("--no-build", action="store_true")
     a = p.parse_args()
     fn = {"doctor": cmd_doctor, "styles": cmd_styles, "materials": cmd_materials, "textures": cmd_textures, "viewer": cmd_viewer, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
-          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch}[a.cmd]
+          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch, "kit-sheet": cmd_kit_sheet}[a.cmd]
     sys.exit(fn(a))
 
 
