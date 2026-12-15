@@ -103,7 +103,7 @@ def build(ctx):
     ctx.sphere(tuple(hock + V(0, 0.12, 0.0)), 0.09, mat="bone", name="spur_base")
     for k, (d, ln) in enumerate((((0.9, 0.3, 0.3), 0.3), ((0.6, 0.7, 0.45), 0.26), ((0.8, -0.2, 0.5), 0.24))):
         spike(ctx, tuple(hock + V(*d).normalized() * 0.15), d, ln, 0.06, back=(0, 1, 0.3), name="hock_spike")
-    for k, (d, ln) in enumerate((((0.8, -0.5, 0.25), 0.3), ((0.7, -0.2, 0.7), 0.26), ((0.9, 0.2, 0.2), 0.2),
+    for k, (d, ln) in enumerate((((0.8, -0.3, 0.25), 0.3), ((0.7, -0.2, 0.7), 0.26), ((0.9, 0.2, 0.2), 0.2),
                                 ((0.3, -0.8, 0.4), 0.2))):
         spike(ctx, tuple(knee + V(0, 0.1, 0) + V(*d).normalized() * 0.17), d, ln, 0.065, back=(0, 0.3, 1), name="knee_spike")
 
@@ -159,4 +159,28 @@ def build(ctx):
             p = tip + V(sx * 0.06, 0.15, 0.035)
             scale(ctx, tuple(p), (sx * 0.7, 0, 0.7), (0, -1, 0), 0.08, mat=MATS[(i + sx) % 3], lift=0.4,
                   name="toe_side_scale")
+    # cream plates along the inner/rear thigh, ankle spikes
+    for i in range(7):
+        f = 0.12 + 0.12 * i
+        p, tg = at(thigh, f)
+        r = th_r[0] + (th_r[-1] - th_r[0]) * f
+        n = V(-0.2, 0.55, -0.7).normalized()
+        scale(ctx, tuple(p + n * r * 0.9 + V(0.05, 0, 0)), tuple(n), tuple(tg), 0.2 - 0.04 * f, mat="secondary",
+              lift=0.3, name="thigh_plate")
+    for i in range(3):
+        d = (V(0.9, 0.4, 0.5), V(0.7, 0.8, 0.3), V(0.9, 0.0, 0.7))[i]
+        spike(ctx, tuple(ankle + d.normalized() * 0.12 + V(0, 0.05, 0.03)), tuple(d), 0.16, 0.035, back=(0, 1, 0.3),
+              name="ankle_spike")
+    for i in range(6):
+        f = 0.15 + 0.14 * i
+        p, tg = at(foot, f)
+        r = ft_r[0] + (ft_r[-1] - ft_r[0]) * f
+        n = V(-0.3, 0.2, 0.9).normalized()
+        scale(ctx, tuple(p + n * r * 0.92), tuple(n), tuple(tg), 0.1, mat=MATS[i % 3], lift=0.45, name="foot_scale")
+    for i in range(6):
+        f = 0.1 + 0.15 * i
+        p, tg = at(shin, f)
+        r = sh_r[0] + (sh_r[-1] - sh_r[0]) * f
+        n = V(-0.6, 0.2, 0.2).normalized()
+        scale(ctx, tuple(p + n * r * 0.9), tuple(n), tuple(tg), 0.13, mat=MATS[i % 3], lift=0.45, name="shin_inner")
     print("remaining", ctx.remaining)

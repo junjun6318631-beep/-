@@ -140,17 +140,17 @@ def build(ctx):
             pts = [P.surf(u, 0.06 + (se - 0.06) * i / 5, 0.012) for i in range(6)]
             tube(ctx, pts, 0.014, 0.005, "scale2", P.nrm(u, 0.5), "vein")
             for sgn in (-1, 1):
-                s0 = 0.45 + 0.1 * ((k + pi) % 3)
-                for s0 in (s0 - 0.22, s0):
-                u2 = u + sgn * 0.12
-                if not 0.05 < u2 < 0.95:
-                    continue
-                s1 = min(s0 + 0.28, P.send(u2) - 0.05)
-                if s1 <= s0 + 0.08:
-                    continue
-                pts = [P.surf(u + (u2 - u) * (i / 3.0) ** 0.8, s0 + (s1 - s0) * i / 3.0, 0.01)
-                       for i in range(4)]
-                tube(ctx, pts, 0.008, 0.003, "scale2", P.nrm(u, 0.5), "vein_branch", sides=5)
+                sb = 0.45 + 0.1 * ((k + pi) % 3)
+                for s0 in (sb - 0.25, sb):
+                    u2 = u + sgn * 0.12
+                    if not 0.05 < u2 < 0.95:
+                        continue
+                    s1 = min(s0 + 0.26, P.send(u2) - 0.05)
+                    if s1 <= s0 + 0.08:
+                        continue
+                    pts = [P.surf(u + (u2 - u) * (i / 3.0) ** 0.8, s0 + (s1 - s0) * i / 3.0, 0.01)
+                           for i in range(4)]
+                    tube(ctx, pts, 0.008, 0.003, "scale2", P.nrm(u, 0.5), "vein_branch", sides=5)
         # soft skin folds across the panel
         for s in (0.3, 0.52, 0.74):
             us = [u / 8.0 for u in range(1, 8) if s < P.send(u / 8.0) - 0.06]
@@ -175,7 +175,7 @@ def build(ctx):
                       name="mottle")
 
     # tears with ragged rims
-    tears = [(1, 0.5, 0.55), (2, 0.55, 0.5), (4, 0.4, 0.6), (0, 0.6, 0.6), (3, 0.7, 0.4)]
+    tears = [(1, 0.5, 0.55), (2, 0.55, 0.5), (4, 0.4, 0.6), (0, 0.6, 0.6), (3, 0.7, 0.4), (1, 0.3, 0.35), (2, 0.35, 0.7), (4, 0.7, 0.4)]
     for pi, u, s in tears:
         P = panels[pi]
         c = P.surf(u, s, 0.0)
