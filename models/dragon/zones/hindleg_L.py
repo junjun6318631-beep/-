@@ -64,17 +64,17 @@ def build(ctx):
     ctx.sphere(tuple(mid + V(0.08, 0.32, -0.12)), 0.26, mat="primary", name="thigh_rear_muscle")
     ctx.sphere(tuple(mid + V(0.06, -0.12, -0.1)), 0.2, mat="primary", name="thigh_front_muscle")
     ctx.sphere(tuple(hip + V(0.22, 0.0, -0.02)), 0.3, mat="scale3", name="hip_ball")
-    ctx.sphere(tuple(knee), 0.26, mat="scale3", name="knee")
-    ctx.sphere(tuple(knee + V(0.1, -0.12, 0.02)), 0.15, mat="bone", name="kneecap")
+    ctx.sphere(tuple(knee + V(0, 0.1, 0)), 0.2, mat="scale3", name="knee")
+    ctx.sphere(tuple(knee + V(0.12, -0.02, 0.02)), 0.1, mat="bone", name="kneecap")
 
     shin = [knee, knee.lerp(hock, 0.5) + V(0.04, -0.05, 0.1), hock]
-    sh_r = [0.2, 0.17, 0.12]
+    sh_r = [0.22, 0.2, 0.15]
     limb(ctx, shin, sh_r, "primary", "shin")
     ctx.sphere(tuple(knee.lerp(hock, 0.3) + V(0.08, 0.02, 0.04)), 0.2, mat="scale2", name="calf")
-    ctx.sphere(tuple(hock), 0.17, mat="scale3", name="hock")
+    ctx.sphere(tuple(hock), 0.19, mat="scale3", name="hock")
 
     foot = [hock, hock.lerp(ankle, 0.5) + V(0, -0.02, 0.02), ankle]
-    ft_r = [0.12, 0.1, 0.1]
+    ft_r = [0.14, 0.12, 0.115]
     limb(ctx, foot, ft_r, "primary", "foot")
     ctx.sphere(tuple(ankle + V(0, -0.02, -0.02)), 0.14, mat="scale3", name="ankle")
     ctx.sphere(tuple(ankle + V(0, 0.0, -0.04)), 0.13, mat="secondary", name="foot_pad")
@@ -86,7 +86,7 @@ def build(ctx):
         base = ankle + V(dx * 0.45, -0.05, -0.04)
         kn = V(0.95 + dx * 0.85, 0.57 + (0.04 if outer else 0), 0.1)
         tip = V(0.95 + dx * 1.15, 0.43 + (0.05 if outer else 0), 0.085)
-        limb(ctx, [base, kn, tip], [0.085, 0.075, 0.06], "primary", "toe", samples=2)
+        limb(ctx, [base, kn, tip], [0.1, 0.09, 0.07], "primary", "toe", samples=2)
         ctx.sphere(tuple(kn + V(0, 0, 0.01)), 0.09, mat="scale3", name="knuckle")
         ctx.sphere(tuple(tip + V(0, 0.0, -0.01)), 0.065, mat="secondary", name="toe_pad")
         d = (tip - kn).normalized()
@@ -105,7 +105,7 @@ def build(ctx):
         spike(ctx, tuple(hock + V(*d).normalized() * 0.15), d, ln, 0.06, back=(0, 1, 0.3), name="hock_spike")
     for k, (d, ln) in enumerate((((0.8, -0.5, 0.25), 0.3), ((0.7, -0.2, 0.7), 0.26), ((0.9, 0.2, 0.2), 0.2),
                                 ((0.3, -0.8, 0.4), 0.2))):
-        spike(ctx, tuple(knee + V(*d).normalized() * 0.22), d, ln, 0.065, back=(0, 0.3, 1), name="knee_spike")
+        spike(ctx, tuple(knee + V(0, 0.1, 0) + V(*d).normalized() * 0.17), d, ln, 0.065, back=(0, 0.3, 1), name="knee_spike")
 
     # ridge spikes on thigh and shin (outer-top edge), small
     for i in range(4):
@@ -123,10 +123,10 @@ def build(ctx):
 
     # ---- 3. scales
     # thigh: large 0.2 m on the outer/top/back
-    leg_scales(ctx, thigh, th_r, 5, 7, 0.21, 0.12, 0.9, (-70, 160), shrink=0.3)
+    leg_scales(ctx, thigh, th_r, 8, 9, 0.2, 0.1, 0.92, (-70, 170), shrink=0.3)
     # thigh inner-front plates and haunch cap (strip along the front)
-    leg_scales(ctx, shin, sh_r, 5, 6, 0.15, 0.15, 0.92, (-70, 160), shrink=0.25, k0=1)
-    leg_scales(ctx, foot, ft_r, 3, 6, 0.1, 0.2, 0.85, (-30, 150), shrink=0.15, k0=2)
+    leg_scales(ctx, shin, sh_r, 8, 8, 0.15, 0.12, 0.92, (-70, 170), shrink=0.25, k0=1)
+    leg_scales(ctx, foot, ft_r, 5, 7, 0.1, 0.12, 0.9, (-40, 160), shrink=0.15, k0=2)
     # cream belly plates on the rear of the shin / foot (calf side)
     for i in range(5):
         f = 0.15 + 0.16 * i
@@ -139,4 +139,24 @@ def build(ctx):
         p, tg = at(foot, 0.25 + 0.3 * i)
         scale(ctx, tuple(p + V(0, 0, -0.08)), (0, 0, -1), tuple(tg), 0.1, mat="secondary", lift=0.3,
               name="foot_plate")
+    # overlay scales on the muscle masses (second, smaller layer)
+    for cen, r, n_, sz, k0 in ((mid + V(0.14, 0.1, 0.05), 0.33, 26, 0.16, 0), (knee.lerp(hock, 0.3) + V(0.08, 0.02, 0.04), 0.2, 14, 0.12, 1),
+                               (mid + V(0.08, 0.32, -0.12), 0.26, 18, 0.14, 2)):
+        for k in range(n_):
+            az = 2 * math.pi * k * 0.618
+            el = math.asin(-0.3 + 1.1 * ((k * 5) % n_) / n_)
+            d = V(math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))
+            if d.x < 0.1:
+                d.x = -d.x * 0.5 + 0.2
+                d.normalize()
+            scale(ctx, tuple(cen + d * r * 0.96), tuple(d), (0, 0.4, -1), sz * rng.uniform(0.9, 1.1),
+                  mat=MATS[(k + k0) % 3], lift=0.45, name="muscle_scale")
+    # claw collars and heel pads
+    for i, dx in enumerate(xs):
+        tip = V(0.95 + dx * 1.15, 0.43 + (0.05 if abs(dx) > 0.2 else 0), 0.085)
+        ctx.sphere(tuple(tip + V(0, -0.05, 0.03)), 0.06, mat="bone", name="claw_root")
+        for sx in (-1, 1):
+            p = tip + V(sx * 0.06, 0.15, 0.035)
+            scale(ctx, tuple(p), (sx * 0.7, 0, 0.7), (0, -1, 0), 0.08, mat=MATS[(i + sx) % 3], lift=0.4,
+                  name="toe_side_scale")
     print("remaining", ctx.remaining)

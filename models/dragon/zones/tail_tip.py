@@ -29,7 +29,7 @@ def build(ctx):
             for i in range(5):
                 t = ta + (tb - ta) * i / 4
                 pp, nn = body_point(t, a_deg, out=0.0)
-                rr = radius(t)[0] * 0.2 * math.sin(math.pi * (i + 0.5) / 5.0) + 0.012
+                rr = radius(t)[0] * 0.14 * math.sin(math.pi * (i + 0.5) / 5.0) + 0.012
                 path.append(tuple(pp)); sc.append((rr * 1.3, rr))
             ctx.loft(path, prof, sc, mat="scale3" if a_deg in (205, 335) else "scale2", up=(0, 0, 1),
                      samples=3, name="tail_ridge")
@@ -37,7 +37,7 @@ def build(ctx):
     for i in range(9):
         t = 0.78 + 0.2 * i / 8
         pp, nn = body_point(t, 90, out=0.0)
-        r = radius(t)[1] * 0.55 + 0.02
+        r = radius(t)[1] * 0.22 + 0.01
         ctx.sphere(tuple(pp), r, mat="scale2", dir=tuple(nn), hemi=True, name="dorsal_pad")
 
     # side knobs (bone) near the base
