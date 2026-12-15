@@ -72,6 +72,8 @@
 - **anchors**: named contact points. Both zones of a connection must name the same coordinates.
 - **connections**: pairs of anchors that must coincide; `hm.py tasks` hands each builder the
   connections that touch its zone.
+- **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in
+  any language (`"label": "앞다리 1"`). Mirrors without one show their id.
 - **rests_on** (on a zone): zones it sits on, e.g. `"rests_on": ["rice"]`, `["floor", "table"]`.
   Those are built first (`hm.py tasks` groups zones into waves) and their outer surface is
   saved as a proxy, so this zone can place things on it: `ctx.place_on(parts)`,
@@ -89,7 +91,8 @@
 ### Build cache
 
 Every built zone is saved in `out/zones/<id>.parts.blend` with a hash of everything that
-shapes it (its module, the model's top-level `*.py` such as `shared.py`, its spec entry and its
+shapes it (its module, every `.py` in the model folder outside `zones/` and `out/` such as
+`shared.py` or a `shared/` package, its spec entry and its
 parents', style, seed, bounds, the pipeline code, and the zones it rests on or mirrors).
 `assemble` reuses a zone while the hash matches and rebuilds the rest, so a model whose zones
 are built assembles in seconds. `hm.py tree` marks changed zones STALE; editing a zone makes the

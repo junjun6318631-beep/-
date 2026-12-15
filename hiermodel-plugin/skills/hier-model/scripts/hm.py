@@ -263,7 +263,7 @@ def cmd_tree(a):
             elif rep:
                 tag = "BUILD FAILED"
             else:
-                tag = "module written" if mod else "todo"
+                tag = "written, not built yet (builder stopped? resume it)" if mod else "todo"
         ro = S.zones_by_id(spec)[zid].get("rests_on")
         print(f"{'  ' * depth}{zid:<{24 - 2 * depth}} budget {b:>5}  {tag}" + (f"  (rests on {', '.join(ro)})" if ro else ""))
         for c in S.children(spec, zid):
@@ -309,6 +309,9 @@ def zone_contract(spec, z):
     }
 
 
+EST_BASE = 30000   # a builder reads the brief, api.md excerpts, writes code, 2-3 builds + renders
+
+
 def cmd_tasks(a):
     """Leaf zones grouped into waves: a wave may be built in parallel (one agent per zone) once the
     previous waves are built, because its zones rest on them. Finish passes come last."""
@@ -337,6 +340,19 @@ def cmd_tasks(a):
                     "targets": fz["targets"], "brief": fz["brief"], "bbox": fz["bbox"],
                     "status": "written" if mod else "todo",
                     "module": f"finish/{f['id']}.py", "api": "ctx.find / ctx.zone_parts / ctx.surface_top"})
+    if a.max_wave:
+        # split each wave into launch groups of at most N agents, so a usage limit stops few at once
+        regrouped, n = [], {}
+        for c in out:
+            if c["wave"] == "finish":
+                regrouped.append(c); continue
+            k = n.setdefault(c["wave"], 0); n[c["wave"]] += 1
+            c["wave"] = f"{c['wave']}.{k // a.max_wave + 1}"
+            regrouped.append(c)
+        out = regrouped
+    if a.estimate:
+        for c in out:
+            c["est_tokens"] = int(EST_BASE + a.tokens_per_part * c["budget"])
     if a.json:
         print(json.dumps(out, indent=1))
     else:
@@ -346,7 +362,12 @@ def cmd_tasks(a):
                 cur = c["wave"]
                 print(f"wave {cur}:" if cur != "finish" else "finish (after assembly):")
             ro = f"  rests on {', '.join(c['rests_on'])}" if c.get("rests_on") else ""
-            print(f"  - {c['zone']:<18} budget {c['budget']:>4}  [{c['status']}]{ro}  {c['brief'][:60]}")
+            est = f"  ~{c['est_tokens'] // 1000}k tok" if a.estimate else ""
+            print(f"  - {c['zone']:<18} budget {c['budget']:>4}  [{c['status']}]{est}{ro}  {c['brief'][:60]}")
+        if a.estimate:
+            todo = [c for c in out if c["status"] not in ("built",)]
+            print(f"estimate: ~{sum(c['est_tokens'] for c in todo) // 1000}k tokens for {len(todo)} unbuilt zones/passes "
+                  f"({EST_BASE // 1000}k + {a.tokens_per_part}/part each; calibrate with --tokens-per-part from a pilot zone's /cost)")
     return 0
 
 
@@ -544,6 +565,10 @@ def cmd_assemble(a):
         args += ["--engine", a.engine, "--samples", str(a.samples)]
     if a.no_cache:
         args.append("--no-cache")
+    if a.max_faces:
+        args += ["--max-faces", str(a.max_faces)]
+    if a.bake:
+        args += ["--bake", "--tex-budget", str(a.tex_budget)]
     fmts = [x for x in (a.export or "").split(",") if x]
     want_html = "html" in fmts
     fmts = [x for x in fmts if x != "html"]
@@ -581,6 +606,15 @@ def cmd_assemble(a):
         print(f"cache: {len(cl) - len(built)} zones reused" + (f", rebuilt {', '.join(built)}" if built else ""))
     for zid, e in rep["errors"].items():
         print(f"  ERROR {zid}: {e}")
+    if rep.get("bake"):
+        bk = rep["bake"]
+        print(f"bake: {bk['parts']} parts, {bk['maps']} maps (~{bk['est_mb']} MB)"
+              + (f", {bk['skipped_over_cap']} smaller parts left procedural" if bk.get("skipped_over_cap") else "")
+              + (f", {len(bk['errors'])} failed: {bk['errors'][0]}" if bk.get("errors") else ""))
+    if rep.get("faces"):
+        fc = rep["faces"]
+        print(f"faces: {fc['before_tris']} -> {fc['after_tris']} triangles in the export (budget {fc['max_tris']}, "
+              f"{fc['decimated']} meshes decimated)")
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
@@ -628,8 +662,14 @@ def _viewer_styles():
     return out
 
 
+# viewer light balance, matched to the Cycles check render with `hm.py swatch` (AgX both sides)
+VIEWER_TUNE = {"exposure": 1.0, "light_k": 3.14, "env_k": 0.15}
+if os.environ.get("HM_VIEWER_TUNE"):
+    VIEWER_TUNE.update(json.loads(os.environ["HM_VIEWER_TUNE"]))
+
+
 def write_viewer(model_dir, preset=None, out=None, glb=None):
-    """Self-contained HTML viewer: three.js r147 + the model's .glb inlined, plus a style panel
+    """Self-contained HTML viewer: three.js r170 + the model's .glb inlined, plus a style panel
     that restyles the model live (palette, material mode, outline, lights, hidden part kinds)."""
     import base64
     spec = _load(model_dir) if not preset else S.load(model_dir, preset)
@@ -640,12 +680,12 @@ def write_viewer(model_dir, preset=None, out=None, glb=None):
     with open(os.path.join(ASSETS, "viewer.html"), encoding="utf-8") as f:
         html = f.read()
     libs = []
-    for fn in ("three.min.js", "OrbitControls.js", "GLTFLoader.js", "RoomEnvironment.js"):
+    for fn in ("three.bundle.min.js",):
         with open(os.path.join(ASSETS, "three", fn), encoding="utf-8") as f:
             js = f.read()
         if "</script" in js.lower():
             sys.exit(f"{fn} contains </script>; cannot inline it")
-        libs.append(f"<script>/* three.js r147 {fn} (MIT) */\n{js}\n</script>")
+        libs.append(f"<script>/* three.js r170 + OrbitControls, GLTFLoader, RoomEnvironment (MIT) */\n{js}\n</script>")
     pid = spec["style"].get("preset")
     vstyles = _viewer_styles()
     if pid in vstyles:
@@ -656,10 +696,13 @@ def write_viewer(model_dir, preset=None, out=None, glb=None):
     data = {
         "styles": vstyles, "order": ST.ORDER, "preset": pid, "initial": pid or "original",
         "language": spec["style"].get("language", ""),
-        "zone_names": {z["id"]: z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+        **VIEWER_TUNE,
+        "zone_names": {z["id"]: z.get("label") or z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
     }
+    import gzip
     with open(glb, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode("ascii")
+        b64 = base64.b64encode(gzip.compress(f.read(), 9, mtime=0)).decode("ascii")
+    data["gz"] = True
     title = name.replace("<", "").replace(">", "").replace("&", "")
     data_js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     for ph, val in (("<!--__THREE__-->", "\n".join(libs)), ("__GLB__", b64), ("__DATA__", data_js)):
@@ -672,6 +715,118 @@ def write_viewer(model_dir, preset=None, out=None, glb=None):
         f.write(html)
     md = os.path.abspath(model_dir)
     return os.path.relpath(out, md) if out.startswith(md + os.sep) else out
+
+
+SWATCH_JS = r"""
+const {chromium} = require('playwright');
+(async () => {
+  const [,, file, png] = process.argv;
+  const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  const p = await b.newPage({viewport: {width: 1100, height: 900}, deviceScaleFactor: 1});
+  await p.route(/^https?:/, r => r.abort());
+  await p.goto('file://' + file);
+  await p.waitForFunction(() => window.__viewer && window.__viewer.ready, null, {timeout: 120000});
+  await p.evaluate(() => { window.__viewer.setView('front', true); });
+  await p.waitForTimeout(800);
+  const spots = await p.evaluate(() => window.__viewer.spots());
+  await (await p.$('#c')).screenshot({path: png});
+  console.log(JSON.stringify(spots));
+  await b.close();
+})();
+"""
+
+
+def _lab(rgb):
+    def lin(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(float(v)) for v in rgb)
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+    f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    return 116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))
+
+
+def _disc_mean(img, cx, cy, rad):
+    px, n, acc = img.load(), 0, [0.0, 0.0, 0.0]
+    R = max(1, int(rad))
+    for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+            if dx * dx + dy * dy <= R * R:
+                x, y = int(cx + dx), int(cy + dy)
+                if 0 <= x < img.width and 0 <= y < img.height:
+                    c = px[x, y]
+                    acc = [acc[i] + c[i] for i in range(3)]
+                    n += 1
+    return [v / max(n, 1) for v in acc]
+
+
+def cmd_swatch(a):
+    """Cycles render vs the html viewer, one sphere per palette role: mean colour of each sphere's
+    centre (a disc of 0.35 radius) in both, compared as CIE76 dE in Lab. dE < 10 reads as the
+    same material at a glance; > 10 is flagged."""
+    from PIL import Image, ImageDraw
+    args = ["swatch", os.path.abspath(a.dir), "--res", str(a.res)]
+    if a.preset:
+        args += ["--preset", a.preset]
+    out = os.path.join(a.dir, "out", "swatch")
+    rj = os.path.join(out, "swatch.json")
+    if a.reuse and os.path.exists(rj):
+        with open(rj) as f:
+            rep = json.load(f)
+    else:
+        rep, rc = run_blender(args)
+        with open(rj, "w") as f:
+            json.dump(rep, f)
+    html = os.path.join(out, "swatch_viewer.html")
+    write_viewer(a.dir, preset=a.preset or None, out=html, glb=os.path.join(a.dir, rep["glb"]))
+    node = _node_playwright()
+    if not node:
+        sys.exit("swatch needs Playwright (Node: npm i playwright, or Python: pip install playwright)")
+    js = os.path.join(out, "swatch.js")
+    with open(js, "w") as f:
+        f.write(SWATCH_JS)
+    vpng = os.path.join(out, "viewer.png")
+    r = subprocess.run([node, js, os.path.abspath(html), os.path.abspath(vpng)], capture_output=True, text=True,
+                       timeout=300)
+    if r.returncode:
+        sys.exit("viewer screenshot failed:\n" + r.stderr[-2000:])
+    vspots = json.loads(r.stdout.strip().splitlines()[-1])
+    cimg = Image.open(os.path.join(a.dir, rep["cycles"])).convert("RGB")
+    vimg = Image.open(vpng).convert("RGB")
+    rows, worst = [], 0.0
+    for role in rep["roles"]:
+        cs = rep["spots"][role]
+        vs = vspots.get(role)
+        if not vs:
+            continue
+        c = _disc_mean(cimg, cs[0], cs[1], cs[2] * 0.35)
+        v = _disc_mean(vimg, vs[0], vs[1], vs[2] * 0.35)
+        lc, lv = _lab(c), _lab(v)
+        de = sum((lc[i] - lv[i]) ** 2 for i in range(3)) ** 0.5
+        worst = max(worst, de)
+        rows.append((role, c, v, de, lc[0] - lv[0]))
+    # side-by-side sheet: swatch chips (cycles | viewer) per role
+    W = 420
+    sheet = Image.new("RGB", (W, 22 * len(rows) + 24), (24, 26, 30))
+    d = ImageDraw.Draw(sheet)
+    d.text((8, 4), "role                cycles  viewer   dE", fill=(220, 220, 220))
+    for i, (role, c, v, de, dl) in enumerate(rows):
+        y = 24 + i * 22
+        d.text((8, y + 4), role[:18], fill=(220, 220, 220))
+        d.rectangle((160, y, 220, y + 18), fill=tuple(int(x) for x in c))
+        d.rectangle((226, y, 286, y + 18), fill=tuple(int(x) for x in v))
+        d.text((300, y + 4), f"{de:5.1f}", fill=(255, 120, 120) if de > 10 else (160, 220, 160))
+    sp = os.path.join(out, "swatch_compare.png")
+    sheet.save(sp)
+    print(f"{'role':<20} {'dE':>5}  {'dL':>6}   (dL > 0: viewer darker)")
+    for role, c, v, de, dl in sorted(rows, key=lambda x: -x[3]):
+        print(f"{role:<20} {de:5.1f}  {dl:+6.1f}" + ("   <- over 10" if de > 10 else ""))
+    mean = sum(x[3] for x in rows) / max(1, len(rows))
+    print(f"mean dE {mean:.1f}, worst {worst:.1f}; sheet {os.path.relpath(sp, a.dir)}, "
+          f"renders {rep['cycles']} and out/swatch/viewer.png")
+    return 0 if worst <= a.max_de else 1
 
 
 def cmd_viewer(a):
@@ -748,35 +903,96 @@ def _glb_json(path):
     return json.loads(b[20:20 + n])
 
 
-def _img_diff(a, b):
-    """Mean absolute difference (0-255) of two images at the reference's size, or None without PIL."""
+def _img_diff(a, b, grid=16):
+    """(mean, worst tile) absolute difference (0-255) of two images at the reference's size, or
+    None without PIL. The mean alone misses a whole missing limb (0.6 of 255 for one spider leg
+    at 512 px); the worst of 16 x 16 tiles does not (16; identical renders give under 1)."""
     try:
         from PIL import Image, ImageChops, ImageStat
     except ImportError:
         return None
     ia = Image.open(a).convert("RGB")
     ib = Image.open(b).convert("RGB").resize(ia.size)
-    return sum(ImageStat.Stat(ImageChops.difference(ia, ib)).mean) / 3
+    d = ImageChops.difference(ia, ib).convert("L")
+    mean = ImageStat.Stat(d).mean[0]
+    w, h = d.size
+    worst = 0.0
+    for i in range(grid):
+        for j in range(grid):
+            box = (i * w // grid, j * h // grid, (i + 1) * w // grid, (j + 1) * h // grid)
+            worst = max(worst, ImageStat.Stat(d.crop(box)).mean[0])
+    return mean, worst
+
+
+IMG_MEAN_MAX, IMG_TILE_MAX = 4.0, 8.0
+
+
+SELFTEST_VIEWER_JS = r"""
+const {chromium} = require('playwright');
+(async () => {
+  const [path, styles, shot] = process.argv.slice(2);
+  const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+  const pg = await b.newPage({viewport: {width: 900, height: 640}});
+  const errs = [];
+  pg.on('pageerror', e => errs.push(String(e).slice(0, 300)));
+  pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
+  await pg.route('**/*', r => r.request().url().startsWith('http') ? r.abort() : r.continue());
+  await pg.goto('file://' + path);
+  await pg.waitForFunction('window.__viewer && window.__viewer.ready', null, {timeout: 90000});
+  for (const s of styles.split(',')) { await pg.evaluate(x => window.__viewer.applyStyle(x), s); await pg.waitForTimeout(400); }
+  await pg.evaluate(() => window.__viewer.applyStyle('original'));
+  await pg.waitForTimeout(800);
+  await pg.screenshot({path: shot});
+  await pg.setViewportSize({width: 390, height: 844});
+  await pg.waitForTimeout(300);
+  const side = await pg.evaluate(() => { const a = document.querySelector('aside'); return a ? a.getBoundingClientRect().height : 999; });
+  if (side < 200) errs.push('phone layout: style panel squashed to ' + Math.round(side) + 'px');
+  await b.close();
+  console.log(JSON.stringify(errs));
+})().catch(e => { console.log(JSON.stringify(['viewer check crashed: ' + String(e).slice(0, 300)])); });
+"""
+
+
+def _node_playwright():
+    """Node + its playwright module, or None. Many machines (and cloud sandboxes) have the Node
+    package but not the Python one."""
+    node = shutil.which("node")
+    if not node:
+        return None
+    r = subprocess.run([node, "-e", "require('playwright')"], capture_output=True, timeout=60)
+    return node if r.returncode == 0 else None
 
 
 def _viewer_check(t, html, tag, work):
+    shot = os.path.join(os.path.dirname(html), "viewer_check.png")
+    styles = "cel_anime,voxel,hologram"
+    node = _node_playwright()
     try:
         import playwright  # noqa: F401
+        py_ok = True
     except ImportError:
-        t.skip(f"{tag}: viewer opens without errors", "playwright not installed")
+        py_ok = False
+    if node:
+        scr = os.path.join(work, "_viewer_check.js")
+        with open(scr, "w") as f:
+            f.write(SELFTEST_VIEWER_JS)
+        cmd = [node, scr, os.path.abspath(html), styles, shot]
+    elif py_ok:
+        scr = os.path.join(work, "_viewer_check.py")
+        with open(scr, "w") as f:
+            f.write(SELFTEST_VIEWER)
+        cmd = [sys.executable, scr, os.path.abspath(html), styles, shot]
+    else:
+        t.skip(f"{tag}: viewer opens without errors",
+               "no Playwright (npm i playwright, or pip install playwright && playwright install chromium)")
         return
-    scr = os.path.join(work, "_viewer_check.py")
-    with open(scr, "w") as f:
-        f.write(SELFTEST_VIEWER)
-    shot = os.path.join(os.path.dirname(html), "viewer_check.png")
-    r = subprocess.run([sys.executable, scr, os.path.abspath(html), "cel_anime,voxel,hologram", shot],
-                       capture_output=True, text=True, timeout=600)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     try:
         errs = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
         t.check(f"{tag}: viewer opens without errors", False, (r.stdout + r.stderr)[-600:])
         return
-    t.check(f"{tag}: viewer opens and switches styles without errors", not errs, "; ".join(errs[:3]))
+    t.check(f"{tag}: viewer opens, switches styles and fits a phone, without errors", not errs, "; ".join(errs[:3]))
 
 
 def _selftest_synthetic(t, work):
@@ -841,7 +1057,7 @@ def _selftest_example(t, work, name, lo, hi, update_refs):
     t.check(f"{name}: validate", rc == 0, out[-400:])
     rc, out = _hm("build", d, "-j", "2", timeout=3600)
     t.check(f"{name}: build all", rc == 0 and "0 failed" in out, out[-1200:])
-    rc, out = _hm("assemble", d, "--render", "--views", "iso", "--res", "256", "--export", "glb,html", timeout=3600)
+    rc, out = _hm("assemble", d, "--render", "--views", "iso", "--res", "512", "--export", "glb,html", timeout=3600)
     t.check(f"{name}: assemble from cache + export", rc == 0 and "exported" in out and "rebuilt" not in out, out[-800:])
     import re
     m = re.search(r": (\d+) parts", out)
@@ -860,10 +1076,35 @@ def _selftest_example(t, work, name, lo, hi, update_refs):
         if diff is None:
             t.skip(f"{name}: render matches reference", "Pillow not installed")
         else:
-            t.check(f"{name}: render matches reference (mean diff {diff:.1f} < 6)", diff < 6,
+            mean, worst = diff
+            t.check(f"{name}: render matches reference (mean {mean:.1f} < {IMG_MEAN_MAX:.0f}, "
+                    f"worst tile {worst:.1f} < {IMG_TILE_MAX:.0f})", mean < IMG_MEAN_MAX and worst < IMG_TILE_MAX,
                     f"compare {png} with {ref}; if the change is intended: hm.py selftest --update-refs")
     else:
         t.skip(f"{name}: render matches reference", "no reference image")
+    if name == "tendon":
+        _selftest_web_export(t, d)
+
+
+def _selftest_web_export(t, d):
+    """--max-faces and --bake on the tendon (bump on eggplant, shiitake, batter)."""
+    import re
+    html = os.path.join(d, "out", "tendon_viewer.html")
+    before = os.path.getsize(html) if os.path.exists(html) else 0
+    rc, out = _hm("assemble", d, "--export", "glb,html", "--max-faces", "60000", "--bake", timeout=3600)
+    m = re.search(r"faces: (\d+) -> (\d+) triangles", out)
+    t.check("web export: --max-faces 60000 keeps the export within 10%",
+            rc == 0 and m and int(m.group(2)) <= 66000 and int(m.group(1)) > int(m.group(2)), out[-600:])
+    m = re.search(r"bake: (\d+) parts", out)
+    ok = False
+    try:
+        J = _glb_json(os.path.join(d, "out", "tendon.glb"))
+        ok = bool(J.get("images")) and any(mt.get("normalTexture") for mt in J.get("materials", []))
+    except Exception as e:
+        out += f"\n{e}"
+    t.check("web export: --bake puts normal maps in the glb", rc == 0 and m and int(m.group(1)) >= 3 and ok, out[-600:])
+    after = os.path.getsize(html) if os.path.exists(html) else 0
+    t.check(f"web export: viewer html {before / 1e6:.1f} -> {after / 1e6:.1f} MB", 0 < after < before)
 
 
 def cmd_selftest(a):
@@ -893,6 +1134,11 @@ def cmd_selftest(a):
     print(f"\nselftest: {t.ok} passed, {len(t.bad)} failed, {len(t.skipped)} skipped, {time.time() - t0:.0f}s")
     for b in t.bad:
         print(f"  FAILED: {b}")
+    if a.strict and t.skipped:
+        print("--strict: skipped checks count as failures:")
+        for b in t.skipped:
+            print(f"  SKIPPED: {b}")
+        return 1
     return 1 if t.bad else 0
 
 
@@ -908,6 +1154,9 @@ def main():
     s = sub.add_parser("validate"); s.add_argument("dir"); s.add_argument("--strict", action="store_true")
     s = sub.add_parser("tree"); s.add_argument("dir")
     s = sub.add_parser("tasks"); s.add_argument("dir"); s.add_argument("--json", action="store_true")
+    s.add_argument("--estimate", action="store_true", help="rough token cost per builder")
+    s.add_argument("--tokens-per-part", type=int, default=150)
+    s.add_argument("--max-wave", type=int, default=0, help="launch at most N builders at a time")
     s = sub.add_parser("new-zone"); s.add_argument("dir"); s.add_argument("zone"); s.add_argument("--force", action="store_true")
     s = sub.add_parser("build"); s.add_argument("dir"); s.add_argument("zone", nargs="?", default="all"); s.add_argument("--render", action="store_true")
     s.add_argument("-j", "--jobs", type=int, default=1); s.add_argument("--force", action="store_true")
@@ -920,13 +1169,19 @@ def main():
     s.add_argument("--export", default=""); s.add_argument("--only", default=""); s.add_argument("--preset", default="")
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"]); s.add_argument("--samples", type=int, default=48)
+    s.add_argument("--max-faces", type=int, default=0, help="triangle budget for exported files (decimates where least visible)")
+    s.add_argument("--bake", action="store_true", help="bake procedural bump/colour into textures so glb and the viewer show them")
+    s.add_argument("--tex-budget", type=float, default=8.0, help="MB of baked textures at most")
     s = sub.add_parser("selftest"); s.add_argument("--quick", action="store_true"); s.add_argument("--keep", action="store_true")
-    s.add_argument("--update-refs", action="store_true")
+    s.add_argument("--update-refs", action="store_true"); s.add_argument("--strict", action="store_true", help="skipped checks fail")
+    s = sub.add_parser("swatch"); s.add_argument("dir"); s.add_argument("--preset", default="")
+    s.add_argument("--res", type=int, default=768); s.add_argument("--max-de", type=float, default=10.0)
+    s.add_argument("--reuse", action="store_true", help="reuse the last Cycles render (viewer changes only)")
     s = sub.add_parser("viewer"); s.add_argument("dir"); s.add_argument("--out", default="")
     s.add_argument("--preset", default=""); s.add_argument("--no-build", action="store_true")
     a = p.parse_args()
     fn = {"doctor": cmd_doctor, "styles": cmd_styles, "materials": cmd_materials, "textures": cmd_textures, "viewer": cmd_viewer, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
-          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest}[a.cmd]
+          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch}[a.cmd]
     sys.exit(fn(a))
 
 

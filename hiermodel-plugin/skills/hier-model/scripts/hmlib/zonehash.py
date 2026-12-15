@@ -31,10 +31,19 @@ def _lib_digest():
 
 
 def _model_code_digest(model_dir):
-    """Every .py at the model's top level (shared.py and any helper modules zones import)."""
+    """Every .py under the model folder except zones/ (hashed per zone) and out/: shared.py,
+    a shared/ package, or any other helper module the zones import."""
     h = hashlib.sha1()
-    for f in sorted(glob.glob(os.path.join(model_dir, "*.py"))):
-        h.update(os.path.basename(f).encode())
+    files = []
+    for root, dirs, fns in os.walk(model_dir):
+        rel = os.path.relpath(root, model_dir)
+        if rel == ".":
+            dirs[:] = [d for d in dirs if d not in ("zones", "out") and not d.startswith((".", "__"))]
+        else:
+            dirs[:] = [d for d in dirs if not d.startswith((".", "__"))]
+        files += [os.path.join(root, f) for f in fns if f.endswith(".py")]
+    for f in sorted(files):
+        h.update(os.path.relpath(f, model_dir).replace(os.sep, "/").encode())
         with open(f, "rb") as fh:
             h.update(fh.read())
     return h.hexdigest()

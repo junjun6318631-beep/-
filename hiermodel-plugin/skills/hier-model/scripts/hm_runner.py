@@ -11,6 +11,7 @@ assemble reuses them while their hash matches (hmlib/zonehash.py).
 import argparse
 import importlib.util
 import json
+import math
 import os
 import sys
 import time
@@ -446,6 +447,15 @@ def cmd_assemble(a):
         rep["render"] = os.path.relpath(png, a.model_dir)
         rep["render_views"] = a.views
     rep["exports"] = []
+    if a.export and (a.max_faces or a.bake):
+        from hmlib import export_opt as X
+        if a.bake:
+            try:
+                rep["bake"] = X.bake_textures(all_parts, out_dir, budget_mb=a.tex_budget)
+            except Exception as e:
+                rep["errors"]["bake"] = user_error(e, a.model_dir)
+        if a.max_faces:
+            rep["faces"] = X.reduce_faces(all_parts, a.max_faces)
     # the check render adds a floor (Cycles); it is staging, not part of the model
     for nm in ("hm_floor",):
         ob = bpy.data.objects.get(nm)
@@ -475,6 +485,58 @@ def cmd_assemble(a):
     return 0 if not rep["errors"] else 1
 
 
+def cmd_swatch(a):
+    """One sphere per palette role, in rows facing the front camera: a Cycles render (front view)
+    plus a .glb of the same spheres, and where each sphere lands in the render. `hm.py swatch`
+    opens the glb in the viewer and compares the colours (Lab dE) sphere by sphere."""
+    import bmesh
+    from bpy_extras.object_utils import world_to_camera_view
+    spec = S.load(a.model_dir, a.preset or None)
+    out_dir = os.path.join(a.model_dir, "out", "swatch")
+    os.makedirs(out_dir, exist_ok=True)
+    fresh_scene()
+    pal = spec["style"]["palette"]
+    mats = shapes.make_materials(pal)
+    roles = [r for r in pal if r in mats]
+    cols = max(1, math.ceil(math.sqrt(len(roles) * 1.4)))
+    r, step = 0.05, 0.13
+    coll = new_collection("swatch")
+    objs = []
+    for i, role in enumerate(roles):
+        me = bpy.data.meshes.new(f"sw_{role}")
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=r)
+        for f in bm.faces:
+            f.smooth = True
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mats[role])
+        ob = bpy.data.objects.new(f"swatch.{role}.0001", me)
+        ob.location = ((i % cols) * step, 0.0, -(i // cols) * step)
+        coll.objects.link(ob)
+        objs.append(ob)
+    bpy.context.view_layer.update()
+    png = os.path.join(out_dir, "cycles.png")
+    render.render_sheet(objs, png, views=["front"], res=a.res, look=spec["style"].get("render"),
+                        engine="cycles", samples=a.samples)
+    sc = bpy.context.scene
+    cam = sc.camera
+    spots = {}
+    for ob, role in zip(objs, roles):
+        c = world_to_camera_view(sc, cam, ob.location)
+        spots[role] = [c.x * a.res, (1 - c.y) * a.res, r / cam.data.ortho_scale * a.res]
+    fl = bpy.data.objects.get("hm_floor")
+    if fl is not None:
+        bpy.data.objects.remove(fl, do_unlink=True)
+    glb = os.path.join(out_dir, "swatch.glb")
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_lights=False,
+                              export_cameras=False)
+    rep = {"roles": roles, "cycles": os.path.relpath(png, a.model_dir), "glb": os.path.relpath(glb, a.model_dir),
+           "spots": spots, "res": a.res, "errors": {}}
+    print("HM_REPORT " + json.dumps(rep))
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(prog="hm_runner")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -488,6 +550,11 @@ def main():
     b.add_argument("--preset", default="")
     b.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
     b.add_argument("--samples", type=int, default=48)
+    w = sub.add_parser("swatch")
+    w.add_argument("model_dir")
+    w.add_argument("--preset", default="")
+    w.add_argument("--res", type=int, default=768)
+    w.add_argument("--samples", type=int, default=64)
     s = sub.add_parser("assemble")
     s.add_argument("model_dir")
     s.add_argument("--render", action="store_true")
@@ -499,8 +566,11 @@ def main():
     s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
     s.add_argument("--samples", type=int, default=48)
     s.add_argument("--no-cache", action="store_true")
+    s.add_argument("--max-faces", type=int, default=0)
+    s.add_argument("--bake", action="store_true")
+    s.add_argument("--tex-budget", type=float, default=8.0)
     a = p.parse_args(argv())
-    rc = cmd_build_zone(a) if a.cmd == "build-zone" else cmd_assemble(a)
+    rc = {"build-zone": cmd_build_zone, "swatch": cmd_swatch}.get(a.cmd, cmd_assemble)(a)
     sys.stdout.flush()
     os._exit(rc)  # bpy-as-module can hang on interpreter shutdown
 

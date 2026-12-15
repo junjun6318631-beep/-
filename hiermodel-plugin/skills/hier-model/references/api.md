@@ -261,4 +261,6 @@ Pitfalls:
 - Meet every anchor: a joint part should be centred on (or touch) its anchor point.
 - Don't build the mirrored side (`mirrored_by` in the contract); it is generated.
 - Don't import bpy or use bpy.ops; everything you need is on ctx and D.
-- Shared helpers for this one model may go in `<model>/shared/*.py` (`from shared import x`).
+- Shared helpers for this one model live in `<model>/shared.py` (`from shared import x`). The
+  orchestrator writes it before dispatching builders; zone builders only read it. Any `.py` in the
+  model folder (outside `zones/` and `out/`) is part of every zone's cache hash.

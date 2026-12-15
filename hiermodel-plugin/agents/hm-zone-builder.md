@@ -59,7 +59,9 @@ say which.
 
 ## Rules
 
-- Write only `zones/<zone>.py` (and, if truly needed, `<model_dir>/shared/<zone>_*.py`).
+- Write only `zones/<zone>.py`. `<model_dir>/shared.py` belongs to the orchestrator: other builders
+  run in parallel and import it, so never edit it. If you need a change there, put the helper in
+  your own zone file, or describe the change in your final report.
   Never edit model.json or another zone's file.
 - Build only your side if the contract has `mirrored_by`; the mirror is generated.
 - No `import bpy`, no `bpy.ops`, no file I/O, no randomness except `ctx.rng` (builds must be

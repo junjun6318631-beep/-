@@ -89,7 +89,8 @@ the user the plan (zones, budgets) in a few lines before spending tokens on buil
 connections, brief, parent briefs, mirrored_by, rests_on) with its `wave`, then the finish passes.
 
 Launch one **hm-zone-builder** subagent per leaf of **wave 1**, several in the same message so
-they run in parallel (about 4-6 at a time); start wave 2 when wave 1's zones are built (they
+they run in parallel (`tasks --max-wave 3` splits each wave into launch groups of 3, so a usage
+limit stops few builders at once); start wave 2 when wave 1's zones are built (they
 need its surfaces), and so on. Finish passes go last, to the same agent type, with the
 finish entry from `tasks` and "write only `finish/<id>.py`". If the hm-zone-builder agent type is not available, use a
 general-purpose agent and paste `agents/hm-zone-builder.md`'s body (from the plugin root) into
@@ -101,7 +102,16 @@ its prompt. Each prompt must contain:
 3. `style.language`, the preset id with "read `references/styles.md#<preset>`", and the overall
    subject ("a 1.9 m red mining mech with a drill arm")
 4. what neighbours look like where they meet (one line each), so seams match
-5. "write only `zones/<zone>.py`; do not edit model.json or other zones"
+5. "write only `zones/<zone>.py`; do not edit model.json, shared.py or other zones"
+
+Write `<model_dir>/shared.py` (helpers several zones use, e.g. one leg builder) yourself
+**before** dispatch: builders run in parallel and only read it.
+
+**When a builder stops** (usage limit, error, cut-off): do not launch a fresh agent for the zone.
+`HM tree` shows it as "written, not built yet". Resume the same agent with SendMessage
+("continue: finish zones/<zone>.py, build it, report"), using the agent id from its launch
+result; only if it cannot be resumed, start a new one and tell it the file exists and to finish
+it rather than rewrite it. Never re-run whole waves after a limit: built zones are cached.
 
 Builders reply with a short report: parts/budget, files, issues, or a **SPLIT REQUEST**.
 On a split request, add the proposed subzones to the spec (zone becomes a group), validate,
@@ -154,12 +164,24 @@ explode, zone toggles and a style panel that previews all 20 presets live (palet
 painted/PS1/hologram materials, outlines, hiding small parts). `HM viewer <model_dir>` makes it
 on its own. Give the user the paths, the final part count per zone, the render and the viewer.
 
+For web delivery add `--max-faces 150000 --bake`:
+- `--max-faces N` decimates the export (not the .blend or renders) to N triangles, taking faces
+  from the meshes with the most faces per visible area; shared meshes stay shared.
+- `--bake` bakes shader-only bump and noise colour into per-part normal/colour maps so the glb and
+  viewer show them (largest parts first, 512 px per 10 cm, at most `--tex-budget` 8 MB).
+- The viewer stores the glb gzip-compressed and uses AgX like the Cycles render.
+  `HM swatch <model_dir>` measures render-vs-viewer colour per material (Lab dE, > 10 flagged);
+  run it when a model's look depends on exact colours.
+Give zones a `"label"` in model.json (any language) to name the viewer's zone buttons.
+
 ## Cost control
 
 - Zone builders run on a smaller model (sonnet) by default; you review.
 - Each builder gets at most 3 render checks. Renders are one contact sheet per build.
 - `HM tree` / the reports are text; read images only when judging looks.
-- Before a big model, pilot one zone, read its token use, and extrapolate for the user.
+- Before a big model, pilot one zone, read its token use, and extrapolate for the user:
+  `HM tasks <dir> --estimate --tokens-per-part N` prints the per-builder and total estimate
+  (default 30k + 150 tokens per budgeted part). Tell the user the total before dispatch.
 - More parts come cheaply from detail helpers (`panelize`, `bolts`, `greebles`, `vent`,
   `radial_array`) - a few lines each - not from hand-placing parts.
 
@@ -185,7 +207,7 @@ on its own. Give the user the paths, the final part count per zone, the render a
   (fuse, displace, scatter, bump, coat, glaze) and 39 recipes (`HM textures`)
 - `examples/tendon/` - food example: fused batter crusts, scattered rice, recipe textures
   (before/after comparison image)
-- `assets/viewer.html`, `assets/three/` - viewer template and three.js r147 (MIT)
+- `assets/viewer.html`, `assets/three/` - viewer template and a three.js r170 bundle (MIT)
 - `examples/spider_bot/` - a complete 1200-part realistic horror spider robot (3 body zones,
   4 legs from a shared builder + their mirror, physical materials; preview, Cycles render and
   a 20-style comparison)

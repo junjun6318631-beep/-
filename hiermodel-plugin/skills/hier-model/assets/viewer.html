@@ -49,7 +49,8 @@ label.chk input{width:18px;height:18px;accent-color:var(--red)}
 .note{font-size:12px;color:var(--dim)}
 @media (max-width:900px){
   body{grid-template-columns:1fr;grid-template-rows:auto 55vh auto auto;grid-template-areas:"head" "stage" "foot" "side";overflow:auto}
-  aside{border-left:0;border-top:1px solid var(--line)}
+  html,body{height:auto}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
 }
 </style>
 </head>
@@ -92,7 +93,12 @@ const cv = $('c'), stage = $('stage');
 const R = new THREE.WebGLRenderer({canvas: cv, antialias: true});
 const DPR = Math.min(devicePixelRatio, 2);
 R.setPixelRatio(DPR);
-R.outputEncoding = THREE.sRGBEncoding;
+R.outputColorSpace = THREE.SRGBColorSpace;
+// the same view transform as the Cycles check render (AgX), so colours read the same in both.
+// Physically based modes use it; flat / toon / pixel / hologram styles keep their exact colours.
+R.toneMapping = THREE.AgXToneMapping;
+R.toneMappingExposure = DATA.exposure || 1.0;
+const LK = DATA.light_k || Math.PI;   // r155+ lights are physical (candela): x pi keeps the old balance
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
 cam.up.set(0, 0, 1);              // the model is Z-up; OrbitControls reads up only when it is created
@@ -103,11 +109,13 @@ ctl.enableDamping = true;
 if (THREE.RoomEnvironment) {
   const pm = new THREE.PMREMGenerator(R);
   scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = DATA.env_k ?? 0.15;   // r163+: material.envMapIntensity no longer scales scene.environment
 }
 const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x2a2420, 0.9); hemi.position.set(0, 0, 1); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, -3, 4); scene.add(key);
 const rim = new THREE.DirectionalLight(0x9fc0ff, 0.9); rim.position.set(-3, 3, 2); scene.add(rim);
 const grid = new THREE.GridHelper(4, 20, 0x3a3f48, 0x262a31); grid.rotation.x = Math.PI / 2; scene.add(grid);
+grid.material.transparent = true; grid.material.opacity = 0.45; grid.material.toneMapped = false;
 const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 64), new THREE.MeshBasicMaterial({color: 0x040506, transparent: true, opacity: 0.6}));
 floor.position.z = -0.001; scene.add(floor);
 let pixel = 1;
@@ -117,8 +125,8 @@ function size() {
   R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 new ResizeObserver(size).observe(stage);
-const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
-const ENV_K = 0.45;   // RoomEnvironment is a bright studio; at full strength glossy dark parts read as silver
+const lin = hex => new THREE.Color(hex);   // colour management converts sRGB hex to linear
+const ENV_K = DATA.env_k ?? 0.15;   // RoomEnvironment is a bright studio; at full strength glossy dark parts read as silver
 
 // ------------------------------------------------------------ style data
 const STY = DATA.styles, ORDER = ['original'].concat(DATA.order);
@@ -130,8 +138,11 @@ const S = id => id === 'original' ? ORIG : STY[id];
 // ------------------------------------------------------------ load model
 const zones = {}; let center = new THREE.Vector3(), radius = 1, model, zlo = 0, zhi = 1;
 const meshes = [];
-const bin = Uint8Array.from(atob(GLB), c => c.charCodeAt(0)).buffer;
-new THREE.GLTFLoader().parse(bin, '', g => {
+const loadFail = e => { window.__msg = 1; $('load').textContent = '불러오기 실패: ' + e; };
+const raw = Uint8Array.from(atob(GLB), c => c.charCodeAt(0));
+// the .glb is stored gzip-compressed (3-6x smaller); every current browser can inflate it natively
+(DATA.gz ? new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+         : Promise.resolve(raw.buffer)).then(bin => new THREE.GLTFLoader().parse(bin, '', g => {
   model = g.scene;
   model.rotation.x = Math.PI / 2;           // glTF is Y-up; the model was built Z-up
   scene.add(model);
@@ -158,6 +169,8 @@ new THREE.GLTFLoader().parse(bin, '', g => {
   });
   const box = new THREE.Box3().setFromObject(model);
   box.getCenter(center); radius = box.getSize(new THREE.Vector3()).length() / 2;
+  grid.scale.setScalar(radius * 1.5); grid.position.set(center.x, center.y, box.min.z);   // 4 -> ~6 radii wide
+  floor.scale.setScalar(radius * 1.5); floor.position.set(center.x, center.y, box.min.z - radius * 0.002);
   zlo = box.min.z; zhi = box.max.z;
   for (const z in zones) {
     const b = new THREE.Box3();
@@ -171,7 +184,7 @@ new THREE.GLTFLoader().parse(bin, '', g => {
   setView('iso', true);
   applyStyle(DATA.initial && (DATA.initial === 'original' || STY[DATA.initial]) ? DATA.initial : 'original');
   $('load').remove();
-}, e => { window.__msg = 1; $('load').textContent = '불러오기 실패: ' + e; });
+}, loadFail)).catch(loadFail);
 
 // ------------------------------------------------------------ materials per style mode
 function gradientMap(steps) {
@@ -233,7 +246,7 @@ function matFor(styleId, role) {
   } else if (mode === 'clay') {
     m = new THREE.MeshStandardMaterial({color: col, metalness: 0, roughness: 1, emissive: em, emissiveIntensity: emI * 0.6});
   } else if (mode === 'painted') {
-    m = heightGradient(new THREE.MeshStandardMaterial({color: col, metalness: Math.min(p.metal, 0.3), roughness: Math.max(p.rough, 0.6), emissive: em, emissiveIntensity: emI}));
+    m = heightGradient(new THREE.MeshStandardMaterial({color: col, metalness: Math.min(p.metal || 0, 0.3), roughness: Math.max(p.rough ?? 0.5, 0.6), emissive: em, emissiveIntensity: emI}));
   } else if (mode === 'ps1') {
     m = vertexSnap(new THREE.MeshLambertMaterial({color: col, emissive: em, emissiveIntensity: emI}));
   } else if (mode === 'hologram') {
@@ -242,7 +255,7 @@ function matFor(styleId, role) {
   } else if (p.transmission || p.coat || p.sheen || p.sss) {
     // physical layers from the material library: refraction + absorption, clear coat, sheen.
     // Subsurface has no real-time equivalent here: approximated by a soft sheen in the base colour.
-    m = new THREE.MeshPhysicalMaterial({color: col, metalness: p.metal || 0, roughness: p.rough,
+    m = new THREE.MeshPhysicalMaterial({color: col, metalness: p.metal || 0, roughness: p.rough ?? 0.5,
       emissive: em, emissiveIntensity: emI, ior: p.ior || 1.5,
       transmission: p.transmission || 0, thickness: p.thickness || 0,
       attenuationColor: p.absorb ? lin(p.absorb) : new THREE.Color(1, 1, 1),
@@ -251,10 +264,11 @@ function matFor(styleId, role) {
       sheen: Math.max(p.sheen || 0, (p.sss || 0) * 0.25), sheenRoughness: p.sheen_rough || 0.5,
       sheenColor: col.clone()});
   } else {
-    m = new THREE.MeshStandardMaterial({color: col, metalness: p.metal, roughness: p.rough, emissive: em, emissiveIntensity: emI});
+    m = new THREE.MeshStandardMaterial({color: col, metalness: p.metal || 0, roughness: p.rough ?? 0.5, emissive: em, emissiveIntensity: emI});
   }
   m.name = k;
   if ('envMapIntensity' in m) m.envMapIntensity = ENV_K;
+  m.toneMapped = !['toon', 'flatink', 'flat', 'ps1', 'hologram'].includes(mode);
   return cache[k] = m;
 }
 
@@ -316,8 +330,8 @@ function applyStyle(id) {
   shared.uLo.value = zlo; shared.uHi.value = zhi;
   scene.background = lin(v.bg);
   const envK = scene.environment ? 0.6 : 1;   // the environment already adds fill light
-  hemi.color = lin(L.sky); hemi.groundColor = lin(L.ground); hemi.intensity = L.hemi_i * envK;
-  key.color = lin(L.key); key.intensity = L.key_i * (scene.environment ? 0.85 : 1); rim.color = lin(L.rim); rim.intensity = L.rim_i;
+  hemi.color = lin(L.sky); hemi.groundColor = lin(L.ground); hemi.intensity = L.hemi_i * envK * LK;
+  key.color = lin(L.key); key.intensity = L.key_i * (scene.environment ? 0.85 : 1) * LK; rim.color = lin(L.rim); rim.intensity = L.rim_i * LK;
   const holo = v.mode === 'hologram';
   if (holo) ensureEdges();
   meshes.forEach(m => { if (m.userData.edgeObj) m.userData.edgeObj.visible = holo; });
@@ -363,7 +377,7 @@ $('views').addEventListener('click', e => { const v = e.target.dataset.v; if (v 
 let tween = null;
 function setView(name, now) {
   const d = new THREE.Vector3(...VIEWS.find(v => v[1] === name)[2]).normalize();
-  const to = center.clone().add(d.multiplyScalar(radius * 3.4));
+  const to = center.clone().add(d.multiplyScalar(radius * (name === "top" ? 2.9 : 2.6)));
   if (now) { cam.position.copy(to); ctl.target.copy(center); ctl.update(); return; }
   tween = {from: cam.position.clone(), to, t: 0, tf: ctl.target.clone()};
 }
@@ -399,7 +413,7 @@ cv.addEventListener('pointermove', e => {
   mp.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(mp, cam);
   const hit = ray.intersectObject(model, true).find(h => h.object.visible && h.object.isMesh && !h.object.userData.ink);
-  if (hit) { hv.style.display = 'block'; hv.textContent = `${hit.object.userData.zone} · ${hit.object.userData.label || ''} · ${hit.object.userData.role}`; }
+  if (hit) { hv.style.display = 'block'; hv.textContent = `${(DATA.zone_names || {})[hit.object.userData.zone] || hit.object.userData.zone} · ${hit.object.userData.label || ''} · ${hit.object.userData.role}`; }
   else hv.style.display = 'none';
 });
 const clock = new THREE.Clock();
@@ -416,7 +430,24 @@ function loop() {
   ctl.update(); R.render(scene, cam);
 }
 size(); loop();
-window.__viewer = {applyStyle, setView, get ready() { return !!model; }};
+// screen position and radius (canvas pixels) of each part, keyed by its name's middle field:
+// used by `hm.py swatch` to compare colours with the Cycles render
+function spots() {
+  const out = {}, r = cv.getBoundingClientRect(), right = new THREE.Vector3();
+  cam.updateMatrixWorld(); right.setFromMatrixColumn(cam.matrixWorld, 0);
+  meshes.forEach(m => {
+    const key = (m.userData.label || '').split('.')[1];
+    if (!key || out[key]) return;
+    m.geometry.computeBoundingSphere();
+    const bs = m.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld);
+    const c = bs.center.clone().project(cam), e = bs.center.clone().addScaledVector(right, bs.radius).project(cam);
+    const px = v => [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height];
+    const pc = px(c), pe = px(e);
+    out[key] = [pc[0], pc[1], Math.hypot(pe[0] - pc[0], pe[1] - pc[1])];
+  });
+  return out;
+}
+window.__viewer = {applyStyle, setView, spots, get ready() { return !!model; }};
 }
 </script>
 </body>

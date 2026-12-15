@@ -61,6 +61,7 @@
  "zones": [
   {
    "id": "cephalothorax",
+   "label": "머리가슴",
    "bbox": {
     "min": [
      -0.42,
@@ -130,6 +131,7 @@
   },
   {
    "id": "head",
+   "label": "머리",
    "bbox": {
     "min": [
      -0.32,
@@ -154,6 +156,7 @@
   },
   {
    "id": "abdomen",
+   "label": "배",
    "bbox": {
     "min": [
      -0.5,
@@ -178,6 +181,7 @@
   },
   {
    "id": "legs_L",
+   "label": "왼쪽 다리",
    "bbox": {
     "min": [
      0.21,
@@ -195,6 +199,7 @@
   },
   {
    "id": "leg1_L",
+   "label": "왼쪽 앞다리",
    "parent": "legs_L",
    "bbox": {
     "min": [
@@ -220,6 +225,7 @@
   },
   {
    "id": "leg2_L",
+   "label": "왼쪽 다리 2",
    "parent": "legs_L",
    "bbox": {
     "min": [
@@ -245,6 +251,7 @@
   },
   {
    "id": "leg3_L",
+   "label": "왼쪽 다리 3",
    "parent": "legs_L",
    "bbox": {
     "min": [
@@ -270,6 +277,7 @@
   },
   {
    "id": "leg4_L",
+   "label": "왼쪽 뒷다리",
    "parent": "legs_L",
    "bbox": {
     "min": [
@@ -295,6 +303,7 @@
   },
   {
    "id": "legs_R",
+   "label": "오른쪽 다리",
    "mirror_of": "legs_L",
    "bbox": {
     "min": [

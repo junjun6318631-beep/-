@@ -25,7 +25,7 @@ hiermodel-plugin/
    ├─ references/detailing.md       형태·디테일 가이드: 대상 불문 원칙 10개 + 대상별 노트 + 하드서피스 12규칙
    ├─ references/textures.md        질감 가이드: 방식 4종 + 레시피 33종
    ├─ references/styles.md          작풍 가이드 20개: 대상 불문 형태 규칙·채색·물리 재질·디테일 밀도
-   ├─ assets/viewer.html, three/    오프라인 HTML 뷰어 템플릿 + three.js r147 (MIT)
+   ├─ assets/viewer.html, three/    오프라인 HTML 뷰어 템플릿 + three.js r170 묶음 (MIT)
    ├─ scripts/hm.py                 CLI (일반 파이썬, Blender를 띄움)
    ├─ scripts/hm_runner.py          Blender 내부 실행기
    ├─ scripts/hmlib/                ctx / detail / shapes / render / spec / styles(작풍 20개) / materials(물리 재질)
@@ -228,7 +228,16 @@ def build(ctx):
 **자가 점검 `hm.py selftest`** (전체 약 1분, `--quick` 약 5초)
 - 합성 모델로 검사: rests_on, place_on, radial 복제와 displace 독립성, finish, 캐시 재사용과 STALE 전파, 오류 메시지
 - 예제 두 개: 빌드 → 캐시 조립 → glb와 html 내보내기 → 뷰어에서 작풍 3개 전환(오류 없는지) → 기준 렌더와 비교
+- 기준 렌더 비교는 512px를 16×16 칸으로 나눠 한 칸이라도 크게 다르면 실패합니다(다리 하나 빠진 것도 잡음).
+- 뷰어 검사는 Node용 Playwright가 있으면 그걸 쓰고, 휴대폰 폭에서 작풍 패널이 눌리지 않는지도 봅니다.
+  `--strict`이면 건너뛴 검사도 실패로 칩니다.
 - 결과를 일부러 바꿨으면 `--update-refs`로 기준 렌더를 갱신합니다.
+
+**작업 관리**
+- `hm.py tasks <폴더> --estimate`: 구역별 예상 토큰과 합계(기본 30k + 파츠당 150, 시범 구역을 재서 `--tokens-per-part`로 보정).
+- `--max-wave 3`: 한 번에 띄우는 빌더 수를 3개로 묶어서, 사용 한도에 걸려도 조금만 멈추게 합니다.
+- `tree`가 "written, not built yet"으로 중단된 구역을 보여줍니다. 그 빌더는 새로 띄우지 말고 이어서 진행합니다.
+- `shared.py`는 오케스트레이터만 씁니다. 모델 폴더의 모든 `.py`(zones/, out/ 제외)가 캐시 해시에 들어갑니다.
 
 ## HTML 뷰어
 
@@ -238,6 +247,21 @@ three.js를 안에 넣어서 CDN이 막혀도 열리고, 회전축(Z-up) 문제�
 - **작풍 패널**: 20개 작풍을 누르면 로봇에 바로 적용 (팔레트, 툰·플랫·핸드페인티드·PS1·홀로그램 재질,
   외곽선, 조명, 그 작풍에서 빼는 작은 파츠 숨기기) + 작풍 카드(파츠 모양·채색·피할 것)
 - 형태 규칙(베벨·면 수·복셀)은 뷰어가 아니라 빌드에서 적용되므로, 마음에 드는 작풍을 고른 뒤 `style.preset`으로 다시 빌드합니다.
+- 구역 버튼과 마우스오버에 model.json 구역의 `"label"`(예: `"앞다리 1"`)이 나옵니다.
+- glb는 gzip으로 압축해 넣고 브라우저가 풉니다(텐동 html 16 MB → 9.8 MB, `--max-faces`와 함께 3.5 MB).
+- Cycles 렌더와 같은 AgX 톤 매핑을 씁니다(three.js r170). 색 맞춤 상태는 `hm.py swatch`로 잽니다.
+
+**내보내기 품질 (0.7)**
+```bash
+python3 $H assemble mymodel --export glb,html --max-faces 150000 --bake
+python3 $H swatch mymodel        # 재질별 Cycles vs 뷰어 색 차이(ΔE)
+```
+- `--max-faces N`: 내보낼 파일의 삼각형 예산. 파츠마다 보이는 넓이에 비례해 나누고, 예산을 넘는 메시만 줄입니다(collapse).
+  공유 메시는 공유를 유지합니다. 화면 렌더와 `.blend`에는 영향 없음.
+- `--bake`: 셰이더 전용 bump(가지 껍질 결, 표고 갓 무늬, 튀김옷 바삭함)와 노이즈 색을 파츠별 노멀맵·색 텍스처로 구워
+  glb에 넣습니다. 큰 파츠부터, 10 cm당 512px(최대 1024), 전체 8 MB(`--tex-budget`) 이하. 흩뿌린 밥알 같은 건 제외.
+- `swatch`: 팔레트 역할마다 구를 놓고 Cycles 렌더와 뷰어 화면을 찍어 가운데 색을 Lab ΔE로 비교, 10 넘으면 표시.
+  텐동 30개 재질: 이전 뷰어 평균 15.3(10 초과 19개) → 지금 6.9(5개). 남은 차이는 채도 높은 빨강·주황, 코팅 재질.
 
 ## 설치
 
@@ -300,6 +324,12 @@ python3 $H init food --example tendon    # 텐동 예제 (질감 시스템 사�
 - 서브에이전트는 sonnet, 렌더 검수는 구역당 3회 이하, 렌더는 한 장짜리 컨택트 시트입니다.
 
 ## 변경 기록
+
+- **0.7.0**: 내보내기 품질 — `assemble --bake`(bump를 노멀맵으로), `--max-faces`(삼각형 예산), 뷰어 glb gzip 압축,
+  three.js r170 + AgX 톤 매핑으로 렌더와 색 맞춤, `hm.py swatch`(재질별 ΔE).
+  버그 수정: 기준 렌더 비교가 다리 하나 빠진 것을 못 잡던 문제(칸별 비교, 512px), 뷰어 검사가 조용히 건너뛰던 문제(Node Playwright, `--strict`),
+  휴대폰에서 작풍 패널이 눌리던 문제, `shared/` 폴더 코드가 캐시 해시에 안 들어가던 문제와 문서 불일치, metalness 경고.
+  작업 관리: `tasks --estimate`/`--max-wave`, 중단된 구역 표시와 이어 가기 절차, 구역 `label`, 뷰어 첫 시점을 더 가깝게.
 
 - **0.6.0**: 구역 빌드 캐시(`out/zones/*.parts.blend`, 해시 기반), `build -j`·wave 순서 빌드, `rests_on` + `ctx.place_on`/`surface_top`/`surface_below`/`contact`,
   마무리 단계 `finish` + `ctx.find`/`zone_parts`, `hm.py selftest`, 위치를 알려주는 오류 메시지, 복제본 수정 시 메시 분리, 복제 전 베벨 적용.
