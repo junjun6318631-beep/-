@@ -34,50 +34,65 @@ def wj(d):                      # half width of the jaw body
     return 0.9 * skw(0.12 + d)
 
 
-def hj(d):                      # half height of the jaw body
-    return 0.115 - 0.07 * min(d, 1.0)
+def hj(d):                      # half height of the jaw body: 0.3 m deep at the hinge, 0.1 m at the chin, belly bulge
+    d = min(d, 1.0)
+    return 0.15 - 0.10 * d + 0.022 * math.sin(math.pi * d)
 
 
-def uc(d):                      # centre height of the jaw body
-    return -0.045 + 0.02 * min(d, 1.0)
+def uc(d):                      # centre height: the top (mouth rim) stays level, the underside bulges
+    return 0.045 - hj(d)
+
+
+EXP = 2.0 / 3.0                 # superellipse section: flat-ish top and sides, deep rounded underside
+
+
+def sx(a):
+    c = math.cos(math.radians(a))
+    return math.copysign(abs(c) ** EXP, c)
+
+
+def sy(a):
+    c = math.sin(math.radians(a))
+    return math.copysign(abs(c) ** EXP, c)
 
 
 def body_pt(d, a, out=0.0, sd=1):
     """point + normal on the jaw body ellipse; a in degrees: 0 = outer side, 90 = top, -90 = underside"""
     w, h = wj(d), hj(d)
-    ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-    p = J(d, sd * w * ca, uc(d) + h * sa)
-    n = (S * sd * (ca / w) + U * (sa / h)).normalized()
+    x, y = sx(a), sy(a)
+    p = J(d, sd * w * x, uc(d) + h * y)
+    n = (S * sd * (x * x * math.copysign(1, x) / w) + U * (y * y * math.copysign(1, y) / h)).normalized()
     return p + n * out, n
 
 
 def tooth_base(d, sd):
-    return J(d, sd * 0.76 * skw(0.12 + d), uc(d) + 0.5 * hj(d) + 0.035)
+    return J(d, sd * 0.76 * skw(0.12 + d), uc(d) + 0.74 * hj(d) + 0.03)
 
 
 def build(ctx):
     rng = ctx.rng
     ELL = [(math.cos(2 * math.pi * k / 12), math.sin(2 * math.pi * k / 12)) for k in range(12)]
+    SE = [(sx(30 * k), sy(30 * k)) for k in range(12)]
     ds = [-0.03 + 1.04 * i / 14 for i in range(15)]
 
     # ------------------------------------------------------------------ primary masses
-    ctx.loft([tuple(J(d, 0, uc(d))) for d in ds], ELL, [(wj(d), hj(d)) for d in ds], mat="primary", up=tuple(U),
+    ctx.loft([tuple(J(d, 0, uc(d))) for d in ds], SE, [(wj(d), hj(d)) for d in ds], mat="primary", up=tuple(U),
              cap=True, samples=2, name="jaw_body")
     # chin cap
     ctx.sphere(tuple(J(1.02, 0, uc(1.0))), 0.075, mat="scale2", dir=tuple(F), name="chin_cap").scale = (1.0, 0.8, 0.75)
     # gum floor of the mouth
     dg = [0.0 + 0.97 * i / 8 for i in range(9)]
-    ctx.loft([tuple(J(d, 0, uc(d) + hj(d) * 0.88)) for d in dg],
+    ctx.loft([tuple(J(d, 0, uc(d) + hj(d) * 0.86)) for d in dg],
              [(-1, -0.2), (1, -0.2), (1, 0.5), (-1, 0.5)], [(wj(d) * 0.78, 0.025) for d in dg],
              mat="gum", up=tuple(U), samples=2, name="gum_floor")
     for sd in ctx.sides():
         # mandible bar (bone) and the gum ridge that carries the teeth
         dd = [0.02 + 0.96 * i / 9 for i in range(10)]
-        bp = [tuple(J(d, sd * 0.78 * skw(0.12 + d), uc(d) + 0.42 * hj(d) + 0.01)) for d in dd]
+        bp = [tuple(J(d, sd * 0.78 * skw(0.12 + d), uc(d) + 0.72 * hj(d) + 0.0)) for d in dd]
         ctx.loft(bp, [(math.cos(k * math.pi / 3), math.sin(k * math.pi / 3)) for k in range(6)],
                  [(0.045 - 0.025 * d, 0.04 - 0.02 * d) for d in dd], mat="bone_dark", up=tuple(U), samples=2,
                  name="mandible_bar")
-        gp = [tuple(J(d, sd * 0.74 * skw(0.12 + d), uc(d) + 0.42 * hj(d) + 0.045)) for d in dd]
+        gp = [tuple(J(d, sd * 0.74 * skw(0.12 + d), uc(d) + 0.72 * hj(d) + 0.035)) for d in dd]
         ctx.loft(gp, [(math.cos(k * math.pi / 3), math.sin(k * math.pi / 3)) for k in range(6)],
                  [(0.028 - 0.012 * d, 0.02) for d in dd], mat="gum", up=tuple(U), samples=2, name="tooth_gum")
         # inner wall of the mouth (dark) and the hinge boss + ring + knobs
@@ -85,40 +100,28 @@ def build(ctx):
         n = (S * sd + U * 0.2).normalized()
         ctx.sphere(tuple(hp), 0.085, mat="bone_dark", dir=tuple(n), name="hinge_boss")
         ctx.torus(tuple(hp + n * 0.05), 0.07, 0.016, mat="bone", dir=tuple(n), minor=6, name="hinge_ring")
-        for k in range(3):
-            a = math.radians(40 + 100 * k)
-            t1 = n.orthogonal().normalized()
-            t2 = n.cross(t1)
-            ctx.sphere(tuple(hp + n * 0.05 + (t1 * math.cos(a) + t2 * math.sin(a)) * 0.075), 0.018, mat="bone",
-                       dir=tuple(n), hemi=True, name="hinge_knob")
 
     # ------------------------------------------------------------------ throat: dark cavity and ember glow
-    ctx.sphere(tuple(J(0.08, 0, uc(0) + 0.07)), 0.15, mat="dark", dir=tuple(U), hemi=True, name="throat_dark")
-    dc = [0.0, 0.07, 0.14, 0.22, 0.3, 0.36]
-    ctx.loft([tuple(J(d, 0, uc(d) + hj(d) * 0.9 + 0.01)) for d in dc], ELL,
-             [(0.13, 0.05), (0.15, 0.075), (0.14, 0.085), (0.11, 0.07), (0.075, 0.045), (0.04, 0.02)],
+    ctx.sphere(tuple(J(-0.02, 0, 0.0)), 0.13, mat="dark", dir=tuple(U), hemi=True, name="throat_dark")
+    dc = [-0.02, 0.06, 0.14, 0.22, 0.3, 0.38, 0.44]
+    ctx.loft([tuple(J(d, 0, 0.1 + 0.03 * d)) for d in dc], SE,
+             [(0.11, 0.07), (0.125, 0.08), (0.105, 0.07), (0.08, 0.055), (0.055, 0.04), (0.035, 0.025), (0.018, 0.012)],
              mat="glow", up=tuple(U), samples=3, name="throat_core")
-    for k, (d, s, u, r) in enumerate([(0.12, 0.0, 0.13, 0.055), (0.2, 0.06, 0.12, 0.04), (0.2, -0.06, 0.12, 0.04),
-                                      (0.27, 0.0, 0.13, 0.045), (0.16, 0.1, 0.1, 0.03), (0.16, -0.1, 0.1, 0.03),
-                                      (0.3, 0.05, 0.1, 0.028), (0.3, -0.05, 0.1, 0.028), (0.08, 0.04, 0.17, 0.035),
-                                      (0.08, -0.04, 0.17, 0.035)]):
-        ctx.sphere(tuple(J(d, s, u)), r, mat="glow", name="ember")
-    for sd in ctx.sides():
-        ctx.sphere(tuple(J(0.14, sd * 0.17, 0.06)), 0.032, mat="glow", name="ember_side")
-        ctx.sphere(tuple(J(0.24, sd * 0.12, 0.05)), 0.024, mat="glow", name="ember_side")
+    for d, s_, u, r in ((0.1, 0.05, 0.16, 0.02), (0.2, -0.05, 0.15, 0.016), (0.3, 0.02, 0.12, 0.014)):
+        ctx.sphere(tuple(J(d, s_, u)), r, mat="glow", name="ember")
     # dark rim of the throat opening
-    ctx.torus(tuple(J(0.33, 0, uc(0.33) + 0.09)), 0.1, 0.02, mat="dark", dir=tuple(F), minor=6, name="throat_rim")
+    ctx.torus(tuple(J(0.46, 0, 0.075)), 0.07, 0.018, mat="dark", dir=tuple(F), minor=6, name="throat_rim")
 
     # ------------------------------------------------------------------ tongue (forked, curling up)
-    tp = [(0.14, 0.0, 0.085), (0.3, 0.0, 0.10), (0.46, 0.005, 0.115), (0.6, 0.0, 0.16), (0.7, -0.005, 0.24),
-          (0.74, 0.0, 0.29)]
+    tp = [(0.16, 0.0, 0.06), (0.28, 0.0, 0.085), (0.4, 0.005, 0.15), (0.5, 0.0, 0.23), (0.58, -0.005, 0.29),
+          (0.63, 0.0, 0.31)]
     tw = [(0.07, 0.022), (0.075, 0.02), (0.065, 0.018), (0.055, 0.016), (0.045, 0.014), (0.036, 0.012)]
     ctx.loft([tuple(J(*p)) for p in tp], [(math.cos(k * math.pi / 3), math.sin(k * math.pi / 3)) for k in range(6)],
              tw, mat="tongue", up=tuple(U), samples=3, name="tongue")
     tip = J(*tp[-1])
     for sd in (-1, 1):
-        spike(ctx, tuple(tip), tuple(U * 0.3 + F * 0.6 + S * sd * 0.5), 0.1, 0.022, mat="tongue", bend=0.35,
-              back=tuple(F), segments=4, flat=0.5, name="tongue_fork")
+        spike(ctx, tuple(tip), tuple(U * 0.9 + F * 0.1 + S * sd * 0.45), 0.09, 0.022, mat="tongue", bend=0.9,
+              back=tuple(U), segments=4, flat=0.5, name="tongue_fork")
     for i, (p, w) in enumerate(zip(tp[:5], [0.05, 0.05, 0.045, 0.04, 0.03])):
         ctx.sphere(tuple(J(p[0], p[1], p[2] + 0.02)), 0.014, mat="belly", name="tongue_nub")
         for sd in (-1, 1):
@@ -168,12 +171,12 @@ def build(ctx):
     # ------------------------------------------------------------------ fringe of back-swept bone spikes
     for sd in ctx.sides():
         for i in range(15):
-            d = 0.05 + 0.9 * i / 14
+            d = 0.09 + 0.86 * i / 14
             a = -52 if i % 2 == 0 else -68
             p, n = body_pt(d, a, -0.01, sd)
-            L = (0.23 - 0.18 * d) * (1.0 if i % 2 == 0 else 0.8)
+            L = (0.18 - 0.13 * d) * (1.0 if i % 2 == 0 else 0.8)
             r = 0.026 - 0.012 * d
-            dv = (BACK * 0.85 + n * 0.5 + U * -0.05).normalized()
+            dv = (BACK * 0.7 + n * 0.65 + U * -0.05).normalized()
             spike(ctx, tuple(p), tuple(dv), L, r, mat="bone", bend=0.3, back=tuple(BACK), segments=4,
                   name="jaw_spike")
 
@@ -191,7 +194,7 @@ def build(ctx):
         row = 0
         while d < 0.97:
             size = 0.11 - 0.05 * d
-            cols = (-38, -14, 10, 28) if row % 2 == 0 else (-26, -2, 20)
+            cols = (-60, -38, -14, 10, 28) if row % 2 == 0 else (-50, -26, -2, 20)
             for a in cols:
                 p, n = body_pt(d + rng.uniform(-0.008, 0.008), a, 0.0, sd)
                 m = SCALE_MATS[rng.randrange(3)]
@@ -199,6 +202,10 @@ def build(ctx):
                       name="jaw_scale")
             row += 1
             d += size * 0.62
+    for sd in ctx.sides():
+        for k, d in enumerate((0.12, 0.28, 0.44, 0.6, 0.76, 0.9)):
+            p, n = body_pt(d, -22 if k % 2 else 0, 0.01, sd)
+            _plate(ctx, p, n, BACK, 0.13 - 0.07 * d, 0.16 - 0.08 * d, 0.03, "scale2" if k % 2 else "bone_dark")
     # ------------------------------------------------------------------ chin: bosses, spikes, scar
     for k, (dd, s, ln) in enumerate([(0.99, 0.0, 0.11), (0.93, 0.06, 0.08), (0.93, -0.06, 0.08)]):
         p, n = body_pt(dd, -75, 0.0, 1)
@@ -214,10 +221,6 @@ def build(ctx):
                  [(math.cos(k * math.pi / 3), math.sin(k * math.pi / 3)) for k in range(6)],
                  [(0.024 - 0.012 * d, 0.02 - 0.01 * d) for d in dr], mat="bone_dark", up=tuple(U), samples=2,
                  name="jaw_ridge")
-        for i in range(8):
-            d = 0.12 + 0.8 * i / 7
-            p, n = body_pt(d, 22, 0.02, sd)
-            ctx.sphere(tuple(p), 0.02 - 0.009 * d, mat="bone", dir=tuple(n), hemi=True, name="ridge_knob")
         for d in (0.45, 0.82):
             ctx.sphere(tuple(tooth_base(d, sd) - U * 0.01), 0.04, mat="gum", dir=tuple(U), hemi=True, name="fang_gum")
         for i in range(10):
