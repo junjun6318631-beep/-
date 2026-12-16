@@ -248,8 +248,21 @@ def build(ctx):
             fr2 = Frame(p + n * 0.012 + u * sg * 0.022, u, v, n, 0.02, 0.2)
             ctx.box(tuple(fr2.center), (0.018, 0.21, 0.018), mat="bone_dark", orient=fr2, name="scar_lip")
 
+    # ------------------------------------------------------------------ lip plates along the lip line, temple masses
+    for sd in ctx.sides():
+        for i in range(12):
+            f = 0.2 + 0.075 * i
+            p, n = arc_pt(f, 0.045 if sd > 0 else 0.955, 0.0)
+            sz = 0.1 - 0.05 * (f - 0.2) / 0.9
+            plate(ctx, p, n, back, sz * 0.8, sz, 0.02, "bone_dark" if i % 3 == 0 else "scale3", "lip_plate")
+            avoid.append((p, sz * 0.55))
+        a = head_pt(0.1, sd * 0.3, 0.12)
+        b = head_pt(0.36, sd * 0.3, 0.1)
+        muscle(ctx, a, b, 0.06, "scale2", 0.9, "temple_mass")
+        avoid.append((head_pt(0.23, sd * 0.33, 0.1), 0.1))
+
     # ------------------------------------------------------------------ scales over the rest
-    DENS = 0.78
+    DENS = 0.7
     f = -0.09
     nscale = 0
     while f < 1.13:
