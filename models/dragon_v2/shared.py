@@ -183,32 +183,137 @@ def radius(s):
 BELLY_FLAT = 0.85
 
 
-def body_point(s, a, out=0.0):
-    """(point, normal) on the body surface at s, angle a in degrees (0 = left side, 90 = back,
-    180 = right side, 270 = belly); `out` lifts the point off the surface along the normal."""
+def _body_base(s, a):
+    """(point, normal) on the bare ellipse body (no muscles)."""
     tg, side, up = frame(s)
     rx, rz = radius(s)
     sn, cs = math.sin(math.radians(a)), math.cos(math.radians(a))
     kz = BELLY_FLAT if sn < 0 else 1.0
     p = spine(s) + side * (rx * cs) + up * (rz * sn * kz)
     n = (side * (cs / max(rx, 1e-4)) + up * (sn / max(rz * kz, 1e-4))).normalized()
+    return p, n
+
+
+def s_a_of(p):
+    """(s, a) of the body surface point nearest world point p (its angle around the spine)."""
+    p = Vector(p)
+    best = min(range(0, int(LENGTH * 20) + 1), key=lambda i: (spine(i / 20) - p).length_squared) / 20
+    lo, hi = max(0.0, best - 0.06), min(LENGTH, best + 0.06)
+    for _ in range(30):                                   # (p - spine(s)) . tangent(s) = 0
+        m = (lo + hi) / 2
+        if (p - spine(m)).dot(tangent(m)) > 0:
+            lo = m
+        else:
+            hi = m
+    s = (lo + hi) / 2
+    tg, side, up = frame(s)
+    rx, rz = radius(s)
+    d = p - spine(s)
+    y = d.dot(up)
+    a = math.degrees(math.atan2(y / (rz * (BELLY_FLAT if y < 0 else 1.0)), d.dot(side) / rx)) % 360
+    return s, a
+
+
+# ----------------------------------------------------------------------------- muscles
+# Real muscle architecture (references/anatomy.md in the plugin): each muscle is a path on the
+# body in (s, angle) with a shape, and the body surface (and every scale laid with body_point)
+# rides over it. Left side listed; the right side mirrors (a -> 180 - a).
+_FIELD = None
+
+
+def muscle_field():
+    global _FIELD
+    if _FIELD is not None:
+        return _FIELD
+    from hmlib.anatomy import Muscle, MuscleField
+    SH = s_a_of(FORE_L["shoulder"])
+    WR = s_a_of(WING_L["root"])
+    HP = s_a_of(HIND_L["hip"])
+    WB = s_a_of(WING_L["body"])
+    E = LENGTH - 0.6
+    M = [
+        # epaxials (longissimus + iliocostalis): the two long ridges either side of the crest,
+        # head to tail tip, segmented by tendinous intersections like a crocodile's back
+        Muscle("epaxial", [(0.05, 64), (1.4, 64), (2.8, 66), (4.2, 68), (5.6, 68), (6.8, 66),
+                           (8.6, 64), (10.5, 62), (E, 60)],
+               [0.20, 0.28, 0.40, 0.50, 0.50, 0.42, 0.30, 0.18, 0.08],
+               [0.035, 0.045, 0.06, 0.07, 0.07, 0.06, 0.045, 0.03, 0.012], "strap", segments=0.38),
+        # sternocleidomastoid: from the sternum obliquely across the side of the neck to behind
+        # the skull; thick and narrow at the centre, broader and thinner at both ends
+        Muscle("sternocleidomastoid", [(3.05, 282), (2.4, 302), (1.6, 330), (0.8, 358), (0.12, 26)],
+               (0.30, 0.20), 0.075, "bicipital"),
+        # cucullaris / trapezius: flat trapezium from the dorsal midline down to the scapula
+        Muscle("trapezius", [(2.55, 86), (3.35, 42)], (1.3, 0.28), 0.035, "fan"),
+        # wing elevator (upstroke muscles sit on the back, as in bats): crest -> wing root
+        Muscle("wing_levator", [(3.85, 86), WR], (1.2, 0.30), 0.10, "fan"),
+        # pectoralis (foreleg): from the keel of the sternum, converging on the shoulder
+        Muscle("pectoralis", [(3.6, 272), (3.45, 300), SH], (1.1, 0.30), 0.11, "fan"),
+        # pectoralis alaris (wing downstroke): lower chest side, over the shoulder, to the wing root
+        Muscle("pectoralis_alaris", [(3.95, 300), (3.75, 345), WR], (0.9, 0.30), 0.09, "fan"),
+        # latissimus dorsi: broad fan from the back, behind the shoulder, to the upper arm
+        Muscle("latissimus", [(5.0, 86), (4.3, 30), SH], (1.3, 0.25), 0.045, "fan"),
+        # external oblique: thin flat sheet in slanting slips over the ribs
+        Muscle("external_oblique", [(4.3, 322), (6.0, 298)], 0.75, 0.022, "strap", segments=0.26),
+        # gluteal mass (iliotibialis / gluteus): thick quadrilateral over the hip
+        Muscle("gluteal", [(5.55, 60), HP], 0.75, 0.10, "quad"),
+        # caudofemoralis: the big archosaur tail muscle, tail vertebrae -> femur (fourth trochanter)
+        Muscle("caudofemoralis", [(8.5, 330), (7.3, 326), HP], 0.42, 0.13, "fusiform", tendon=0.12),
+        # tail hypaxials: long segmented band low on the tail
+        Muscle("tail_hypaxial", [(7.0, 300), (9.0, 300), (E, 302)], [0.40, 0.26, 0.08],
+               [0.05, 0.035, 0.012], "strap", segments=0.34),
+    ]
+    # serratus: saw-tooth slips from the ribs up to the scapula's border
+    for k in range(5):
+        M.append(Muscle("serratus", [(3.25 + 0.24 * k, 335), (3.35 + 0.06 * k, 28)], 0.13, 0.03, "strap"))
+
+    def metric(u, v):
+        rx, rz = radius(u)
+        return u, math.radians(v) * (rx + rz) / 2
+
+    _FIELD = MuscleField(M, metric, v_period=360, mirror=lambda a: (180 - a) % 360,
+                         is_right=lambda a: math.cos(math.radians(a)) < 0)
+    return _FIELD
+
+
+def body_point(s, a, out=0.0):
+    """(point, normal) on the body surface at s, angle a in degrees (0 = left side, 90 = back,
+    180 = right side, 270 = belly), muscles included; `out` lifts the point off the surface
+    along the normal."""
+    F = muscle_field()
+
+    def q(s_, a_):
+        p, n = _body_base(s_, a_)
+        return p + n * F.lift(s_, a_ % 360), n
+
+    p, n0 = q(s, a)
+    ds, da = 0.025, 1.5
+    p1, _ = q(min(s + ds, LENGTH), a)
+    p2, _ = q(s, a + da)
+    n = (p2 - p).cross(p1 - p)
+    n = n.normalized() if n.length > 1e-9 else n0
+    if n.dot(n0) < 0:
+        n = -n
     return p + n * out, n
 
 
 def body_segment(ctx, s0, s1, mat="primary", sides=24, step=0.12, name="body"):
-    """The smooth body tube from s0 to s1 (one part). Neighbouring zones meet exactly."""
+    """The body tube from s0 to s1 with the muscle relief (one part). Neighbouring zones meet
+    exactly."""
+    sides, step = max(sides, 96), min(step, 0.06)
     n = max(6, int((s1 - s0) / step))
-    path, scales = [], []
+    path, profs = [], []
     for i in range(n + 1):
         s = s0 + (s1 - s0) * i / n
-        path.append(tuple(spine(s)))
-        scales.append(radius(s))
-    prof = []
-    for j in range(sides):
-        a = 2 * math.pi * j / sides
-        sn = math.sin(a)
-        prof.append((math.cos(a), sn * (BELLY_FLAT if sn < 0 else 1.0)))
-    return ctx.loft(path, prof, scales, mat=mat, up=(0, 0, 1), cap=True, name=name)
+        o = spine(s)
+        tg, side, up = frame(s)
+        path.append(tuple(o))
+        ring = []
+        for j in range(sides):
+            p, _ = body_point(s, 360.0 * j / sides)
+            d = p - o
+            ring.append((d.dot(side), d.dot(up)))
+        profs.append(ring)
+    return ctx.loft(path, profs, 1.0, mat=mat, up=(0, 0, 1), cap=True, name=name)
 
 
 # ----------------------------------------------------------------------------- scales
@@ -378,13 +483,20 @@ def limb(ctx, pts, radii, mat="primary", sides=16, name="limb"):
 
 
 def muscle(ctx, a, b, r, mat="primary", flat=0.8, name="muscle"):
-    """A muscle mass: an ellipsoid stretched from a to b, radius r (flattened by `flat`)."""
+    """A small free muscle or tendon cord from a to b: a spindle (fusiform belly, tendon ends),
+    not an ellipsoid. Big muscles belong in the body / limb skin (muscle_field, LimbSegment)."""
+    from hmlib.anatomy import thickness_profile
     a, b = Vector(a), Vector(b)
-    d = b - a
-    L = d.length
-    ob = ctx.sphere(tuple((a + b) / 2), 1.0, mat=mat, dir=tuple(d.normalized()), name=name)
-    ob.scale = (r, r * flat, L / 2)
-    return ob
+    n = 12
+    path = [tuple(a.lerp(b, i / (n - 1))) for i in range(n)]
+    sc = []
+    for i in range(n):
+        k = max(0.12, thickness_profile("fusiform", i / (n - 1), 0.18)) ** 0.8
+        sc.append((r * k, r * k * flat))
+    d = (b - a).normalized()
+    up = Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))
+    prof = [(math.cos(2 * math.pi * j / 12), math.sin(2 * math.pi * j / 12)) for j in range(12)]
+    return ctx.loft(path, prof, sc, mat=mat, up=tuple(up), name=name)
 
 
 # ----------------------------------------------------------------------------- wing (left; right is mirrored)

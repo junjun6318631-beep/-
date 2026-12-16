@@ -77,13 +77,7 @@ def build(ctx):
         q, nn = body_point(ws + rng.uniform(-0.1, 0.1), wa + rng.uniform(-12, 12), 0.014)
         ctx.box(tuple(q), (0.11, 0.012, 0.012), mat="bone_dark", rot=(0, 0, rng.uniform(30, 150)), name="scar")
 
-    # muscle masses (3 per side), sunk in, <= 0.13 protrusion
-    for sd in ctx.sides():
-        a0 = 0 if sd > 0 else 180
-        sg = 1 if sd > 0 else -1
-        _mass(ctx, 1.05, a0 + 14 * sg, 0.26, 0.18, 0.22, 0.09, "primary", 0.11, avoid, "neck_muscle")
-        _mass(ctx, 0.62, a0 + 32 * sg, 0.2, 0.15, 0.2, 0.07, "scale2", 0.1, avoid, "neck_muscle2")
-        _mass(ctx, 1.2, a0 - 30 * sg, 0.2, 0.15, 0.18, 0.06, "scale2", 0.1, avoid, "neck_sternomastoid")
+    # neck muscles (sternocleidomastoid, epaxials) are in the body surface: shared.muscle_field
 
     # throat plates behind s 0.15
     t0, t1 = 0.17, S1 - 0.02
@@ -120,9 +114,6 @@ def build(ctx):
                 spike(ctx, tuple(q), tuple(nn), 0.11, 0.024, mat="bone_dark", bend=0.5, back=tuple(tangent(s)),
                       flat=0.7, segments=3, name="side_spine")
 
-    # more muscle: a trapezius mass either side of the crest
-    for a in (62, 118):
-        _mass(ctx, 0.95, a, 0.24, 0.14, 0.18, 0.07, "scale2", 0.1, [], "neck_trapezius")
 
     # battle damage: broken crest blade and chipped, lifted scales around the gash
     p, n = body_point(0.9, 90)

@@ -142,7 +142,11 @@ def run_finish(spec, model_dir, fid, mats, all_parts):
     z = S.finish_zone(spec, fid)
     coll = new_collection(fid)
     ctx = make_ctx(spec, model_dir, z, coll, mats)
-    tg = set(z["targets"])
+    tg = set()
+    for t in z["targets"]:
+        # a group id (legs_L) stands for its leaves: parts carry their leaf's id, or the mirror's
+        tg.add(t)
+        tg.update(l["id"] for l in S.leaves_under(spec, t))
     ctx.all_parts = [p for p in all_parts if p.get("hm_zone") in tg]
     mod = load_zone_module(model_dir, fid, folder="finish")
     mod.build(ctx)

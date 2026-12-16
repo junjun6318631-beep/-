@@ -24,39 +24,42 @@ def poly_at(pts, f):
         x -= l
 
 
-class Seg:
-    """A straight bone segment A->B with a swelling radius profile and ring angles."""
+from hmlib.anatomy import Muscle, LimbSegment
 
-    def __init__(self, A, B, r0, r1):
-        self.A, self.B = V(A), V(B)
-        self.d = (self.B - self.A).normalized()
-        self.L = (self.B - self.A).length
+
+class Seg(LimbSegment):
+    """A straight wing bone A->B with real muscles on it (anatomy.md); angle 0 = leading edge
+    (top), 90 = side, 180 = membrane side."""
+
+    def __init__(self, A, B, r0, r1, muscles=()):
         self.r0, self.r1 = r0, r1
-        self.top = (Z - self.d * Z.dot(self.d)).normalized()       # leading edge direction (angle 0)
-        self.side = self.d.cross(self.top).normalized()            # angle +90
-        self.muscles = []                                          # (t0, t1, r)
+        A, B = V(A), V(B)
+        d = (B - A).normalized()
+        top = (Z - d * Z.dot(d)).normalized()
+        super().__init__(A, B, self.rb, top, d.cross(top), muscles)
+        self.top, self.side = self.e1, self.e2
 
     def rb(self, t):
         return lerp(self.r0, self.r1, t) * (1 + 0.14 * (t ** 6 + (1 - t) ** 6))
 
-    def reff(self, t):
-        r = self.rb(t)
-        for t0, t1, rm in self.muscles:
-            if t0 < t < t1:
-                u = (t - t0) / (t1 - t0)
-                r = max(r, rm * math.sqrt(max(1 - (2 * u - 1) ** 2, 0.0)))
-        return r
+    def reff(self, t, ang=0.0):
+        return self.radius(t) + self.field.lift(t, ang % 360)
 
     def pt(self, t):
         return self.A + self.d * (self.L * t)
 
-    def dirn(self, ang):
-        a = math.radians(ang)
-        return self.top * math.cos(a) + self.side * math.sin(a)
 
-    def add_muscle(self, ctx, t0, t1, r, mat="primary", name="muscle"):
-        self.muscles.append((t0, t1, r))
-        return muscle(ctx, self.pt(t0), self.pt(t1), r, mat=mat, flat=1.0, name=name)
+HUM_M = [
+    Muscle("deltoideus_alae", [(0.0, 20), (0.55, 5)], (0.50, 0.16), 0.12, "fan"),
+    Muscle("biceps_alae", [(0.10, 60), (0.95, 40)], 0.22, 0.09, "fusiform"),
+    Muscle("triceps_alae", [(0.0, 250), (1.0, 272)], 0.30, 0.11, "pennate", tendon=0.12),
+    Muscle("pectoralis_insertion", [(0.0, 160), (0.35, 150)], (0.45, 0.18), 0.12, "fan"),
+]
+FORE_W_M = [
+    Muscle("extensor_alae", [(0.03, 30), (0.62, 15)], 0.17, 0.07, "fusiform", tendon=0.35),
+    Muscle("flexor_alae", [(0.03, 220), (0.56, 235)], 0.16, 0.06, "fusiform", tendon=0.35),
+    Muscle("pronator", [(0.05, 110), (0.5, 100)], 0.13, 0.05, "fusiform", tendon=0.3),
+]
 
 
 def armour(ctx, sg, t0, t1, size0, size1, a0, a1, name):
@@ -67,7 +70,7 @@ def armour(ctx, sg, t0, t1, size0, size1, a0, a1, name):
     rng = ctx.rng
     while t < t1:
         size = lerp(size0, size1, (t - t0) / max(t1 - t0, 1e-6))
-        r = sg.reff(t)
+        r = sg.radius(t)
         arc = r * math.radians(abs(a1 - a0))
         n = max(3, int(arc / (size * 0.82)))
         off = 0.5 if row % 2 else 0.0
@@ -77,8 +80,7 @@ def armour(ctx, sg, t0, t1, size0, size1, a0, a1, name):
                 continue
             ang = a0 + (a1 - a0) * fa + rng.uniform(-4, 4)
             tt = min(max(t + rng.uniform(-0.01, 0.01), 0), 1)
-            nrm = sg.dirn(ang)
-            p = sg.pt(tt) + nrm * sg.reff(tt)
+            p, nrm = sg.point(tt, ang)
             mat = SCALE_MATS[rng.randrange(3)]
             scale(ctx, p, nrm, sg.d, size * rng.uniform(0.88, 1.1), mat=mat, name=name)
             out += 1
@@ -96,21 +98,17 @@ def build(ctx):
     fp = wing_bone_points("forearm", 8)
     rh0, rh1 = W["r_humerus"]
     rf0, rf1 = W["r_forearm"]
-    hum = Seg(hp[0], hp[-1], rh0, rh1)
-    fore = Seg(fp[0], fp[-1], rf0, rf1)
-    limb(ctx, hp, [hum.rb(i / 8) for i in range(9)], mat="primary", sides=14, name="humerus")
-    limb(ctx, fp, [fore.rb(i / 8) for i in range(9)], mat="primary", sides=14, name="forearm")
+    hum = Seg(hp[0], hp[-1], rh0, rh1, HUM_M)
+    fore = Seg(fp[0], fp[-1], rf0, rf1, FORE_W_M)
+    hum.build(ctx, mat="primary", sides=48, name="humerus")
+    fore.build(ctx, mat="primary", sides=48, name="forearm")
 
     # ------------------------------------------------------------------ muscle masses
-    hum.add_muscle(ctx, 0.02, 0.56, 0.30, name="flight_muscle")
-    hum.add_muscle(ctx, 0.30, 0.82, 0.22, mat="scale2", name="humerus_belly")
-    hum.add_muscle(ctx, 0.62, 0.97, 0.19, name="elbow_muscle")
-    fore.add_muscle(ctx, 0.03, 0.50, 0.185, name="forearm_muscle")
-    fore.add_muscle(ctx, 0.40, 0.88, 0.15, mat="scale2", name="forearm_belly")
+    # muscles are in the bone skin (HUM_M, FORE_W_M)
     # sinews on the underside (membrane side): thin dark cords
     for seg, specs in ((hum, [(150, 0.07, 0.93), (210, 0.07, 0.93)]), (fore, [(165, 0.08, 0.92), (195, 0.08, 0.92)])):
         for ang, ta, tb in specs:
-            pts = [tuple(seg.pt(t) + seg.dirn(ang) * (seg.reff(t) * 0.97)) for t in (ta, (ta + tb) / 2, tb)]
+            pts = [tuple(seg.pt(t) + seg.dirn(ang) * (seg.reff(t, ang) * 0.97)) for t in (ta, (ta + tb) / 2, tb)]
             limb(ctx, pts, [0.022, 0.03, 0.02], mat="dark", sides=6, name="sinew")
 
     # ------------------------------------------------------------------ joints
@@ -142,13 +140,13 @@ def build(ctx):
         t = 0.08 + 0.84 * i / (nsp - 1)
         nrm = fore.dirn(0)
         h = lerp(0.17, 0.09, t)
-        spike(ctx, tuple(fore.pt(t) + nrm * (fore.reff(t) * 0.95)), tuple(nrm + fore.d * 0.35), h, 0.032,
+        spike(ctx, tuple(fore.pt(t) + nrm * (fore.reff(t, 0) * 0.95)), tuple(nrm + fore.d * 0.35), h, 0.032,
               mat="bone", bend=0.35, back=tuple(fore.d), name="edge_spike")
     # a few on the humerus top too
     for i in range(5):
         t = 0.45 + 0.1 * i
         nrm = hum.dirn(0)
-        spike(ctx, tuple(hum.pt(t) + nrm * (hum.reff(t) * 0.95)), tuple(nrm + hum.d * 0.3), 0.15, 0.04,
+        spike(ctx, tuple(hum.pt(t) + nrm * (hum.reff(t, 0) * 0.95)), tuple(nrm + hum.d * 0.3), 0.15, 0.04,
               mat="bone", bend=0.35, back=tuple(hum.d), name="hum_spike")
 
     # ------------------------------------------------------------------ fingers

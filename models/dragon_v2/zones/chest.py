@@ -106,14 +106,8 @@ def build(ctx):
         sh = Vector(FORE_L["shoulder"]); sh.x *= sd
         wr = Vector(WING_L["root"]); wr.x *= sd
         s, a, p, n, dep = _surf(sh)
-        _mass(ctx, s, a, 0.46, 0.42, dep + 0.13 + 0.06, 0.13, "primary", 0.26, avoid, "shoulder")
-        s2, a2, p2, n2, dep2 = _surf(wr)
-        _mass(ctx, s2, a2, 0.34, 0.30, dep2 + 0.12 + 0.05, 0.12, "primary", SC, avoid, "wingroot")
-        sm = (s + s2) / 2
-        am = (a + a2) / 2
-        _mass(ctx, sm - 0.05, am + (8 if sd > 0 else -8), 0.5, 0.2, 0.3, 0.1, "scale2", SC, avoid, "scapula")
-        _mass(ctx, S0 + 0.35, (-62 if sd > 0 else 242), 0.4, 0.26, 0.34, 0.13, "primary", SC, avoid, "pectoral")
-        _mass(ctx, S0 + 1.15, (-12 if sd > 0 else 192), 0.45, 0.3, 0.32, 0.1, "scale2", SC, avoid, "flank")
+        # shoulder, wing-root, pectoral, serratus and scapular muscles are in the body surface
+        # (shared.muscle_field); the joints themselves are covered by the limb zones
         for k in range(3):
             q, nn = body_point(s + 0.30 + 0.05 * k, a + (6 + 14 * k if sd > 0 else -6 - 14 * k), 0.12)
             spike(ctx, tuple(q), tuple((nn * 0.7 + Vector((0, 0.7, 0.1))).normalized()), 0.17 - 0.03 * k, 0.035,

@@ -99,6 +99,11 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
   adding detail.
 - Weight budgets by attention, not volume: faces, hands, entrances and control areas ~1.5-2x
   per volume, front over back (detailing.md U3, U10).
+- **Creatures and characters:** read `references/anatomy.md` before the spec. Muscles are
+  real shapes (fusiform, strap, fan, pennate, quad) running from origin to insertion and lying
+  ON the body, never ellipsoids. Put the muscle map in shared.py (`hmlib.anatomy.MuscleField` for
+  the trunk, `LimbSegment` per limb bone) so every zone's skin and scales ride over the same
+  muscles.
 - On a scale- or tile-covered subject (creature, roof, armour) the part count follows the covered
   surface: budget those zones by area (rows per metre x plates per row), then add the attention
   bonus. Continuous skins (wing membranes, cloth, sails) are few large `ctx.sheet` parts: give

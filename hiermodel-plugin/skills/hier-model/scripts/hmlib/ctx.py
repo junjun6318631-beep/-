@@ -272,6 +272,49 @@ class ZoneContext:
                          smooth_profile=smooth_profile)
         return self._make("loft", bm, (0, 0, 0), mat, 0, name=name)
 
+    def muscle(self, origin, insertion, width, thick, shape="fusiform", via=(), onto=None, up=None,
+               tendon=0.15, sink=0.35, mat="primary", stations=16, name="muscle"):
+        """A muscle as it really lies: a flat-bottomed belly ON a surface, edges flush, thinning to
+        tendons or an aponeurosis (see references/anatomy.md). origin/insertion/via: world points
+        (attachments on bone); width: metres, or (origin, insertion) for a fan; thick: belly height.
+        shape: fusiform | strap | fan | bicipital | pennate | quad. onto: parts whose surface it
+        lies on (path and orientation are projected onto them); else up= gives the outward
+        direction (one vector or one per via point). Never model a muscle as a sphere/ellipsoid."""
+        from mathutils import Vector
+        from . import anatomy as AN
+        pts = [tuple(origin)] + [tuple(v) for v in via] + [tuple(insertion)]
+        path = shapes.catmull(pts, max(2, stations // max(1, len(pts) - 1)), False) if len(pts) > 2 else \
+            [tuple(Vector(pts[0]).lerp(Vector(pts[1]), k / (stations - 1))) for k in range(stations)]
+        P = [Vector(p) for p in path]
+        if onto:
+            from mathutils.bvhtree import BVHTree
+            verts, polys = [], []
+            for ob in onto:
+                mw = ob.matrix_world
+                o = len(verts)
+                verts += [mw @ v.co for v in ob.data.vertices]
+                polys += [[o + i for i in pl.vertices] for pl in ob.data.polygons]
+            tree = BVHTree.FromPolygons(verts, polys)
+            ups, onp = [], []
+            for p in P:
+                q, nrm, _, _ = tree.find_nearest(p)
+                if q is None:
+                    q, nrm = p, Vector(up or (0, 0, 1))
+                if (p - q).dot(nrm) < 0 and (p - q).length > 1e-4:
+                    nrm = -nrm
+                onp.append(q)
+                ups.append(nrm)
+            P = onp
+        else:
+            u0 = up or (0, 0, 1)
+            if isinstance(u0[0], (list, tuple)):
+                ups = shapes._lerp_list([tuple(x) for x in u0], len(P), False)
+            else:
+                ups = [u0] * len(P)
+        w0, w1 = (width, width) if isinstance(width, (int, float)) else width
+        bm = AN.muscle_bmesh(P, ups, w0, w1, thick, shape, tendon, sink)
+        return self._make("muscle", bm, (0, 0, 0), mat, 0, name=name)
+
     def sheet(self, points, thickness=0.03, mat="primary", keep=None, name=None):
         """One continuous thin surface (wing membrane, cloth, sail, banner, skin flap) from a grid of
         world points points[i][j]; keep[i][j] per cell (ns x nt) cuts holes and tears (their rims get

@@ -98,6 +98,14 @@ ctx.leaf(base, tip, width, mat="primary", up=(0,0,1), curl=0.25, droop=0.15, twi
     # a leaf / petal / fin / feather vane as one thin lofted part, cupped (curl), bent (droop),
     # toothed (serration), with a vein groove (midrib). shape: ovate | lanceolate | round | heart.
     # Mitsuba = 3 heart leaves radial; basil, lettuce, maple, rose petals, fish fins, scales.
+ctx.muscle(origin, insertion, width, thick, shape="fusiform", via=(), onto=None, up=None,
+           tendon=0.15, sink=0.35, mat="primary", name="muscle")
+    # one muscle lying ON a surface (onto=parts, or up=): flat-bottomed lens section, belly to
+    # tendon. shape: fusiform | strap | fan (width=(origin, insertion)) | bicipital | pennate | quad.
+    # For a whole body or limb use hmlib.anatomy.MuscleField / LimbSegment (references/anatomy.md).
+ctx.bare_spots(parts, spacing, is_cover=None, occluders=None, min_size=0.0)   # finish passes
+    # [(point, normal, part)] on the outside of `parts` with no scale/plate/spike near: cover
+    # the bare seams between zones (dragon_v2 finish/scale_fill.py).
 ctx.sheet(points, thickness=0.03, mat="primary", keep=None, name=None)
     # ONE continuous thin surface from a grid of world points points[i][j] (i along, j across):
     # wing membranes, cloth, banners, sails, tarps, skin flaps. keep[i][j] (per cell, ns x nt)

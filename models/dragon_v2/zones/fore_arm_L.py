@@ -13,71 +13,38 @@ R_UP = [0.46, 0.37, 0.27]      # upper arm radii (shoulder, mid, elbow)
 R_FO = [0.27, 0.25, 0.19]      # forearm radii (elbow, mid, wrist)
 
 
-class Seg:
-    def __init__(self, A, B, radii, e1, e2, emph):
-        self.A, self.B, self.r = Vector(A), Vector(B), radii
-        self.d = (self.B - self.A).normalized()
-        self.L = (self.B - self.A).length
-        self.e1 = (e1 - self.d * e1.dot(self.d)).normalized()          # angle 0
-        e2 = (e2 - self.d * e2.dot(self.d)).normalized()
-        self.e2 = e2                                                    # angle 90
+from hmlib.anatomy import Muscle, LimbSegment
+
+
+class Seg(LimbSegment):
+    """A limb segment with real muscles on it (anatomy.md): angle 0 = e1, 90 = e2."""
+
+    def __init__(self, A, B, radii, e1, e2, emph, muscles=()):
+        super().__init__(A, B, radii, e1, e2, muscles)
+        self.r = radii
         self.emph = Vector(emph).normalized()                          # where plates grow bigger
-
-    def radius(self, t):
-        a, b, c = self.r
-        return a + (b - a) * t * 2 if t < 0.5 else b + (c - b) * (t - 0.5) * 2
-
-    def dirn(self, ang):
-        a = math.radians(ang)
-        return self.e1 * math.cos(a) + self.e2 * math.sin(a)
-
-
-MUSCLES = []
-
-
-def mass(ctx, A, B, offdir, off, rw, rt, name, mat="primary"):
-    """Smooth ellipsoid muscle from A to B, centre pushed `off` along offdir, half width rw, thickness rt."""
-    A, B = Vector(A), Vector(B)
-    od = Vector(offdir).normalized()
-    a, b = A + od * off, B + od * off
-    d = (b - a)
-    L = d.length
-    dn = d / L
-    od = (od - dn * od.dot(dn)).normalized()
-    u = dn.cross(od).normalized()
-    n = 9
-    path, sc = [], []
-    for i in range(n):
-        f = i / (n - 1)
-        s = max(math.sqrt(max(1 - (2 * f - 1) ** 2, 0)), 0.06)
-        path.append(tuple(a + d * f))
-        sc.append((rw * s, rt * s))
-    prof = [(math.cos(2 * math.pi * k / 14), math.sin(2 * math.pi * k / 14)) for k in range(14)]
-    ctx.loft(path, prof, sc, mat=mat, up=tuple(od), samples=2, name=name)
-    MUSCLES.append((a, dn, L, od, u, rw, rt))
-
-
-def inside_muscle(p):
-    for a, dn, L, od, u, rw, rt in MUSCLES:
-        v = p - a
-        t = v.dot(dn) / L
-        if 0.02 < t < 0.98:
-            s = math.sqrt(max(1 - (2 * t - 1) ** 2, 1e-4))
-            if (v.dot(od) / (rt * s)) ** 2 + (v.dot(u) / (rw * s)) ** 2 < 1.0:
-                return True
-    return False
 
 
 def surf(sg, t, ang, extra=0.0):
-    """Surface point/normal of segment sg at t (0..1) and angle, pushed out over muscle masses."""
-    n = sg.dirn(ang)
-    C = sg.A + sg.d * (sg.L * t)
-    p = C + n * sg.radius(t)
-    k = 0
-    while inside_muscle(p) and k < 50:
-        p = p + n * 0.01
-        k += 1
-    return p + n * extra, n
+    """Skin point/normal of segment sg at t (0..1) and angle, over its muscles."""
+    return sg.point(t, ang, extra)
+
+
+# upper arm (shoulder -> elbow): 0 = outside, 90 = front, 180 = inside, 270 = back
+UPPER_M = [
+    Muscle("deltoid", [(0.0, 40), (0.55, 10)], (0.62, 0.16), 0.12, "fan"),             # triangle over the shoulder
+    Muscle("biceps", [(0.12, 92), (0.95, 88)], 0.26, 0.11, "fusiform", tendon=0.15),
+    Muscle("triceps_long", [(0.0, 250), (1.0, 272)], 0.40, 0.14, "pennate", tendon=0.12),  # -> olecranon
+    Muscle("triceps_lat", [(0.2, 318), (0.95, 290)], 0.22, 0.08, "fusiform"),
+    Muscle("brachialis", [(0.4, 132), (0.98, 115)], 0.20, 0.06, "fusiform"),
+]
+# forearm (elbow -> wrist): 0 = outside, 90 = top; fleshy at the elbow, long tendons to the wrist
+FORE_M = [
+    Muscle("ext_carpi_radialis", [(0.02, 70), (0.78, 82)], 0.19, 0.08, "fusiform", tendon=0.32),
+    Muscle("ext_digitorum", [(0.05, 22), (0.82, 30)], 0.16, 0.065, "fusiform", tendon=0.32),
+    Muscle("flexor_carpi", [(0.03, 232), (0.72, 245)], 0.20, 0.08, "fusiform", tendon=0.32),
+    Muscle("flexor_digitorum", [(0.05, 172), (0.74, 180)], 0.18, 0.07, "fusiform", tendon=0.32),
+]
 
 
 def bands(ctx, sg, t0, t1, base, spacing, name):
@@ -102,26 +69,18 @@ def bands(ctx, sg, t0, t1, base, spacing, name):
 
 
 def build(ctx):
-    up = Seg(S_, E_, R_UP, X, Vector((0, -1, 0)), X + Vector((0, -0.7, 0)))
-    fo = Seg(E_, W_, R_FO, X, UP, X + UP * 0.6)
+    up = Seg(S_, E_, R_UP, X, Vector((0, -1, 0)), X + Vector((0, -0.7, 0)), UPPER_M)
+    fo = Seg(E_, W_, R_FO, X, UP, X + UP * 0.6, FORE_M)
     # keep e2 orientation: upper 90 = front, forearm 90 = top (back of the forearm)
     mid_u = (S_ + E_) / 2
     mid_f = (E_ + W_) / 2
 
     # ---------------- 1. primary forms
-    limb(ctx, [S_, mid_u, E_], R_UP, name="upper_arm")
-    limb(ctx, [E_, mid_f, W_], R_FO, name="forearm")
+    up.build(ctx, mat="primary", name="upper_arm")
+    fo.build(ctx, mat="primary", name="forearm")
     ctx.sphere(tuple(E_), 0.29, mat="primary", name="elbow")
     ctx.sphere(tuple(W_), 0.2, mat="scale2", name="wrist_joint")
-    # muscles
-    mass(ctx, S_ + (E_ - S_) * 0.05, S_ + (E_ - S_) * 0.62, up.e1 * 0.8 + UP * 0.6, 0.30, 0.27, 0.19, "deltoid")
-    mass(ctx, S_ + (E_ - S_) * 0.22, S_ + (E_ - S_) * 0.88, up.e2, 0.27, 0.19, 0.15, "biceps")
-    mass(ctx, S_ + (E_ - S_) * 0.08, S_ + (E_ - S_) * 0.90, -up.e2, 0.28, 0.23, 0.18, "triceps")
-    mass(ctx, S_ + (E_ - S_) * 0.30, S_ + (E_ - S_) * 0.85, -up.e1, 0.23, 0.16, 0.13, "brachialis")
-    mass(ctx, E_ + (W_ - E_) * 0.04, E_ + (W_ - E_) * 0.66, fo.e1, 0.20, 0.17, 0.12, "flexor_out")
-    mass(ctx, E_ + (W_ - E_) * 0.04, E_ + (W_ - E_) * 0.62, fo.e2, 0.20, 0.17, 0.11, "extensor_top")
-    mass(ctx, E_ + (W_ - E_) * 0.10, E_ + (W_ - E_) * 0.58, -fo.e1, 0.19, 0.14, 0.10, "flexor_in")
-    mass(ctx, E_ + (W_ - E_) * 0.06, E_ + (W_ - E_) * 0.55, -fo.e2, 0.19, 0.14, 0.10, "flexor_under")
+    # muscles are in the limb skin (UPPER_M, FORE_M)
 
     # ---------------- elbow spur, bone cap
     ctx.sphere(tuple(E_ + Vector((0.03, 0.14, 0.04))), 0.16, mat="bone_dark", name="elbow_cap")

@@ -16,60 +16,50 @@ def _perp(v, e):
     return (v - e * v.dot(e)).normalized()
 
 
-class Seg:
-    """A leg segment: axis A->B, base radius profile, and a list of spheroid masses for the surface."""
+from hmlib.anatomy import Muscle, LimbSegment
 
-    def __init__(self, A, B, ts, rs):
-        self.A, self.B = Vector(A), Vector(B)
-        self.L = (self.B - self.A).length
-        self.e = (self.B - self.A) / self.L
+
+class Seg(LimbSegment):
+    """A leg segment: axis A->B, base radius profile ts/rs, real muscles on it (anatomy.md).
+    phi 0 = outside, 90 = front, 180 = inside, 270 = back."""
+
+    def __init__(self, A, B, ts, rs, muscles=()):
         self.ts, self.rs = ts, rs
-        self.o = _perp(Vector((1, 0, 0)), self.e)                       # outside
-        f = _perp(Vector((0, -1, 0)), self.e)
-        self.f = _perp(f - self.o * f.dot(self.o), self.e)              # front
-        self.masses = []                                                # (c, e, half, r)
+        super().__init__(A, B, self._r, Vector((1, 0, 0)), Vector((0, -1, 0)), muscles)
+        self.e, self.o, self.f = self.d, self.e1, self.e2
+        self.masses = []
 
-    def P(self, t):
-        return self.A + (self.B - self.A) * t
-
-    def r(self, t):
+    def _r(self, t):
+        t = min(max(t, 0.0), 1.0)
         for (t0, r0), (t1, r1) in zip(zip(self.ts, self.rs), zip(self.ts[1:], self.rs[1:])):
             if t <= t1:
                 return r0 + (r1 - r0) * (t - t0) / (t1 - t0)
         return self.rs[-1]
 
-    def dirn(self, phi):
-        a = math.radians(phi)
-        return self.o * math.cos(a) + self.f * math.sin(a)
-
-    def add(self, ctx, a, b, r, mat="primary", name="muscle"):
-        a, b = Vector(a), Vector(b)
-        muscle(ctx, a, b, r, mat=mat, flat=1.0, name=name)
-        d = b - a
-        self.masses.append(((a + b) / 2, d.normalized(), d.length / 2, r))
+    def P(self, t):
+        return self.A + self.d * (self.L * t)
 
     def surf(self, t, phi):
-        """(point, normal) on the effective surface at axis fraction t, angle phi."""
-        O, d = self.P(t), self.dirn(phi)
-        best, n = self.r(t) * 0.97, d
-        for c, e, a, r in self.masses:
-            o = O - c
-            ox = o.dot(e)
-            op = o - e * ox
-            dx = d.dot(e)
-            dp = d - e * dx
-            A = dx * dx / (a * a) + dp.dot(dp) / (r * r)
-            B = 2 * (ox * dx / (a * a) + op.dot(dp) / (r * r))
-            C = ox * ox / (a * a) + op.dot(op) / (r * r) - 1
-            disc = B * B - 4 * A * C
-            if disc < 0 or A < 1e-9:
-                continue
-            tt = (-B + math.sqrt(disc)) / (2 * A)
-            if tt > best:
-                best = tt
-                q = O + d * tt - c
-                n = (e * (q.dot(e) / (a * a)) + (q - e * q.dot(e)) / (r * r)).normalized()
-        return O + d * best, n
+        return self.point(t, phi)
+
+
+# thigh (hip -> knee): archosaur hind-limb muscles
+THIGH_M = [
+    Muscle("iliotibialis", [(0.04, 80), (0.95, 90)], 0.42, 0.13, "pennate", tendon=0.12),   # front, -> knee
+    Muscle("femorotibialis", [(0.12, 35), (0.9, 50)], 0.34, 0.11, "fusiform"),             # outer front
+    Muscle("iliofibularis", [(0.02, 330), (0.95, 300)], 0.36, 0.10, "fusiform"),           # outer back
+    Muscle("flexor_tibialis", [(0.02, 262), (0.96, 255)], 0.40, 0.13, "fusiform", tendon=0.16),  # hamstring
+    Muscle("adductor", [(0.05, 182), (0.8, 175)], (0.46, 0.20), 0.08, "fan"),
+    Muscle("caudofemoralis", [(0.0, 232), (0.38, 215)], 0.30, 0.10, "fusiform", tendon=0.2),
+    Muscle("gluteal", [(0.0, 20), (0.3, 10)], 0.52, 0.10, "quad"),
+]
+# shin (knee -> hock)
+SHIN_M = [
+    Muscle("gastrocnemius_lat", [(0.03, 302), (0.62, 276)], 0.21, 0.10, "fusiform", tendon=0.22),
+    Muscle("gastrocnemius_med", [(0.03, 238), (0.62, 264)], 0.21, 0.10, "fusiform", tendon=0.22),
+    Muscle("tibialis_cranialis", [(0.05, 70), (0.85, 86)], 0.16, 0.06, "fusiform", tendon=0.35),
+    Muscle("fibularis", [(0.08, 15), (0.82, 8)], 0.14, 0.05, "fusiform", tendon=0.35),
+]
 
 
 def _scales(ctx, seg, t0, t1, step_t, phis, size_fn, jitter=0.2, ymax=1.5, mats=None, name="scale"):
@@ -99,38 +89,22 @@ def _frange(a, b, n):
 
 def build(ctx):
     # ------------------------------------------------------------------ thigh: primary forms
-    T = Seg(HIP, KNEE, [0, 1 / 3, 2 / 3, 1], [0.56, 0.50, 0.40, 0.30])
-    tp = [tuple(T.P(t)) for t in T.ts]
-    limb(ctx, tp, [r * 0.98 for r in T.rs], mat="primary", sides=20, name="thigh")
+    T = Seg(HIP, KNEE, [0, 1 / 3, 2 / 3, 1], [0.56, 0.50, 0.40, 0.30], THIGH_M)
+    T.build(ctx, mat="primary", name="thigh")
     # rear of the hip: start well inside the torso's hip mass
     limb(ctx, [tuple(HIP + Vector((-0.12, 0.10, 0.18))), tuple(HIP + (KNEE - HIP) * 0.12)], [0.46, 0.56], sides=16, name="thigh_root")
 
     o, f, e = T.o, T.f, T.e
-    # glute / hip mass fusing with the torso
-    T.add(ctx, HIP + o * 0.05 + Vector((0, 0.12, 0.18)), T.P(0.32) + o * 0.12, 0.50, name="glute")
-    # quadriceps (front) - two heads
-    T.add(ctx, T.P(0.08) + f * 0.30 + o * 0.08, T.P(0.88) + f * 0.20 + o * 0.04, 0.33, name="quad")
-    T.add(ctx, T.P(0.14) + f * 0.20 + o * 0.30, T.P(0.82) + f * 0.14 + o * 0.22, 0.26, name="quad_outer")
-    # haunch bulge (outside)
-    T.add(ctx, T.P(0.05) + o * 0.20 - f * 0.05, T.P(0.65) + o * 0.18 - f * 0.05, 0.36, name="haunch")
-    # hamstring (back)
-    T.add(ctx, T.P(0.05) - f * 0.30, T.P(0.92) - f * 0.20, 0.31, name="hamstring")
-    T.add(ctx, T.P(0.20) - f * 0.22 - o * 0.17, T.P(0.85) - f * 0.14 - o * 0.10, 0.20, name="hamstring_inner")
-    # inner thigh
-    T.add(ctx, T.P(0.15) - o * 0.25, T.P(0.8) - o * 0.18, 0.26, name="adductor")
+    # thigh muscles are in the thigh skin (THIGH_M)
     # knee joint
     ctx.sphere(tuple(KNEE), 0.31, mat="scale2", name="knee")
     T.masses.append((KNEE, e, 0.31, 0.31))
 
     # ------------------------------------------------------------------ shin: primary forms
-    S = Seg(KNEE, HOCK, [0, 1 / 3, 2 / 3, 1], [0.30, 0.25, 0.20, 0.17])
-    sp = [tuple(S.P(t)) for t in S.ts]
-    limb(ctx, sp, [r * 0.98 for r in S.rs], mat="primary", sides=16, name="shin")
+    S = Seg(KNEE, HOCK, [0, 1 / 3, 2 / 3, 1], [0.30, 0.25, 0.20, 0.17], SHIN_M)
+    S.build(ctx, mat="primary", name="shin")
     so, sf, se = S.o, S.f, S.e
-    # calf mass (back, upper), outer calf, front tibial crest
-    S.add(ctx, S.P(0.04) - sf * 0.20, S.P(0.62) - sf * 0.14, 0.22, name="calf")
-    S.add(ctx, S.P(0.08) + so * 0.17 - sf * 0.05, S.P(0.58) + so * 0.12, 0.17, name="calf_outer")
-    S.add(ctx, S.P(0.05) + sf * 0.16, S.P(0.72) + sf * 0.11, 0.15, name="tibial_crest")
+    # calf muscles are in the shin skin (SHIN_M)
     # tendon running down the back to the hock
     limb(ctx, [tuple(S.P(0.5) - sf * 0.18), tuple(S.P(0.8) - sf * 0.14), tuple(HOCK - sf * 0.10 + se * 0.02)],
          [0.10, 0.07, 0.07], mat="dark", sides=10, name="tendon")

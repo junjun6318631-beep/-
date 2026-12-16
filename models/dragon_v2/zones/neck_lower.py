@@ -100,12 +100,7 @@ def build(ctx):
     avoid = []
     body_segment(ctx, S0, S1, mat="primary", sides=24, step=0.1, name="neck_body")
 
-    # neck muscle masses, both sides, thickening towards the chest
-    for sd in ctx.sides():
-        a0 = 0 if sd > 0 else 180
-        _mass(ctx, 2.45, a0 + (14 if sd > 0 else -14), 0.40, 0.26, 0.30, 0.12, "primary", 0.17, avoid, "neck_muscle")
-        _mass(ctx, 1.95, a0 + (32 if sd > 0 else -32), 0.30, 0.2, 0.26, 0.10, "scale2", 0.15, avoid, "neck_muscle2")
-        _mass(ctx, 2.6, a0 + (-30 if sd > 0 else 30), 0.26, 0.2, 0.26, 0.09, "scale2", 0.16, avoid, "neck_sternomastoid")
+    # neck muscles are in the body surface (shared.muscle_field)
 
     # throat plates
     NB = 9

@@ -107,9 +107,8 @@ def build(ctx):
         hip = Vector(HIND_L["hip"]); hip.x *= sd
         wb = Vector(WING_L["body"]); wb.x *= sd
         s, a, p, n, dep = _surf(hip)
-        _mass(ctx, s, a, 0.5, 0.42, dep + 0.13 + 0.08, 0.13, "primary", 0.26, avoid, "hip_thigh")
+        # gluteal and caudofemoralis muscles are in the body surface (shared.muscle_field)
         s2, a2, p2, n2, dep2 = _surf(wb)
-        _mass(ctx, s2, a2, 0.3, 0.26, dep2 + 0.1 + 0.05, 0.1, "scale2", 0.2, avoid, "wing_fold_mass")
         # low fold of membrane skin lying along the flank through wing_body, tapering at both ends
         sf = [s2 - 0.2 + 0.1 * k for k in range(7)]
         path = [tuple(body_point(x, a2, 0.085)[0]) for x in sf]
@@ -124,9 +123,6 @@ def build(ctx):
             q, nn = body_point(s2 + 0.3 + 0.06 * k, a2 + (8 + 12 * k if sd > 0 else -8 - 12 * k), 0.06)
             spike(ctx, tuple(q), tuple((nn * 0.15 + tangent(s2)).normalized()), 0.15 - 0.03 * k, 0.03, mat="bone",
                   bend=0.1, back=tuple(tangent(s2)), flat=0.6, name="hip_spur")
-        # loin muscle and haunch
-        _mass(ctx, S0 + 0.9, (-10 if sd > 0 else 190), 0.4, 0.26, 0.3, 0.1, "scale2", SC, avoid, "flank")
-        _mass(ctx, S0 + 0.4, (30 if sd > 0 else 150), 0.4, 0.2, 0.28, 0.09, "primary", SC, avoid, "loin")
 
     NB = 12
     belly_plates(ctx, S0 + 0.05, S1 - 0.05, NB, width=1.0, name="belly")

@@ -88,6 +88,9 @@ say which.
 - Build only your side if the contract has `mirrored_by`; the mirror is generated.
 - No `import bpy`, no `bpy.ops`, no file I/O, no randomness except `ctx.rng` (builds must be
   repeatable).
+- Muscles: never a sphere or ellipsoid. Use the model's muscle map from shared.py, a
+  `LimbSegment` with `Muscle`s, or `ctx.muscle(...)` (references/anatomy.md): flat-bottomed
+  bellies from origin to insertion, edges flush, tendons at the ends; scales placed on that skin.
 - Continuous skins (wing membrane, cloth, banner, sail) are one `ctx.sheet` per panel, not rows
   of strips; their detail parts are the veins, scars, hems and flaps on top. A sheet zone may end
   under budget: report it rather than slicing the skin to raise the count.
