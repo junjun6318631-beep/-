@@ -38,8 +38,8 @@ def build(ctx):
         ((0.0, -4.1), 0.8, 0.71, 7, 1.3, 0.75),
     ]
     for i, (c, r, top, n, sx, sy) in enumerate(plateau):
-        b = block(ctx, c, r, 0.0, top, n, "stone" if i % 3 else "stone_dark", sx, sy,
-                  spin=rng.uniform(0, 60), name="plateau")
+        b = block(ctx, c, r * 0.88, 0.0, top, n, "stone" if i % 3 else "stone_dark", sx, sy,
+                  spin=rng.uniform(0, 60), name="plateau", jit=0.38)
         big.append(b)
     # leaning outer slabs / cliff blocks, falling away to the front and sides
     cliffs = [
@@ -58,7 +58,7 @@ def build(ctx):
     # strata ledges: thin tilted slabs stacked on plateau edges
     for k in range(16):
         a = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / 16
-        c = (math.cos(a) * 1.5, -3.1 + math.sin(a) * 1.08)
+        c = (math.cos(a) * 1.62, -3.1 + math.sin(a) * 1.12)
         t = rng.uniform(14, 28)
         top = rng.uniform(0.45, 0.8) if abs(math.sin(a)) > 0.5 else rng.uniform(0.4, 0.62)
         b = block(ctx, c, rng.uniform(0.26, 0.34), 0.2, top, 5, "stone_dark" if k % 3 == 0 else "stone",
