@@ -240,6 +240,6 @@ def build(ctx):
     ctx.box((PX, PY - R(lz + 0.05) - 0.03, lz - 0.02), (0.07, 0.06, 0.09), mat="tin", bevel=0.01, name="lamp_driver")
     # insulator caps on arm ends
     for s in (1, -1):
-        ctx.cyl((PX, PY + s * 0.36, top), 0.02, 0.01, mat="primary", dir=(0, 1, 0), name="arm_end")
+        ctx.cyl((PX, PY + s * 0.33, top), 0.02, 0.01, mat="primary", dir=(0, 1, 0), name="arm_end")
     ctx.box((PX, PY, top + 0.0), (0.12, 0.05, 0.1), mat="tin", bevel=0.01, name="arm_saddle")
     ctx.box((PX, PY, arm2), (0.12, 0.05, 0.1), mat="tin", bevel=0.01, name="arm_saddle")
