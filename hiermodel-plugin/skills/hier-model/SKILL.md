@@ -146,7 +146,9 @@ its prompt. Each prompt must contain:
 1. the absolute path of `hm.py` and of `<model_dir>`
 2. the zone id and its full contract JSON from `tasks` (it includes a `style` block: preset,
    subject, language, material roles, shape rules, tier targets, bolt limit, the part kit line,
-   guide section), and "build plates, joints, vents and fasteners with `ctx.kit`"
+   guide section), and, for made things, "build plates, joints, vents and fasteners with `ctx.kit`" (for a
+   creature or other living subject say instead "no ctx.kit on the body: use shared.py's
+   scales/spikes/muscles; kit only for armour or gear it wears")
 3. `style.language`, the preset id with "read `references/styles.md#<preset>`", and the overall
    subject ("a 1.9 m red mining mech with a drill arm")
 4. what neighbours look like where they meet (one line each), so seams match

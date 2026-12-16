@@ -34,6 +34,11 @@ say which.
    for hoses, `ctx.kit.vent/light/fastener/emblem/greeble` for small detail. Don't hand-model a
    bolt, a vent or a panel edge the kit has: the same code then gives rivets in steampunk, hex
    bolts in a real robot and nothing in vinyl. Hand-model only what is unique to the subject.
+   **The kit is for made things** (machines, armour, buildings, props). On a living subject
+   (contract `style.subject` creature or character skin, food, nature) do not use `kit.dress`,
+   `kit.joint`, `kit.vent`, `kit.light` or fasteners: build its secondary and tertiary forms from
+   `shared.py` helpers (scales, spikes, claws, muscle masses) and `ctx.texture` recipes; the kit
+   only dresses what the creature wears or carries (armour, a saddle, a chain).
    For passes 2-3 follow the detail pass checklist in detailing.md section 2 (frame vs armour,
    panels with rest areas, joints, function clusters, scale cues, fasteners), minus the steps your
    style forbids. For surfaces that need many small things (crusts, grains, fur, scales,
@@ -63,11 +68,14 @@ say which.
 - the report's proxy line: >= 80% of the planned mass filled, <= 15% of vertices outside it (fill
   it with the real forms the brief asks for; a part placed only to touch sample points is a
   failure, and the orchestrator checks the render)
-- every anchor has a joint/mount part on it, and it reads as the thing in the brief
+- every anchor has a joint/mount part on it (on a creature: the muscle mass or bone the limb grows from), and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas
-- most plates, joints, vents and fasteners come from `ctx.kit` (the style shows in the parts,
-  not only in the colours)
+- on a made thing, most plates, joints, vents and fasteners come from `ctx.kit` (the style shows
+  in the parts, not only in the colours); on a living one, none do
+- every part is planned detail: never pad the count with a filler loop of random extra pieces.
+  If the planned detail falls short of 85%, add another planned feature (a row, a ridge, a scar,
+  a cluster) or report it; short and honest beats padded
 - size tiers near the style's targets (`style.tiers`; the report prints "aim ...") and no
   bolt/rivet warning
 
