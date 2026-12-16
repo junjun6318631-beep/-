@@ -114,11 +114,12 @@ def build(ctx):
     # over both (body_ride), so they read as relief in the armoured skin, not as bubbles.
     mus = []
     for sd in ctx.sides():
-        o = body_pt(0.25, 20, 0.01, sd)[0]
-        v = body_pt(0.14, -12, 0.01, sd)[0]
-        i = body_pt(0.03, -44, 0.01, sd)[0]
-        mus.append(ctx.muscle(tuple(o), tuple(i), (0.15, 0.13), 0.06, shape="quad", via=[tuple(v)], onto=[jaw],
-                              sink=0.4, mat="primary", stations=20, name="masseter"))
+        # laid with the analytic surface normals (up=) rather than onto=: the jaw loft is faceted
+        # and nearest-face normals tilt the flat section facet by facet (one rim lifts 3-4 cm)
+        mp = [body_pt(0.16 - 0.1 * k / 5, 22 - 66 * k / 5, -0.01, sd) for k in range(6)]   # 1 cm in: loft facets are chords
+        mus.append(ctx.muscle(tuple(mp[0][0]), tuple(mp[-1][0]), (0.16, 0.13), 0.06, shape="quad",
+                              via=[tuple(p) for p, _ in mp[1:-1]], up=[tuple(n) for _, n in mp], sink=0.4,
+                              mat="primary", stations=20, name="masseter"))
         o = body_pt(0.13, -84, 0.01, sd)[0]
         i = body_pt(0.01, -60, 0.01, sd)[0]
         mus.append(ctx.muscle(tuple(o), tuple(i), 0.09, 0.035, shape="pennate", onto=[jaw], tendon=0.12,
@@ -219,7 +220,7 @@ def build(ctx):
         for i in range(15):
             d = 0.09 + 0.86 * i / 14
             a = -52 if i % 2 == 0 else -68
-            p, n = body_ride(MT, d, a, -0.01, sd)
+            p, n = body_pt(d, a, -0.01, sd)
             L = (0.18 - 0.13 * d) * (1.0 if i % 2 == 0 else 0.8)
             r = 0.026 - 0.012 * d
             dv = (BACK * 0.7 + n * 0.65 + U * -0.05).normalized()
