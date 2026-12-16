@@ -23,7 +23,9 @@ say which.
    Skim one existing zone in `<model_dir>/zones/` if there is one, for style consistency.
 2. Run `python3 <hm.py> new-zone <model_dir> <zone>` (skip if the file exists) and write
    `build(ctx)` in `zones/<zone>.py` in three passes:
-   - primary forms: the big masses that fill the bbox and touch every anchor
+   - primary forms: the big masses that fill the contract's `proxy` (the planned silhouette,
+     drawn on the blueprint; if there is none, fill the bbox) and touch every anchor. Keep the
+     section where you meet a neighbour the size the proxy gives, so the seam has no ledge
    - secondary forms: armour plates, frames, joints, pistons, panel splits
    - tertiary detail: bolts, vents, greebles, lights, cables
    **Passes 2-3 go through the style's part kit, `ctx.kit`** (contract `style.kit` says what it
@@ -58,6 +60,7 @@ say which.
 
 - the build report has no errors and **85-110% of the budget** is used
 - nothing sticks out of the bbox by more than a centimetre or two
+- the report's proxy line: >= 80% of the planned mass filled, <= 15% of vertices outside it
 - every anchor has a joint/mount part on it, and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas

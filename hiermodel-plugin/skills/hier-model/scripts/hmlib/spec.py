@@ -148,6 +148,11 @@ def load(model_dir, preset_override=None):
         from . import subjects as SU
         spec["style"]["subject"] = subj
         spec["style"]["tiers"] = SU.blend_tiers(spec["style"].get("tiers"), subj)
+        # measured MagicaVoxel references: characters use ~1/20 grids, buildings ~1/125
+        own_shape = (json.load(open(path, encoding="utf-8")).get("style") or {}).get("shape") or {}
+        sh = spec["style"].get("shape") or {}
+        if sh.get("voxel") and "voxel" not in own_shape and subj in ("character", "creature", "prop", "food"):
+            spec["style"]["shape"] = dict(sh, voxel=1 / 24)
     for z in spec.get("zones", []):
         z.setdefault("parent", None)
         z.setdefault("anchors", {})

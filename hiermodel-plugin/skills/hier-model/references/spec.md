@@ -80,6 +80,21 @@
 - **anchors**: named contact points. Both zones of a connection must name the same coordinates.
 - **connections**: pairs of anchors that must coincide; `hm.py tasks` hands each builder the
   connections that touch its zone.
+  Each connection may set `"kind"`: `"flow"` (default: two parts of one body, sections must
+  match in size and centre; the blueprint warns about a ledge), `"branch"` (a smaller part
+  growing out of a bigger one: leg, horn, wing, antenna) or `"hinge"` (a moving joint, e.g. a jaw
+  hinge; no section check).
+- **proxy** (leaf zones): the planned masses the zone must fill, a list of shapes in model
+  coordinates. `hm.py blueprint` draws and checks them; the builder gets them in its contract and
+  its build report says how much it filled. Shapes:
+  `{"ellipsoid": {"c": [x,y,z], "r": [rx,ry,rz]}}`, `{"box": {"c": [...], "size": [sx,sy,sz]}}`,
+  `{"capsule": {"a": [...], "b": [...], "r": 0.3, "r2": 0.1}}` (tapered),
+  `{"tube": {"points": [[...], ...], "r": [r0, r1, ...]}}` (one radius per point, or one number),
+  `{"plane": {"points": [[...], ...], "t": 0.02}}` (a flat polygon: membranes, fins, sails).
+  Keep it to 1-4 shapes: the silhouette, not the detail. Mirrored zones get their source's
+  proxy mirrored.
+- **overlaps** (optional): ids of leaves this zone shares space with on purpose and without a
+  seam (a wing membrane over its bones); silences the blueprint's unplanned-overlap warning.
 - **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in
   any language (`"label": "앞다리 1"`). Mirrors without one show their id.
 - **rests_on** (on a zone): zones it sits on, e.g. `"rests_on": ["rice"]`, `["floor", "table"]`.

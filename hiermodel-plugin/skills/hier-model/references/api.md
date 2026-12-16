@@ -283,6 +283,15 @@ ctx.glaze(crusts + fused, mat="tare", coverage=0.5)    # new parts on top of the
 ctx.coat(ctx.find("roof.*"), 0.02, mat="snow", where=lambda p, n: n[2] > 0.5)
 ```
 
+## Proxy (the planned mass) and seams
+
+If the contract has a `proxy`, build the primary forms to fill it: `HM build` prints
+`proxy: X% of the planned mass filled, Y% of vertices outside it` (aim >= 80% filled, <= 15%
+outside). Missing fill usually means a body part is too thin or stops short of an anchor;
+outside means it grew past the plan (a neighbour may collide with it). Cover every anchor of the
+zone with real surface: `HM assemble` measures the gap between the two zones' surfaces at each
+connection and lists the joins that do not close.
+
 ## Patterns and pitfalls
 
 For how much detail goes where, follow the checklist in `references/detailing.md` section 2.

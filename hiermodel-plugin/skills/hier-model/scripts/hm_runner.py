@@ -306,6 +306,43 @@ def contact_report(spec, model_dir, zone, parts, mats):
             "sink_mm": round(1000 * c["sink"], 1)}
 
 
+def proxy_report(spec, zone, parts):
+    """How well the built parts fill the zone's planned proxy masses: share of proxy sample
+    points with built surface or volume around them, and share of built vertices far outside."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    from hmlib import blueprint as BP
+    shapes = zone.get("proxy") or []
+    if not shapes:
+        return None
+    samples = [x for sh in shapes for x in BP._samples(sh)]
+    verts, polys = [], []
+    for ob in parts:
+        if ob.type != "MESH":
+            continue
+        mw = ob.matrix_world
+        base = len(verts)
+        verts += [mw @ v.co for v in ob.data.vertices]
+        polys += [[base + i for i in pl.vertices] for pl in ob.data.polygons]
+    if not polys:
+        return {"filled_pct": 0, "outside_pct": 0}
+    tree = BVHTree.FromPolygons(verts, polys)
+    filled = 0
+    for kind, c, r in samples:
+        loc, nrm, _, d = tree.find_nearest(Vector(c))
+        if loc is None:
+            continue
+        inside = (Vector(c) - loc).dot(nrm) < 0           # sample centre is under the surface
+        if inside or d <= min(r) * 0.6:
+            filled += 1
+    lo = Vector(spec["bounds"]["min"]); hi = Vector(spec["bounds"]["max"])
+    tol = max(0.01, (hi - lo).length * 0.004)
+    step = max(1, len(verts) // 4000)
+    sv = verts[::step]
+    out = sum(1 for v in sv if BP.depth_in(samples, list(v)) < -tol * 3)
+    return {"filled_pct": round(100 * filled / max(1, len(samples))), "outside_pct": round(100 * out / max(1, len(sv)))}
+
+
 def cmd_build_zone(a):
     """Always writes a report (out/zones/<id>.json + HM_REPORT line), also on errors."""
     out_dir = os.path.join(a.model_dir, "out", "zones")
@@ -346,6 +383,12 @@ def cmd_build_zone(a):
         rep.update(stats(parts))
         rep["bounds"] = bounds_report(parts, zone, voxel_grid(spec))
         rep["detail"] = detail_report(parts, zone, spec["style"])
+        try:
+            pr = proxy_report(spec, zone, parts)
+            if pr:
+                rep["proxy"] = pr
+        except Exception as e:  # noqa: BLE001
+            rep["proxy"] = {"error": str(e)[:150]}
         b = rep["budget"]
         rep["budget_use"] = f"{rep['parts']}/{b} ({100 * rep['parts'] // max(1, b)}%)"
         if not is_finish:
@@ -383,6 +426,68 @@ def cmd_build_zone(a):
     return 0 if rep["ok"] else 1
 
 
+def seam_report(spec, zone_parts):
+    """Measured joins: for every connection, how far each zone's surface is from the anchor and
+    the smallest gap between the two zones near it. A gap means the parts do not meet."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    blo, bhi = spec["bounds"]["min"], spec["bounds"]["max"]
+    size = max(bhi[i] - blo[i] for i in range(3))
+    R = max(0.1, size * 0.06)
+    tol = max(0.005, size * 0.002)
+
+    def near(zid, p):
+        obs = []
+        for lf in S.leaves_under(spec, zid):
+            obs += zone_parts.get(lf["id"], [])
+        verts, polys = [], []
+        for ob in obs:
+            if ob.type != "MESH":
+                continue
+            cs = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+            lo = Vector([min(c[i] for c in cs) for i in range(3)])
+            hi = Vector([max(c[i] for c in cs) for i in range(3)])
+            if any(p[i] < lo[i] - R or p[i] > hi[i] + R for i in range(3)):
+                continue
+            mw = ob.matrix_world
+            base = len(verts)
+            verts += [mw @ v.co for v in ob.data.vertices]
+            polys += [[base + i for i in pl.vertices] for pl in ob.data.polygons]
+        if not polys:
+            return None, []
+        return BVHTree.FromPolygons(verts, polys), [v for v in verts if (v - p).length < R]
+
+    out = []
+    for c in spec.get("connections", []):
+        try:
+            p = Vector(S.resolve_anchor(spec, c["a"]))
+        except S.SpecError:
+            continue
+        za, zb = c["a"].split(".")[0], c["b"].split(".")[0]
+        ta, va = near(za, p)
+        tb, vb = near(zb, p)
+        row = {"a": c["a"], "b": c["b"]}
+        if ta is None or tb is None:
+            row["missing"] = za if ta is None else zb
+            out.append(row)
+            continue
+        qa, _, _, da = ta.find_nearest(p)
+        qb, _, _, db = tb.find_nearest(p)
+        # gap: closest approach of the two surfaces near the anchor (their nearest points to the
+        # anchor plus a sample of their vertices within reach)
+        gap = min(tb.find_nearest(qa)[3], ta.find_nearest(qb)[3])
+        src, tree = (va, tb) if len(va) <= len(vb) else (vb, ta)
+        step = max(1, len(src) // 3000)
+        for v in src[::step]:
+            h = tree.find_nearest(v)
+            if h[0] is not None:
+                gap = min(gap, h[3])
+        row.update(dist_a=round(da, 3), dist_b=round(db, 3), gap=round(gap if gap is not None else R, 3),
+                   radius=round(R, 3), ok=(gap is not None and gap <= tol))
+        out.append(row)
+    return out
+
+
 def cmd_assemble(a):
     spec = S.load(a.model_dir, a.preset or None)
     out_dir = os.path.join(a.model_dir, "out")
@@ -394,6 +499,7 @@ def cmd_assemble(a):
     rep = {"model": spec.get("name"), "target": spec.get("part_budget"), "zones": {}, "errors": {}}
     all_parts = []
     tier_tot = {"L": 0, "M": 0, "S": 0}
+    zone_parts = {}
     bld = Builder(spec, a.model_dir, mats, use_cache=not a.no_cache)
     byid = S.zones_by_id(spec)
     order = [byid[zid] for w in S.build_waves(spec) for zid in w]
@@ -403,6 +509,7 @@ def cmd_assemble(a):
         try:
             parts = bld.leaf(z, new_collection(z["id"]))
             all_parts += parts
+            zone_parts[z["id"]] = parts
             br = bounds_report(parts, z, voxel_grid(spec))
             if z.get("mirror_of"):
                 # a mirror has the same detail as its source leaves; measuring it against the whole
@@ -425,6 +532,10 @@ def cmd_assemble(a):
         except Exception as e:
             rep["errors"][z["id"]] = user_error(e, a.model_dir)
     rep["cache"] = bld.log
+    try:
+        rep["seams"] = seam_report(spec, zone_parts)
+    except Exception as e:  # noqa: BLE001
+        rep["seams_error"] = str(e)[:200]
     rep["finish"] = {}
     if not rep["errors"]:
         for f in S.finishes(spec):
@@ -594,6 +705,103 @@ def cmd_swatch(a):
     return 0
 
 
+def cmd_silhouette(a):
+    """World-space vertex samples per zone (from the build cache) for `hm.py blueprint --built`."""
+    spec = S.load(a.model_dir)
+    fresh_scene()
+    mats = shapes.make_materials(spec["style"]["palette"])
+    bld = Builder(spec, a.model_dir, mats)
+    byid = S.zones_by_id(spec)
+    rep = {"zones": {}, "errors": {}}
+    for w in S.build_waves(spec):
+        for zid in w:
+            try:
+                parts = bld.leaf(byid[zid], new_collection(zid))
+            except Exception as e:  # noqa: BLE001
+                rep["errors"][zid] = user_error(e, a.model_dir)
+                continue
+            pts = []
+            for ob in parts:
+                if ob.type != "MESH":
+                    continue
+                mw = ob.matrix_world
+                vs = ob.data.vertices
+                step = max(1, len(vs) // 60)
+                pts += [list(mw @ vs[i].co) for i in range(0, len(vs), step)]
+            k = max(1, len(pts) // a.max_points)
+            rep["zones"][zid] = [[round(c, 4) for c in p] for p in pts[::k]]
+    with open(a.out, "w") as f:
+        json.dump(rep["zones"], f)
+    print("HM_REPORT " + json.dumps({"errors": rep["errors"], "zones": len(rep["zones"])}))
+    return 0
+
+
+def cmd_refstat(a):
+    """Measure reference models (.glb/.gltf/.vrm) the way build reports measure zones: parts,
+    triangles, size tiers, flat shading, materials, textures, proportions; iso thumbnail each."""
+    import colorsys
+    from mathutils import Vector
+    out_dir = os.path.abspath(a.out)
+    os.makedirs(out_dir, exist_ok=True)
+    rep = {"models": {}, "errors": {}}
+    for f in a.files:
+        name = os.path.splitext(os.path.basename(f))[0]
+        try:
+            fresh_scene()
+            bpy.ops.import_scene.gltf(filepath=os.path.abspath(f))
+            obs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+            if not obs:
+                raise ValueError("no meshes")
+            dg = bpy.context.evaluated_depsgraph_get()
+            boxes, tris, flat, faces, meshes, vcol = [], 0, 0, 0, set(), False
+            for o in obs:
+                e = o.evaluated_get(dg)
+                me = e.to_mesh()
+                pts = [e.matrix_world @ v.co for v in me.vertices]
+                if pts:
+                    boxes.append((Vector([min(p[i] for p in pts) for i in range(3)]),
+                                  Vector([max(p[i] for p in pts) for i in range(3)]),
+                                  sum(len(pl.vertices) - 2 for pl in me.polygons)))
+                tris += sum(len(pl.vertices) - 2 for pl in me.polygons)
+                faces += len(me.polygons)
+                flat += sum(1 for pl in me.polygons if not pl.use_smooth)
+                vcol = vcol or bool(o.data.color_attributes)
+                meshes.add(o.data.name)
+                e.to_mesh_clear()
+            lo = Vector([min(b[0][i] for b in boxes) for i in range(3)])
+            hi = Vector([max(b[1][i] for b in boxes) for i in range(3)])
+            diag = (hi - lo).length or 1.0
+            tiers = {"L": 0, "M": 0, "S": 0}
+            for b0, b1, _ in boxes:
+                m = (b1 - b0).length / diag
+                tiers["L" if m >= 0.25 else ("M" if m >= 0.07 else "S")] += 1
+            n = max(len(boxes), 1)
+            mats = [m for m in bpy.data.materials if m.users]
+            tex = 0
+            for m in mats:
+                if m.use_nodes and any(nd.type == "TEX_IMAGE" for nd in m.node_tree.nodes):
+                    tex += 1
+            dim = hi - lo
+            per = sorted(b[2] for b in boxes)
+            rep["models"][name] = {
+                "file": f, "parts": len(obs), "unique_meshes": len(meshes), "tris": tris,
+                "tris_per_part_median": per[len(per) // 2] if per else 0,
+                "tiers_pct": {k: round(100 * v / n) for k, v in tiers.items()},
+                "flat_pct": round(100 * flat / max(faces, 1)), "vertex_colours": vcol,
+                "materials": len(mats), "textured_materials": tex,
+                "dims": [round(x, 3) for x in dim],
+                "proportions": {"length_over_height": round(max(dim.x, dim.y) / max(dim.z, 1e-6), 2),
+                                "width_over_height": round(min(dim.x, dim.y) / max(dim.z, 1e-6), 2)},
+            }
+            png = os.path.join(out_dir, f"{name}.png")
+            render.render_sheet(obs, png, views=["iso"], res=a.res)
+            rep["models"][name]["png"] = png
+        except Exception as e:  # noqa: BLE001
+            rep["errors"][name] = f"{type(e).__name__}: {str(e)[:200]}"
+    print("HM_REPORT " + json.dumps(rep))
+    return 0 if not rep["errors"] else 1
+
+
 def main():
     p = argparse.ArgumentParser(prog="hm_runner")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -611,6 +819,14 @@ def main():
     k.add_argument("out")
     k.add_argument("--styles", default="")
     k.add_argument("--res", type=int, default=420)
+    q = sub.add_parser("silhouette")
+    q.add_argument("model_dir")
+    q.add_argument("out")
+    q.add_argument("--max-points", type=int, default=4000)
+    r = sub.add_parser("refstat")
+    r.add_argument("out")
+    r.add_argument("files", nargs="+")
+    r.add_argument("--res", type=int, default=320)
     w = sub.add_parser("swatch")
     w.add_argument("model_dir")
     w.add_argument("--preset", default="")
@@ -631,7 +847,7 @@ def main():
     s.add_argument("--bake", action="store_true")
     s.add_argument("--tex-budget", type=float, default=8.0)
     a = p.parse_args(argv())
-    rc = {"build-zone": cmd_build_zone, "swatch": cmd_swatch, "kitsheet": cmd_kitsheet}.get(a.cmd, cmd_assemble)(a)
+    rc = {"build-zone": cmd_build_zone, "swatch": cmd_swatch, "kitsheet": cmd_kitsheet, "refstat": cmd_refstat, "silhouette": cmd_silhouette}.get(a.cmd, cmd_assemble)(a)
     sys.stdout.flush()
     os._exit(rc)  # bpy-as-module can hang on interpreter shutdown
 

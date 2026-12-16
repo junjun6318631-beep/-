@@ -718,6 +718,13 @@ Fresnel, scanlines and edge lines.
 
 ---
 
+## Measured reference models
+
+`references/style_references.md` holds measurements of 34 freely licensed reference models
+(part counts, size tiers, flat vs smooth shading, materials, proportions) per style, and which
+styles have no free reference. `hm.py ref <file.glb|.gltf|.vrm|.vox> --style <preset>` measures
+another model the same way and compares it with the preset's targets.
+
 ## Sources
 
 Research notes behind the presets (paraphrased; techniques only):

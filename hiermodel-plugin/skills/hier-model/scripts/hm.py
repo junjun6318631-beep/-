@@ -320,6 +320,7 @@ def zone_contract(spec, z):
         "brief": z.get("brief", ""), "parent_briefs": [b for b in parent_briefs if b],
         "mirrored_by": [m["id"] for m in spec["zones"] if m.get("mirror_of") in S.path_of(spec, zid)],
         "rests_on": S.rests_on(spec, zid),
+        "proxy": z.get("proxy", []),
     }
 
 
@@ -410,6 +411,7 @@ def build(ctx):
 
 
 TEMPLATE = '''"""Zone: {zid}   (path {path})
+Proxy (the planned mass you must fill; see hm.py blueprint): {proxy}
 Budget: {budget} parts   bbox min {bmin} max {bmax}
 Anchors (must line up with neighbours):
 {anchors}
@@ -458,7 +460,7 @@ def cmd_new_zone(a):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as f:
         f.write(TEMPLATE.format(
-            zid=a.zone, path=c["path"], budget=c["budget"], bmin=c["bbox"]["min"], bmax=c["bbox"]["max"],
+            zid=a.zone, path=c["path"], proxy=json.dumps(c["proxy"])[:600] or "none", budget=c["budget"], bmin=c["bbox"]["min"], bmax=c["bbox"]["max"],
             anchors="\n".join(f"  {k}: {v}" for k, v in c["anchors"].items()) or "  (none)",
             conns="\n".join(f"  {n['my_anchor']} meets {n['meets']} at {n['at']}" for n in c["connections"]) or "  (none)",
             brief=c["brief"],
@@ -488,6 +490,11 @@ def _print_zone_report(rep):
             print(f"    {w['part']}  by {w['outside_by_m']} m")
     else:
         print("  all parts inside the zone bbox")
+    pr = rep.get("proxy")
+    if pr and "filled_pct" in pr:
+        warn = pr["filled_pct"] < 80 or pr["outside_pct"] > 15
+        print(f"  proxy: {pr['filled_pct']}% of the planned mass filled, {pr['outside_pct']}% of vertices outside it"
+              + ("  <- follow the blueprint: fill the proxy, stay near it" if warn else ""))
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
@@ -629,6 +636,16 @@ def cmd_assemble(a):
     if cl:
         built = [z for z, v in cl.items() if v == "built"]
         print(f"cache: {len(cl) - len(built)} zones reused" + (f", rebuilt {', '.join(built)}" if built else ""))
+    sm = rep.get("seams") or []
+    if sm:
+        bad = [x for x in sm if not x.get("ok")]
+        print(f"seams: {len(sm) - len(bad)}/{len(sm)} joins closed" + ("" if not bad else ":"))
+        for x in bad:
+            if x.get("missing"):
+                print(f"  {x['a']} - {x['b']}: {x['missing']} has no parts within reach of the anchor")
+            else:
+                print(f"  {x['a']} - {x['b']}: gap {x['gap']:.3f} m between the two zones near the anchor "
+                      f"(surfaces {x['dist_a']:.2f} / {x['dist_b']:.2f} m from it) - move or extend one side")
     for zid, e in rep["errors"].items():
         print(f"  ERROR {zid}: {e}")
     if rep.get("bake"):
@@ -854,6 +871,112 @@ def cmd_swatch(a):
     return 0 if worst <= a.max_de else 1
 
 
+def cmd_ref(a):
+    """Measure reference models (.glb/.gltf/.vrm/.vox) and compare them with a style's targets:
+    how many parts, how big, flat or smooth, how many materials, textured or not."""
+    from PIL import Image, ImageDraw
+    from hmlib import styles as ST
+    out = os.path.abspath(a.out or "refs")
+    os.makedirs(out, exist_ok=True)
+    gl = [f for f in a.files if not f.lower().endswith(".vox")]
+    vox = [f for f in a.files if f.lower().endswith(".vox")]
+    models = {}
+    if gl:
+        rep, rc = run_blender(["refstat", out, "--res", str(a.res)] + [os.path.abspath(f) for f in gl], timeout=3600)
+        for k, e in rep["errors"].items():
+            print(f"ERROR {k}: {e}")
+        models.update(rep["models"])
+    for f in vox:
+        models[os.path.splitext(os.path.basename(f))[0]] = _vox_stats(f)
+    if not models:
+        return 1
+    st = ST.STYLES.get(a.style) if a.style else None
+    print(f"{'model':<26}{'parts':>6}{'tris':>9}{'tri/part':>9}  L/M/S        flat  mats tex  L/H   W/H")
+    for k, m in models.items():
+        if "voxels" in m:
+            print(f"{k:<26} voxel model: grid {m['grid']}, {m['voxels']} voxels, {m['colours']} colours "
+                  f"(grid cell = 1/{max(m['grid'])} of the largest side)")
+            continue
+        t = m["tiers_pct"]; pr = m["proportions"]
+        print(f"{k:<26}{m['parts']:>6}{m['tris']:>9}{m['tris_per_part_median']:>9}  {t['L']:>3}/{t['M']:>3}/{t['S']:>3}  "
+              f"{m['flat_pct']:>5}%{m['materials']:>5}{m['textured_materials']:>4}  {pr['length_over_height']:>5}{pr['width_over_height']:>6}")
+    if st:
+        t = st["tiers"]
+        print(f"style {a.style} aims at L {t['L']} / M {t['M']} / S {t['S']} %, flat={st['shape'].get('flat')}, "
+              f"max_verts={st['shape'].get('max_verts')}, voxel={st['shape'].get('voxel')}")
+    pngs = [(k, m["png"]) for k, m in models.items() if m.get("png") and os.path.exists(m["png"])]
+    if pngs:
+        S_ = 240; cols = min(6, len(pngs)); rows = (len(pngs) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * S_, rows * (S_ + 18)), (24, 26, 30)); d = ImageDraw.Draw(sheet)
+        for i, (k, p) in enumerate(pngs):
+            r, c = divmod(i, cols)
+            sheet.paste(Image.open(p).convert("RGB").resize((S_, S_)), (c * S_, r * (S_ + 18) + 18))
+            d.text((c * S_ + 4, r * (S_ + 18) + 3), f"{k} ({models[k]['parts']} parts)", fill=(230, 230, 230))
+        sheet.save(os.path.join(out, "ref_sheet.jpg"), quality=85)
+        print(f"sheet: {os.path.join(out, 'ref_sheet.jpg')}")
+    with open(os.path.join(out, "ref_stats.json"), "w") as fh:
+        json.dump(models, fh, indent=1)
+    return 0
+
+
+def _vox_stats(path):
+    """MagicaVoxel .vox: grid size, voxel count, palette colours used (pure Python)."""
+    import struct
+    b = open(path, "rb").read()
+    out = {"grid": None, "voxels": 0, "colours": 0}
+    cols = set()
+
+    def walk(i, end):
+        while i + 12 <= end:
+            cid = b[i:i + 4]
+            n, m = struct.unpack("<ii", b[i + 4:i + 12])
+            body = b[i + 12:i + 12 + n]
+            if cid == b"SIZE" and out["grid"] is None:
+                out["grid"] = list(struct.unpack("<iii", body[:12]))
+            elif cid == b"XYZI":
+                k = struct.unpack("<i", body[:4])[0]
+                out["voxels"] += k
+                for j in range(k):
+                    cols.add(body[4 + 4 * j + 3])
+            if m:
+                walk(i + 12 + n, i + 12 + n + m)
+            i += 12 + n + m
+    walk(8, len(b))
+    out["colours"] = len(cols)
+    out["grid"] = out["grid"] or [0, 0, 0]
+    return out
+
+
+def cmd_blueprint(a):
+    """Draw and check the plan (zone proxies, boxes, anchors) before building. --built overlays
+    the geometry built so far (grey), to compare plan and result."""
+    from hmlib import blueprint as BP
+    spec = _load(a.dir)
+    errs, warns, info, data = BP.check(spec)
+    built = None
+    if a.built:
+        p = os.path.join(a.dir, "out", "silhouette.json")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        rep, rc = run_blender(["silhouette", os.path.abspath(a.dir), p], timeout=3600)
+        for z, e in rep.get("errors", {}).items():
+            print(f"  (not built: {z})")
+        with open(p) as f:
+            built = json.load(f)
+    out = a.out or os.path.join(a.dir, "out", "blueprint.png")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    BP.draw(spec, data, out, px=a.px, built=built)
+    for l in info:
+        print(l)
+    ok = [s for s in data["seams"] if s.get("ok")]
+    print(f"seams: {len(ok)}/{len(data['seams'])} connections planned cleanly (both proxies reach the anchor, no ledge)")
+    for w in warns:
+        print("warning " + w)
+    for e in errs:
+        print("ERROR " + e)
+    print(f"blueprint: {out}")
+    return 1 if errs else 0
+
+
 def cmd_kit_sheet(a):
     """Render the same zone code in every style (or --styles a,b) and tile the results: shows
     what each style's part kit builds."""
@@ -1062,11 +1185,14 @@ def _selftest_synthetic(t, work):
             out[-1200:])
     t.check("waves: table before cups/lamp_L, mirror after", out.find("building table") < out.find("building cups")
             < out.find("building lamp_R"), out[:400])
+    t.check("build reports how much of the planned proxy each zone filled", "of the planned mass filled" in out,
+            out[-600:])
     rc, out = _hm("build", d, "dust")
     t.check("finish pass builds alone (find / zone_parts / target filter)", rc == 0 and "zone dust:" in out, out[-800:])
     rc, out = _hm("assemble", d, "--export", "glb,html")
     t.check("assemble with finish + export", rc == 0 and "exported" in out, out[-800:])
     t.check("assemble reuses every cached zone", "cache: 4 zones reused" in out and "rebuilt" not in out, out[-400:])
+    t.check("assemble measures the seams (1/1 joins closed)", "seams: 1/1 joins closed" in out, out[-600:])
     glb = os.path.join(d, "out", "selftest.glb")
     if os.path.exists(glb):
         J = _glb_json(glb)
@@ -1100,6 +1226,38 @@ def _selftest_synthetic(t, work):
     rc, out = _hm("build", d, "nope")
     t.check("unknown zone names the real zones", rc != 0 and "unknown zone 'nope'" in out and "table" in out, out[-400:])
     return d
+
+
+def _selftest_blueprint(t, work, d):
+    """Blueprint checks on the synthetic spec (pure Python): clean plan, then a planted ledge."""
+    import copy
+    from hmlib import blueprint as BP
+    print("blueprint:")
+    spec = _load(d)
+    errs, warns, info, data = BP.check(spec)
+    out = os.path.join(work, "blueprint.png")
+    BP.draw(spec, data, out, px=600)
+    t.check("blueprint: clean plan has no seam warnings and draws a sheet",
+            not errs and not any(w.startswith("seam") for w in warns) and os.path.getsize(out) > 5000,
+            "; ".join(errs + warns)[:400])
+    bad = copy.deepcopy(spec)
+    for c in bad["connections"]:
+        c["kind"] = "flow"
+    for z in bad["zones"]:
+        if z["id"] == "lamp_L":       # a lamp foot wider than the table top, hanging off its edge
+            z["proxy"] = [{"capsule": {"a": [0.4, 0, 0.62], "b": [0.4, 0, 0.97], "r": 0.3}}]
+    errs, warns, _, _ = BP.check(bad)
+    t.check("blueprint: a ledge at a flow join is reported", any("juts" in w for w in warns), "; ".join(warns)[:400])
+    for z in bad["zones"]:
+        if z["id"] == "lamp_L":       # a lamp that stops short of its foot anchor
+            z["proxy"] = [{"capsule": {"a": [0.32, 0, 0.9], "b": [0.32, 0, 0.97], "r": 0.04}}]
+    errs, warns, _, _ = BP.check(bad)
+    t.check("blueprint: a proxy that stops short of its anchor is reported",
+            any("short of the anchor" in w for w in warns), "; ".join(warns)[:400])
+    vox = os.path.join(SKILL_DIR, "examples", "_selftest_vox", "tiny.vox")
+    if os.path.exists(vox):
+        rc, o = _hm("ref", vox, "--out", os.path.join(work, "ref"), "--style", "voxel")
+        t.check("ref: measures a .vox file", rc == 0 and "voxels" in o, o[-400:])
 
 
 def _selftest_shapes(t, work):
@@ -1194,7 +1352,7 @@ def cmd_selftest(a):
     work = tempfile.mkdtemp(prefix="hm_selftest_")
     t = _T()
     try:
-        _selftest_synthetic(t, work)
+        _selftest_blueprint(t, work, _selftest_synthetic(t, work))
         _selftest_shapes(t, work)
         if not a.quick:
             _selftest_example(t, work, "tendon", 120, 160, a.update_refs)
@@ -1256,11 +1414,16 @@ def main():
     s.add_argument("--reuse", action="store_true", help="reuse the last Cycles render (viewer changes only)")
     s = sub.add_parser("kit-sheet"); s.add_argument("--out", default=""); s.add_argument("--styles", default="")
     s.add_argument("--res", type=int, default=420)
+    s = sub.add_parser("blueprint"); s.add_argument("dir"); s.add_argument("--out", default="")
+    s.add_argument("--built", action="store_true", help="overlay the geometry built so far")
+    s.add_argument("--px", type=int, default=1400)
+    s = sub.add_parser("ref"); s.add_argument("files", nargs="+"); s.add_argument("--out", default="")
+    s.add_argument("--style", default=""); s.add_argument("--res", type=int, default=320)
     s = sub.add_parser("viewer"); s.add_argument("dir"); s.add_argument("--out", default="")
     s.add_argument("--preset", default=""); s.add_argument("--no-build", action="store_true")
     a = p.parse_args()
     fn = {"doctor": cmd_doctor, "styles": cmd_styles, "materials": cmd_materials, "textures": cmd_textures, "viewer": cmd_viewer, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
-          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch, "kit-sheet": cmd_kit_sheet}[a.cmd]
+          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch, "kit-sheet": cmd_kit_sheet, "ref": cmd_ref, "blueprint": cmd_blueprint}[a.cmd]
     sys.exit(fn(a))
 
 

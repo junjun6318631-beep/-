@@ -100,6 +100,33 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
 Then `HM validate <model_dir>` until there are no errors, and `HM tree <model_dir>` to show
 the user the plan (zones, budgets) in a few lines before spending tokens on building.
 
+### 2b. Draw the blueprint before dispatch
+
+Builders only see their own box, so proportions and seams have to be right in the plan. Give
+every leaf a `proxy`: the few simple masses it must fill (ellipsoid, box, capsule, tube, plane;
+`references/spec.md` "proxy"). Body tubes come from one spine function in `shared.py`, so
+neighbouring zones use the same radius where they meet. Then:
+
+```
+HM blueprint <model_dir>                    # -> out/blueprint.png (front / side / top) + checks
+```
+
+Look at the sheet and fix the spec until it has no errors and only warnings you accept:
+- **silhouette and proportions**: the printed length/height and width/height against the
+  measured references (`references/style_references.md` lesson 7); head vs neck vs body sizes
+  read right in the side view (a head usually wider than the neck where they join)
+- **seams**: both proxies reach every anchor; a **ledge** warning means the two sections that
+  meet differ in size or centre (a jaw hanging below the throat, a neck fatter than the head).
+  Joins are `"kind": "flow"` by default (must match); mark limbs, horns, wings `"branch"`
+  and jaws `"hinge"` so they may stick out
+- **unplanned overlaps**: two leaves sharing space with no connection; connect them, or list
+  one in the other's `"overlaps"` if they interpenetrate on purpose (membrane over its bones)
+- ground contact for standing subjects
+
+Show the user the blueprint PNG with the zone tree: it is the cheapest point to change
+proportions (a spec edit, no tokens spent on building). Each builder gets its proxy in the
+contract and reports how much of it it filled.
+
 ## 3. Dispatch zone builders
 
 `HM tasks <model_dir> --json` prints one contract per buildable leaf (bbox, budget, anchors,
@@ -148,10 +175,14 @@ spec changed, so review rounds cost seconds. A zone with `rests_on` reports its 
 deepest sink; a gap of more than a few mm means it floats.
 
 Look at `out/assembled.png` (front, left, iso, iso_back). Check:
-- seams: parts meet at every connection, no floating pieces or gaps between zones
+- seams: the report's `seams: N/M joins closed` line (measured gap between the two zones'
+  surfaces at every connection); a gap means floating pieces. `HM blueprint <dir> --built`
+  overlays the built geometry (grey) on the plan, to see which zone drifted from its proxy
 - proportions and silhouette against the subject
 - consistency: colours, plate style and detail density feel like one model
-- style: does it read as the preset? (edges, shape family, colour proportions; styles.md section)
+- style: does it read as the preset? (edges, shape family, colour proportions; styles.md section,
+  and the measured reference models in `references/style_references.md`; `HM ref <file.glb|.vox>`
+  measures any model you have against the preset)
 - part total near target; zones far under budget are usually under-detailed
 - the report's size tiers against the preset's targets (printed as "aim ..."), the bolt/rivet
   share, and zones with hints (`HM build <dir> <zone>` prints them);
