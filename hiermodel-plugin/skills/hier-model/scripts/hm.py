@@ -511,7 +511,8 @@ def _print_zone_report(rep):
         tg = d.get("tier_targets") or {"L": [3, 12], "M": [20, 40], "S": [50, 75]}
         aim = " / ".join(f"{tg[k][0]}-{tg[k][1]}" for k in "LMS")
         print(f"  size tiers: large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim}"
-              + (f", style {rep.get('preset')})" if rep.get("preset") else ")"))
+              + (f", style {rep.get('preset')})" if rep.get("preset") else ")")
+              + (f"  [{d['covering']} scales/shingles counted apart]" if d.get("covering") else ""))
         print(f"  bolts/rivets: {d.get('fastener_pct', 0)}% of parts")
         for h in d["hints"]:
             print(f"  hint: {h}")
@@ -711,6 +712,22 @@ def _viewer_styles():
     out = {}
     for pid, st in ST.STYLES.items():
         e = {k: st[k] for k in ("name_ko", "name_en", "viewer", "ko", "language")}
+        mood = (st.get("render") or {}).get("cycles") or {}
+        if mood:
+            # a style with its own Cycles lighting mood (dark moonlight, warm studio...) gets the
+            # same mood in the viewer, or the viewer shows a different model than the render
+            v = dict(e["viewer"])
+            L = dict(v.get("lights") or {})
+            k = mood.get("light_scale", 1.0)
+            if mood.get("key"):
+                L["key"] = mood["key"]
+            L["key_i"] = L.get("key_i", 1.6) * k
+            L["rim_i"] = L.get("rim_i", 0.9) * k
+            L["hemi_i"] = L.get("hemi_i", 0.9) * min(1.0, mood.get("strength", 0.35) / 0.35)
+            if mood.get("world"):
+                L["sky"] = mood["world"]
+            v["lights"] = L
+            e["viewer"] = v
         e["palette"] = _viewer_palette(S.resolve_style({"preset": pid})["palette"])
         out[pid] = e
     return out

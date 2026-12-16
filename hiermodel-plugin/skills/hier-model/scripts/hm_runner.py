@@ -234,7 +234,15 @@ def detail_report(parts, zone=None, style=None):
     sub = SU.get(style.get("subject"))
     tiers = {"L": 0, "M": 0, "S": 0}
     large = []
+    covering = 0
+    COVER = ("scale", "scute", "shingle", "feather", "tile")
     for ob, a, b in boxes:
+        nm = ob.name.split(".")[1] if ob.name.count(".") >= 2 else ""
+        if any(nm.startswith(w) or nm.endswith(w) for w in COVER):
+            # a covering (scales, shingles, feathers) is surface texture made of parts: it says
+            # nothing about the size hierarchy of the forms, so it is counted apart
+            covering += 1
+            continue
         d = sorted(b - a)
         m = (d[1] * d[2]) ** 0.5 / max(ref, 1e-6)   # visual size ~ sqrt of the largest face area
         items = int(ob.get("hm_items", 1))
@@ -245,7 +253,7 @@ def detail_report(parts, zone=None, style=None):
         tiers[t] += 1
         if t == "L":
             large.append((ob, a, b))
-    n = len(parts)
+    n = max(1, len(parts) - covering)
     pct = {k: round(100 * v / n) for k, v in tiers.items()}
     # a large part is "bare" if few small/medium parts sit on or near its surface
     bare = []
@@ -290,7 +298,7 @@ def detail_report(parts, zone=None, style=None):
     if fmax is not None and fpct > fmax:
         hints.append(f"bolts/rivets are {fpct}% of parts; this style allows ~{fmax}%: "
                      "remove bolt_border/rivet_line, use seams, trims or colour blocks instead")
-    return {"size_tiers_pct": pct, "tier_targets": tg, "fastener_pct": fpct, "tier_counts": tiers, "bare_large": bare[:6], "bare_count": len(bare), "hints": hints}
+    return {"size_tiers_pct": pct, "tier_targets": tg, "fastener_pct": fpct, "tier_counts": tiers, "covering": covering, "bare_large": bare[:6], "bare_count": len(bare), "hints": hints}
 
 
 def contact_report(spec, model_dir, zone, parts, mats):
@@ -468,6 +476,8 @@ def seam_report(spec, zone_parts):
         except S.SpecError:
             continue
         za, zb = c["a"].split(".")[0], c["b"].split(".")[0]
+        if not all(any(lf["id"] in zone_parts for lf in S.leaves_under(spec, z)) for z in (za, zb)):
+            continue            # `assemble --only`: a join to a zone left out is not checked
         ta, va = near(za, p)
         tb, vb = near(zb, p)
         row = {"a": c["a"], "b": c["b"]}
