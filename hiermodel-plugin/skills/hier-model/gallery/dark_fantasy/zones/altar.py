@@ -129,11 +129,11 @@ def build(ctx):
     ctx.box((0, 0.452, Z(0.99)), (0.33, 0.012, 0.42), mat="cloth", name="tabard_chest", bevel=0)
     skirt_path = [V(0, 0.49, Z(0.84)), V(0, 0.36, Z(0.56)), V(0, 0.27, Z(0.3)), V(0, 0.2, Z(0.03))]
     ctx.loft(skirt_path, [(-1, -0.03), (1, -0.03), (1, 0.03), (-1, 0.03)], scales=[(0.16, 0.4), (0.15, 0.5), (0.16, 0.5), (0.13, 0.4)],
-             mat="cloth", up=(1, 0, 0), samples=4, name="tabard_skirt")
+             mat="cloth", up=(0, 1, 0), samples=4, name="tabard_skirt")
     ctx.loft([V(0, 0.9, Z(0.84)), V(0, 0.98, Z(0.45)), V(0, 1.02, Z(0.06))], [(-1, -0.03), (1, -0.03), (1, 0.03), (-1, 0.03)],
-             scales=[(0.17, 0.4), (0.16, 0.5), (0.12, 0.3)], mat="cloth", up=(1, 0, 0), samples=4, name="tabard_back")
+             scales=[(0.17, 0.4), (0.16, 0.5), (0.12, 0.3)], mat="cloth", up=(0, 1, 0), samples=4, name="tabard_back")
     ctx.loft([V(0.30, 0.68, Z(0.8)), V(0.34, 0.7, Z(0.5)), V(0.33, 0.7, Z(0.28))], [(-1, -0.03), (1, -0.03), (1, 0.03), (-1, 0.03)],
-             scales=[(0.07, 0.4), (0.08, 0.5), (0.05, 0.3)], mat="cloth", up=(0, 1, 0), samples=4, name="tabard_side")
+             scales=[(0.07, 0.4), (0.08, 0.5), (0.05, 0.3)], mat="cloth", up=(1, 0, 0), samples=4, name="tabard_side")
     ctx.kit.emblem(ctx.frame((0, 0.444, Z(1.02)), dir=(0, -1, 0), w=0.16, h=0.16))
     ctx.kit.joint(V(0, 0.45, Z(0.86)), axis=(1, 0, 0), r=0.02, length=0.05)
 
@@ -296,7 +296,7 @@ def build(ctx):
 
     # offering bowl on a stone drum
     with ctx.group() as bowl:
-        ctx.cyl((1.5, 0.75, 0.22), 0.2, 0.44, mat="primary", name="drum", verts=10)
+        ctx.cyl((1.5, 0.75, 0.22), 0.2, 0.44, r2=0.15, mat="primary", name="drum", verts=10)
         ctx.lathe((1.5, 0.75, 0.44), [(0.0, 0.0), (0.08, 0.0), (0.14, 0.05), (0.2, 0.12), (0.19, 0.125), (0.12, 0.06), (0.0, 0.04)],
                   mat="metal", name="bowl")
         ctx.cyl((1.5, 0.75, 0.49), 0.1, 0.012, mat="wax", name="oil", verts=10, bevel=0)
