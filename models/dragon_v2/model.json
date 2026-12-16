@@ -1,1802 +1,1820 @@
 {
- "name": "dragon_v2",
- "units": "m",
- "seed": 11,
- "part_budget": 8000,
- "subject": "creature",
- "notes": "Dark-fantasy western dragon, ~13.5 m nose to tail (10.8 head units), wingspan 14.7 m with the wings raised. Lunging pose: head low and forward, jaws open with ember light, forefeet clutching a rock outcrop, tail curling to its left. Z up, faces -Y, +X = left (_L). Shared anatomy in shared.py.",
- "bounds": {
-  "min": [
-   -7.35,
-   -5.999,
-   0.0
+  "name": "dragon_v2",
+  "units": "m",
+  "seed": 11,
+  "part_budget": 8000,
+  "subject": "creature",
+  "notes": "Dark-fantasy western dragon, ~13.5 m nose to tail (10.8 head units), wingspan 14.7 m with the wings raised. Lunging pose: head low and forward, jaws open with ember light, forefeet clutching a rock outcrop, tail curling to its left. Z up, faces -Y, +X = left (_L). Shared anatomy in shared.py.",
+  "bounds": {
+    "min": [
+      -7.35,
+      -5.999,
+      0.0
+    ],
+    "max": [
+      7.35,
+      4.836,
+      7.9
+    ]
+  },
+  "style": {
+    "preset": "dark_fantasy",
+    "palette": {
+      "primary": "#38322e",
+      "scale2": {
+        "color": "#221e1b",
+        "rough": 0.7
+      },
+      "scale3": {
+        "color": "#4b4139",
+        "rough": 0.8
+      },
+      "belly": {
+        "color": "#5e1c16",
+        "rough": 0.6
+      },
+      "membrane": {
+        "color": "#4c1612",
+        "rough": 0.65,
+        "sss": 0.25
+      },
+      "bone": {
+        "color": "#b3a487",
+        "rough": 0.7
+      },
+      "bone_dark": {
+        "color": "#5f5446",
+        "rough": 0.75
+      },
+      "teeth": {
+        "color": "#c9bc9f",
+        "rough": 0.5
+      },
+      "claw": {
+        "color": "#221e1c",
+        "rough": 0.35
+      },
+      "gum": {
+        "color": "#3a1512",
+        "rough": 0.5
+      },
+      "tongue": {
+        "color": "#5a1a1e",
+        "rough": 0.4
+      },
+      "glow": {
+        "color": "#ff6a1a",
+        "emit": 18.0
+      },
+      "stone": {
+        "color": "#4d4a45",
+        "rough": 0.9
+      },
+      "stone_dark": {
+        "color": "#2e2c29",
+        "rough": 0.9
+      },
+      "grass": {
+        "color": "#5b5238",
+        "rough": 0.9
+      }
+    },
+    "language": "Ancient, battle-scarred western dragon in grim realistic dark fantasy: near-black faceted armour scales with worn grey-brown edges, a dark crimson belly and wing membranes, pale bone horns, crest blades and spikes, black hooked talons, small ember-glowing eyes and fire in the throat. Heavy, menacing, believable anatomy (head-unit proportions in shared.py): wide wedge head with swept-back horns and a spiked frill, long arched neck, barrel chest, huge forelimbs, raised torn bat wings, long spiked tail. Decay and damage are the detail: chipped scales, a broken horn tip, torn membranes, scars. No cute rounding, no saturated colours except the embers."
+  },
+  "zones": [
+    {
+      "id": "head",
+      "label": "머리",
+      "bbox": {
+        "min": [
+          -1.013,
+          -5.899,
+          1.189
+        ],
+        "max": [
+          1.013,
+          -3.532,
+          3.537
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "skull",
+      "label": "두개골·주둥이",
+      "parent": "head",
+      "budget": 450,
+      "bbox": {
+        "min": [
+          -0.47,
+          -5.899,
+          1.651
+        ],
+        "max": [
+          0.47,
+          -4.199,
+          2.992
+        ]
+      },
+      "anchors": {
+        "skull_base": [
+          0.0,
+          -4.55,
+          2.45
+        ],
+        "jaw_hinge_L": [
+          0.27,
+          -4.599,
+          2.256
+        ],
+        "jaw_hinge_R": [
+          -0.27,
+          -4.599,
+          2.256
+        ],
+        "horn_root_L": [
+          0.17,
+          -4.857,
+          2.614
+        ],
+        "horn_root_R": [
+          -0.17,
+          -4.857,
+          2.614
+        ]
+      },
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0.0,
+              -4.842,
+              2.371
+            ],
+            "r": [
+              0.34,
+              0.36,
+              0.3
+            ]
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              0.0,
+              -5.065,
+              2.255
+            ],
+            "b": [
+              0.0,
+              -5.546,
+              2.032
+            ],
+            "r": 0.24,
+            "r2": 0.13
+          }
+        }
+      ],
+      "overlaps": [
+        "horns",
+        "jaw"
+      ],
+      "brief": "Upper head of an ancient, battle-scarred dark-fantasy dragon. Head frame: head_pt(fwd, side, up) from the skull base; the head points forward and 23 deg down, snout tip SNOUT_TIP, length 1.15 m. Wedge skull from smooth lofts: wide at the jaw hinges (half width 0.34, wider than the neck), a heavy brow ridge overhanging small deep-set eyes at EYE_L / mirrored (glowing 'glow' ember sphere r 0.045 with a dark slit pupil, a bone-plated lid), angular cheek plates, flared nostrils near the tip with dark insides, a row of small horn nubs along the snout ridge. Upper jaw open (the lower jaw is another zone, hinged at JAW_HINGE_L/R): the upper lip edge runs from the hinge to the snout tip; under it a row of long jagged 'teeth' fangs (bigger canines at the front, some chipped or broken), and a dark 'gum' strip. Cover the top and sides with faceted armour scales (shared.scale, SCALE_MATS), large on the brow and cheeks, small on the snout; 2-3 scars (missing scales, a groove with 'belly' red inside). Leave the horn roots HORN_ROOT_L/R clear: the horns zone builds them."
+    },
+    {
+      "id": "jaw",
+      "label": "아래턱·입속",
+      "parent": "head",
+      "budget": 350,
+      "bbox": {
+        "min": [
+          -0.48,
+          -5.327,
+          1.189
+        ],
+        "max": [
+          0.48,
+          -4.308,
+          2.549
+        ]
+      },
+      "anchors": {
+        "jaw_hinge_L": [
+          0.27,
+          -4.599,
+          2.256
+        ],
+        "jaw_hinge_R": [
+          -0.27,
+          -4.599,
+          2.256
+        ],
+        "chin": [
+          0.0,
+          -5.147,
+          1.419
+        ]
+      },
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0.0,
+              -4.653,
+              2.172
+            ],
+            "b": [
+              0.0,
+              -5.147,
+              1.419
+            ],
+            "r": 0.25,
+            "r2": 0.1
+          }
+        }
+      ],
+      "overlaps": [
+        "neck_upper",
+        "horns"
+      ],
+      "brief": "Lower jaw, wide open (HEAD['mouth_open_deg'] = 34 deg, direction shared.jaw_dir()), from the hinges JAW_HINGE_L/R (both sides, inside the neck outline) to the chin CHIN. Narrow V-shaped mandible lofts that meet at the chin; a row of jagged 'teeth' on each side (fangs at the front); inside the mouth a dark 'gum' floor, a forked dark-red 'tongue' curling up, and an ember glow deep in the throat (several 'glow' spheres / a lofted glowing throat core at the hinge end, so light spills out of the mouth). Under the jaw: throat plates ('belly' material, transverse, overlapping) and a fringe of bone spikes along each jaw line pointing back, longest at the hinge. Scales on the outer sides. Do not build anything behind the hinges (the neck is there)."
+    },
+    {
+      "id": "horns",
+      "label": "뿔·프릴",
+      "parent": "head",
+      "budget": 440,
+      "bbox": {
+        "min": [
+          -1.013,
+          -5.137,
+          1.978
+        ],
+        "max": [
+          1.013,
+          -3.532,
+          3.537
+        ]
+      },
+      "anchors": {
+        "horn_root_L": [
+          0.17,
+          -4.857,
+          2.614
+        ],
+        "horn_root_R": [
+          -0.17,
+          -4.857,
+          2.614
+        ]
+      },
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0.17,
+              -4.857,
+              2.614
+            ],
+            "b": [
+              0.733,
+              -3.812,
+              3.257
+            ],
+            "r": 0.13,
+            "r2": 0.03
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              -0.17,
+              -4.857,
+              2.614
+            ],
+            "b": [
+              -0.733,
+              -3.812,
+              3.257
+            ],
+            "r": 0.13,
+            "r2": 0.03
+          }
+        }
+      ],
+      "overlaps": [
+        "neck_upper"
+      ],
+      "brief": "Horns and crown of the head. Two big swept-back horns from HORN_ROOT_L and its mirror (shared.horn, length ~1.35 m, root radius 0.13, curl back and slightly outwards past the back of the skull, see the proxy capsules), with growth ridges ('bone_dark' rings); the left horn's tip is broken off (a jagged stump) - asymmetry from old battles. Behind them a crown: 4-6 smaller swept spikes each side along the back of the skull, and a frill of blade spikes (spike(..., flat=0.35)) fanning back from behind each jaw hinge along the cheek. 'bone' material with 'bone_dark' tips/rings. Build both sides in this zone (for s in ctx.sym())."
+    },
+    {
+      "id": "neck",
+      "label": "목",
+      "bbox": {
+        "min": [
+          -0.799,
+          -5.048,
+          2.078
+        ],
+        "max": [
+          0.799,
+          -1.586,
+          4.2
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "neck_upper",
+      "label": "목 위쪽",
+      "parent": "neck",
+      "budget": 400,
+      "bbox": {
+        "min": [
+          -0.531,
+          -5.048,
+          2.112
+        ],
+        "max": [
+          0.531,
+          -3.292,
+          4.081
+        ]
+      },
+      "anchors": {
+        "skull_base": [
+          0.0,
+          -4.55,
+          2.45
+        ],
+        "neck_mid": [
+          0.0,
+          -3.419,
+          3.218
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.0,
+                -4.55,
+                2.45
+              ],
+              [
+                0.0,
+                -4.431,
+                2.578
+              ],
+              [
+                0.0,
+                -4.314,
+                2.709
+              ],
+              [
+                0.0,
+                -4.193,
+                2.834
+              ],
+              [
+                0.0,
+                -4.057,
+                2.945
+              ],
+              [
+                0.0,
+                -3.908,
+                3.037
+              ],
+              [
+                0.0,
+                -3.752,
+                3.116
+              ],
+              [
+                0.0,
+                -3.589,
+                3.178
+              ],
+              [
+                0.0,
+                -3.419,
+                3.218
+              ]
+            ],
+            "r": [
+              0.274,
+              0.278,
+              0.289,
+              0.302,
+              0.315,
+              0.324,
+              0.327,
+              0.343,
+              0.372
+            ]
+          }
+        }
+      ],
+      "brief": "Upper neck (s 0-1.4 m from the skull base), arched like a drawn bow. body_segment for the tube; armour scales over the back and sides (scale_band, angles roughly -40..220), throat plates underneath (belly_plates, 'belly'), the dorsal crest along the top (dorsal_crest: blade spikes growing from 0.22 to ~0.37 m), and 2-3 rows of small spikes along each side of the neck. One old wound: a gash with 'belly'-red inside and a few missing scales."
+    },
+    {
+      "id": "neck_lower",
+      "label": "목 아래쪽",
+      "parent": "neck",
+      "budget": 400,
+      "bbox": {
+        "min": [
+          -0.795,
+          -3.647,
+          2.109
+        ],
+        "max": [
+          0.795,
+          -1.58,
+          4.199
+        ]
+      },
+      "anchors": {
+        "neck_mid": [
+          0.0,
+          -3.419,
+          3.218
+        ],
+        "neck_base": [
+          0.0,
+          -2.134,
+          2.744
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.0,
+                -3.419,
+                3.218
+              ],
+              [
+                0.0,
+                -3.244,
+                3.223
+              ],
+              [
+                0.0,
+                -3.071,
+                3.199
+              ],
+              [
+                0.0,
+                -2.902,
+                3.153
+              ],
+              [
+                0.0,
+                -2.737,
+                3.095
+              ],
+              [
+                0.0,
+                -2.582,
+                3.014
+              ],
+              [
+                0.0,
+                -2.437,
+                2.917
+              ],
+              [
+                0.0,
+                -2.29,
+                2.821
+              ],
+              [
+                0.0,
+                -2.134,
+                2.744
+              ]
+            ],
+            "r": [
+              0.372,
+              0.406,
+              0.436,
+              0.454,
+              0.463,
+              0.5,
+              0.551,
+              0.596,
+              0.615
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "fore_arm_L",
+        "wing_arm_L",
+        "wing_membrane_L"
+      ],
+      "brief": "Lower neck (s 1.4-2.8 m), thickening into the chest. body_segment; heavier scales than the upper neck (bigger towards the chest), throat plates continuing underneath (belly_plates), dorsal crest 0.37-0.45 m, side spike rows. Heavy neck muscle masses on both sides near the base (shared.muscle, flattened) under the scales."
+    },
+    {
+      "id": "torso",
+      "label": "몸통",
+      "bbox": {
+        "min": [
+          -1.08,
+          -2.476,
+          1.636
+        ],
+        "max": [
+          1.08,
+          2.134,
+          4.037
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "chest",
+      "label": "가슴·어깨",
+      "parent": "torso",
+      "budget": 550,
+      "bbox": {
+        "min": [
+          -1.08,
+          -2.476,
+          1.636
+        ],
+        "max": [
+          1.08,
+          -0.223,
+          4.037
+        ]
+      },
+      "anchors": {
+        "neck_base": [
+          0.0,
+          -2.134,
+          2.744
+        ],
+        "waist": [
+          0.0,
+          -0.361,
+          2.479
+        ],
+        "shoulder_L": [
+          0.62,
+          -1.75,
+          2.25
+        ],
+        "shoulder_R": [
+          -0.62,
+          -1.75,
+          2.25
+        ],
+        "wing_root_L": [
+          0.55,
+          -1.45,
+          3.05
+        ],
+        "wing_root_R": [
+          -0.55,
+          -1.45,
+          3.05
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.0,
+                -2.134,
+                2.744
+              ],
+              [
+                0.0,
+                -1.919,
+                2.675
+              ],
+              [
+                0.0,
+                -1.7,
+                2.625
+              ],
+              [
+                0.0,
+                -1.479,
+                2.585
+              ],
+              [
+                0.0,
+                -1.257,
+                2.548
+              ],
+              [
+                0.0,
+                -1.034,
+                2.518
+              ],
+              [
+                0.0,
+                -0.81,
+                2.494
+              ],
+              [
+                0.0,
+                -0.585,
+                2.479
+              ],
+              [
+                0.0,
+                -0.361,
+                2.479
+              ]
+            ],
+            "r": [
+              0.615,
+              0.664,
+              0.746,
+              0.772,
+              0.786,
+              0.807,
+              0.819,
+              0.813,
+              0.789
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "fore_arm_L",
+        "fore_arm_R",
+        "wing_arm_L",
+        "wing_arm_R",
+        "wing_membrane_L"
+      ],
+      "brief": "Chest and shoulders (s 2.8-4.6 m): a deep barrel chest (the deepest point of the body). body_segment; big muscle masses for the pectorals and the shoulders where the forelegs attach at shoulder_L/R and the wing roots at wing_root_L/R (bulges, then scales over them); large armour scales on the back and flanks (scale_band, 3 materials), big transverse crimson belly plates underneath (belly_plates), the tallest part of the dorsal crest (up to 0.55 m) with side rows. Battle damage: a broken crest blade, a few missing scales with crimson flesh showing."
+    },
+    {
+      "id": "torso_rear",
+      "label": "등·엉덩이",
+      "parent": "torso",
+      "budget": 500,
+      "bbox": {
+        "min": [
+          -1.045,
+          -0.513,
+          1.653
+        ],
+        "max": [
+          1.045,
+          2.134,
+          3.88
+        ]
+      },
+      "anchors": {
+        "waist": [
+          0.0,
+          -0.361,
+          2.479
+        ],
+        "tail_root": [
+          -0.011,
+          1.593,
+          2.269
+        ],
+        "hip_L": [
+          0.62,
+          0.95,
+          2.18
+        ],
+        "hip_R": [
+          -0.62,
+          0.95,
+          2.18
+        ],
+        "wing_body_L": [
+          0.58,
+          0.9,
+          2.9
+        ],
+        "wing_body_R": [
+          -0.58,
+          0.9,
+          2.9
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.0,
+                -0.361,
+                2.479
+              ],
+              [
+                0.0,
+                -0.111,
+                2.489
+              ],
+              [
+                0.0,
+                0.139,
+                2.499
+              ],
+              [
+                0.0,
+                0.389,
+                2.499
+              ],
+              [
+                0.0,
+                0.639,
+                2.5
+              ],
+              [
+                0.0,
+                0.889,
+                2.493
+              ],
+              [
+                0.0,
+                1.137,
+                2.464
+              ],
+              [
+                -0.004,
+                1.375,
+                2.39
+              ],
+              [
+                -0.011,
+                1.593,
+                2.269
+              ]
+            ],
+            "r": [
+              0.789,
+              0.758,
+              0.735,
+              0.729,
+              0.713,
+              0.694,
+              0.685,
+              0.643,
+              0.563
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "hindleg_L",
+        "hindleg_R",
+        "wing_membrane_L",
+        "wing_membrane_R",
+        "wing_arm_L"
+      ],
+      "brief": "Back, waist and hips (s 4.6-6.6 m). body_segment; hip muscle masses where the hind legs attach (hip_L/R); scales (scale_band), belly plates underneath, dorsal crest 0.46 -> 0.36 m with side rows; ridges of bigger scales over the hips. The wing membranes' trailing edges meet the flanks at wing_body_L/R: add a small fold of skin/scales there."
+    },
+    {
+      "id": "tail",
+      "label": "꼬리",
+      "bbox": {
+        "min": [
+          -0.801,
+          1.188,
+          0.0
+        ],
+        "max": [
+          3.394,
+          4.736,
+          3.165
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "tail_base",
+      "label": "꼬리 뿌리",
+      "parent": "tail",
+      "budget": 350,
+      "bbox": {
+        "min": [
+          -0.801,
+          1.188,
+          0.794
+        ],
+        "max": [
+          0.818,
+          3.521,
+          3.165
+        ]
+      },
+      "anchors": {
+        "tail_root": [
+          -0.011,
+          1.593,
+          2.269
+        ],
+        "tail_mid": [
+          0.363,
+          3.171,
+          1.125
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                -0.011,
+                1.593,
+                2.269
+              ],
+              [
+                -0.004,
+                1.802,
+                2.131
+              ],
+              [
+                0.017,
+                2.011,
+                1.995
+              ],
+              [
+                0.042,
+                2.215,
+                1.854
+              ],
+              [
+                0.076,
+                2.417,
+                1.709
+              ],
+              [
+                0.123,
+                2.614,
+                1.564
+              ],
+              [
+                0.189,
+                2.807,
+                1.419
+              ],
+              [
+                0.269,
+                2.992,
+                1.271
+              ],
+              [
+                0.363,
+                3.171,
+                1.125
+              ]
+            ],
+            "r": [
+              0.563,
+              0.508,
+              0.492,
+              0.448,
+              0.395,
+              0.355,
+              0.346,
+              0.33,
+              0.303
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "hindleg_L"
+      ],
+      "brief": "Tail root (s 6.6-8.6 m), sweeping down from the hips. body_segment; scales in rings (scale_band all around, belly plates underneath), dorsal crest 0.36 -> 0.24 with side rows, and a row of shorter spikes along each side of the tail."
+    },
+    {
+      "id": "tail_mid",
+      "label": "꼬리 중간",
+      "parent": "tail",
+      "budget": 300,
+      "bbox": {
+        "min": [
+          -0.105,
+          2.801,
+          0.036
+        ],
+        "max": [
+          1.761,
+          4.564,
+          1.689
+        ]
+      },
+      "anchors": {
+        "tail_mid": [
+          0.363,
+          3.171,
+          1.125
+        ],
+        "tail_end": [
+          1.623,
+          4.278,
+          0.321
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.363,
+                3.171,
+                1.125
+              ],
+              [
+                0.467,
+                3.337,
+                0.99
+              ],
+              [
+                0.588,
+                3.497,
+                0.863
+              ],
+              [
+                0.724,
+                3.651,
+                0.744
+              ],
+              [
+                0.875,
+                3.797,
+                0.633
+              ],
+              [
+                1.039,
+                3.935,
+                0.531
+              ],
+              [
+                1.219,
+                4.062,
+                0.442
+              ],
+              [
+                1.414,
+                4.177,
+                0.373
+              ],
+              [
+                1.623,
+                4.278,
+                0.321
+              ]
+            ],
+            "r": [
+              0.303,
+              0.274,
+              0.246,
+              0.227,
+              0.221,
+              0.212,
+              0.193,
+              0.17,
+              0.147
+            ]
+          }
+        }
+      ],
+      "brief": "Middle of the tail (s 8.6-10.5 m), lying near the ground and curving to the dragon's left. body_segment; scales, belly plates, crest 0.24 -> 0.14, side spikes; it rests just above the ground (lowest surface ~0.05-0.1 m up: never below z 0)."
+    },
+    {
+      "id": "tail_tip",
+      "label": "꼬리 끝",
+      "parent": "tail",
+      "budget": 280,
+      "bbox": {
+        "min": [
+          1.41,
+          3.8,
+          0.0
+        ],
+        "max": [
+          3.427,
+          4.735,
+          0.728
+        ]
+      },
+      "anchors": {
+        "tail_end": [
+          1.623,
+          4.278,
+          0.321
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                1.623,
+                4.278,
+                0.321
+              ],
+              [
+                1.836,
+                4.358,
+                0.279
+              ],
+              [
+                2.058,
+                4.41,
+                0.24
+              ],
+              [
+                2.287,
+                4.426,
+                0.211
+              ],
+              [
+                2.517,
+                4.407,
+                0.19
+              ],
+              [
+                2.741,
+                4.353,
+                0.171
+              ],
+              [
+                2.944,
+                4.245,
+                0.151
+              ],
+              [
+                3.122,
+                4.098,
+                0.136
+              ],
+              [
+                3.3,
+                3.95,
+                0.12
+              ]
+            ],
+            "r": [
+              0.147,
+              0.129,
+              0.121,
+              0.12,
+              0.12,
+              0.12,
+              0.12,
+              0.07,
+              0.018
+            ]
+          }
+        }
+      ],
+      "brief": "Tail tip (s 10.5 m to the end), curling forward on the ground. body_segment; small scales, crest 0.14 -> 0.07, and at the very end a cluster of 5-7 jagged bone blades (a spiked mace-like tip, not a spade), a couple broken. Stay above z 0."
+    },
+    {
+      "id": "fore_L",
+      "label": "왼 앞다리",
+      "bbox": {
+        "min": [
+          0.06,
+          -3.5,
+          0.3
+        ],
+        "max": [
+          1.55,
+          -0.94,
+          2.81
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "fore_arm_L",
+      "label": "왼 앞다리 팔",
+      "parent": "fore_L",
+      "budget": 300,
+      "bbox": {
+        "min": [
+          0.06,
+          -2.84,
+          0.69
+        ],
+        "max": [
+          1.34,
+          -0.94,
+          2.81
+        ]
+      },
+      "anchors": {
+        "shoulder_L": [
+          0.62,
+          -1.75,
+          2.25
+        ],
+        "wrist_L": [
+          1.05,
+          -2.55,
+          0.98
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.62,
+                -1.75,
+                2.25
+              ],
+              [
+                0.98,
+                -1.3,
+                1.28
+              ],
+              [
+                1.05,
+                -2.55,
+                0.98
+              ]
+            ],
+            "r": [
+              0.46,
+              0.26,
+              0.19
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "rocks"
+      ],
+      "brief": "Left foreleg from the shoulder to the wrist (FORE_L: shoulder -> elbow -> wrist, radii 0.46/0.26/0.19). HEAVY forelimb: limb() lofts for upper arm and forearm, big muscle masses (biceps/triceps, forearm), a bony elbow spur pointing back, armour scales in bands around both segments (bigger on the outside), a few spikes on the back of the forearm. It continues the chest's shoulder bulge at shoulder_L and ends at wrist_L where the forefoot zone starts."
+    },
+    {
+      "id": "forefoot_L",
+      "label": "왼 앞발",
+      "parent": "fore_L",
+      "budget": 280,
+      "bbox": {
+        "min": [
+          0.55,
+          -3.5,
+          0.3
+        ],
+        "max": [
+          1.55,
+          -2.25,
+          1.28
+        ]
+      },
+      "rests_on": [
+        "rocks"
+      ],
+      "anchors": {
+        "wrist_L": [
+          1.05,
+          -2.55,
+          0.98
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                1.05,
+                -2.55,
+                0.98
+              ],
+              [
+                1.08,
+                -2.85,
+                0.8
+              ]
+            ],
+            "r": [
+              0.19,
+              0.2
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              1.08,
+              -3.05,
+              0.8
+            ],
+            "r": [
+              0.32,
+              0.36,
+              0.13
+            ]
+          }
+        }
+      ],
+      "brief": "Left front foot gripping the rock outcrop (zone rocks, top ~0.75 m; use ctx.surface_top / place_on to sit the palm and toes on it). From wrist_L: a thick palm (FORE_L palm), 4 long fingers spread forward and curling over the rock's front edge, each of 3 segments with knuckle pads and scales, ending in long hooked black talons ('claw', length 0.25-0.35 m, claw()), plus a dew claw at the back. Heavy, menacing hands: the claws dig in (a few small rock chips around them in 'stone')."
+    },
+    {
+      "id": "fore_R",
+      "label": "오른 앞다리",
+      "mirror_of": "fore_L",
+      "bbox": {
+        "min": [
+          -1.55,
+          -3.5,
+          0.3
+        ],
+        "max": [
+          -0.06,
+          -0.94,
+          2.81
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "hind_L",
+      "label": "왼 뒷다리",
+      "bbox": {
+        "min": [
+          -0.04,
+          -0.28,
+          0.0
+        ],
+        "max": [
+          1.55,
+          1.61,
+          2.84
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "hindleg_L",
+      "label": "왼 뒷다리 허벅지·정강이",
+      "parent": "hind_L",
+      "budget": 320,
+      "bbox": {
+        "min": [
+          -0.04,
+          -0.28,
+          0.35
+        ],
+        "max": [
+          1.45,
+          1.61,
+          2.84
+        ]
+      },
+      "anchors": {
+        "hip_L": [
+          0.62,
+          0.95,
+          2.18
+        ],
+        "hock_L": [
+          1.05,
+          1.22,
+          0.62
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.62,
+                0.95,
+                2.18
+              ],
+              [
+                1.05,
+                0.12,
+                1.35
+              ],
+              [
+                1.05,
+                1.22,
+                0.62
+              ]
+            ],
+            "r": [
+              0.56,
+              0.3,
+              0.17
+            ]
+          }
+        }
+      ],
+      "brief": "Left hind leg, thigh and shin (HIND_L: hip -> knee -> hock, radii 0.56/0.3/0.17): huge thigh muscle mass, a digitigrade shin angling back to the hock, limb() lofts plus muscle(); scales in bands, a spur at the hock, ridge scales on the front of the shin. Ends at hock_L where the hind foot starts."
+    },
+    {
+      "id": "hindfoot_L",
+      "label": "왼 뒷발",
+      "parent": "hind_L",
+      "budget": 250,
+      "bbox": {
+        "min": [
+          0.55,
+          -0.05,
+          0.0
+        ],
+        "max": [
+          1.55,
+          1.45,
+          0.85
+        ]
+      },
+      "anchors": {
+        "hock_L": [
+          1.05,
+          1.22,
+          0.62
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                1.05,
+                1.22,
+                0.62
+              ],
+              [
+                1.05,
+                0.78,
+                0.1
+              ]
+            ],
+            "r": [
+              0.17,
+              0.17
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              1.05,
+              0.53,
+              0.12
+            ],
+            "r": [
+              0.3,
+              0.36,
+              0.11
+            ]
+          }
+        }
+      ],
+      "brief": "Left hind foot on the ground (z 0): from hock_L down the metatarsus to the ball of the foot (HIND_L ball), 4 toes spread forward (3 long, 1 short at the back) with pads, scales and black hooked talons ('claw') that touch the ground. Nothing below z 0."
+    },
+    {
+      "id": "hind_R",
+      "label": "오른 뒷다리",
+      "mirror_of": "hind_L",
+      "bbox": {
+        "min": [
+          -1.55,
+          -0.28,
+          0.0
+        ],
+        "max": [
+          0.04,
+          1.61,
+          2.84
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "wing_L",
+      "label": "왼 날개",
+      "bbox": {
+        "min": [
+          0.3,
+          -2.7,
+          2.65
+        ],
+        "max": [
+          7.25,
+          1.45,
+          7.8
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "wing_arm_L",
+      "label": "왼 날개 뼈대",
+      "parent": "wing_L",
+      "budget": 400,
+      "bbox": {
+        "min": [
+          0.3,
+          -2.7,
+          2.65
+        ],
+        "max": [
+          7.25,
+          1.45,
+          7.8
+        ]
+      },
+      "anchors": {
+        "wing_root_L": [
+          0.55,
+          -1.45,
+          3.05
+        ],
+        "wrist_L": [
+          3.0,
+          -2.0,
+          6.0
+        ]
+      },
+      "proxy": [
+        {
+          "tube": {
+            "points": [
+              [
+                0.55,
+                -1.45,
+                3.05
+              ],
+              [
+                1.8,
+                -1.0,
+                4.5
+              ],
+              [
+                3.0,
+                -2.0,
+                6.0
+              ]
+            ],
+            "r": [
+              0.17,
+              0.12,
+              0.08
+            ]
+          }
+        },
+        {
+          "tube": {
+            "points": [
+              [
+                3.0,
+                -2.0,
+                6.0
+              ],
+              [
+                4.0,
+                -1.9,
+                7.0
+              ],
+              [
+                4.95,
+                -1.3,
+                7.55
+              ]
+            ],
+            "r": [
+              0.065,
+              0.045,
+              0.02
+            ]
+          }
+        },
+        {
+          "tube": {
+            "points": [
+              [
+                3.0,
+                -2.0,
+                6.0
+              ],
+              [
+                4.7,
+                -1.3,
+                6.7
+              ],
+              [
+                7.0,
+                -0.1,
+                6.45
+              ]
+            ],
+            "r": [
+              0.065,
+              0.045,
+              0.02
+            ]
+          }
+        },
+        {
+          "tube": {
+            "points": [
+              [
+                3.0,
+                -2.0,
+                6.0
+              ],
+              [
+                4.6,
+                -0.6,
+                5.5
+              ],
+              [
+                6.5,
+                1.0,
+                4.3
+              ]
+            ],
+            "r": [
+              0.065,
+              0.045,
+              0.02
+            ]
+          }
+        },
+        {
+          "tube": {
+            "points": [
+              [
+                3.0,
+                -2.0,
+                6.0
+              ],
+              [
+                3.9,
+                -0.5,
+                4.6
+              ],
+              [
+                4.8,
+                1.2,
+                3.0
+              ]
+            ],
+            "r": [
+              0.065,
+              0.045,
+              0.02
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "wing_membrane_L"
+      ],
+      "brief": "Left wing skeleton, raised high (WING_L: root -> elbow -> wrist, then 4 fingers; wing_bone_points). Bones as limb() lofts with knobbly joints (bigger spheres at elbow, wrist and each knuckle), scales on the arm bones, a big hooked thumb claw at the wrist (WING_L thumb), small claws at the knuckles, finger bones thinning to sharp tips ('bone' at the tips). Arm bones in 'primary' with scales; fingers 'scale2'. Leave the skin to the membrane zone."
+    },
+    {
+      "id": "wing_membrane_L",
+      "label": "왼 날개 막",
+      "parent": "wing_L",
+      "budget": 400,
+      "bbox": {
+        "min": [
+          0.3,
+          -2.7,
+          2.65
+        ],
+        "max": [
+          7.25,
+          1.45,
+          7.8
+        ]
+      },
+      "anchors": {
+        "wing_body_L": [
+          0.58,
+          0.9,
+          2.9
+        ]
+      },
+      "proxy": [
+        {
+          "plane": {
+            "points": [
+              [
+                0.55,
+                -1.45,
+                3.05
+              ],
+              [
+                1.8,
+                -1.0,
+                4.5
+              ],
+              [
+                3.0,
+                -2.0,
+                6.0
+              ],
+              [
+                4.95,
+                -1.3,
+                7.55
+              ],
+              [
+                7.0,
+                -0.1,
+                6.45
+              ],
+              [
+                6.5,
+                1.0,
+                4.3
+              ],
+              [
+                4.8,
+                1.2,
+                3.0
+              ],
+              [
+                0.58,
+                0.9,
+                2.9
+              ]
+            ],
+            "t": 0.03
+          }
+        }
+      ],
+      "overlaps": [
+        "wing_arm_L",
+        "hindleg_L"
+      ],
+      "brief": "Left wing membrane: dark crimson 'membrane' skin stretched between the arm and the 4 finger bones and down to the flank at wing_body_L (WING_L; fill the proxy plane). Panels between each pair of fingers with a scalloped (concave) trailing edge, like a bat wing; thickness ~3 cm; veins as thin raised 'scale2' lofts branching from the bones; ancient damage: 3-5 ragged tears and holes with frayed edges, one big rip in the rear panel. Build the panels as lofts or grids that follow the bones, slightly sagging."
+    },
+    {
+      "id": "wing_R",
+      "label": "오른 날개",
+      "mirror_of": "wing_L",
+      "bbox": {
+        "min": [
+          -7.25,
+          -2.7,
+          2.65
+        ],
+        "max": [
+          -0.3,
+          1.45,
+          7.8
+        ]
+      },
+      "anchors": {}
+    },
+    {
+      "id": "rocks",
+      "label": "바위 언덕",
+      "budget": 250,
+      "bbox": {
+        "min": [
+          -2.4,
+          -4.9,
+          0.0
+        ],
+        "max": [
+          2.4,
+          -1.5,
+          1.0
+        ]
+      },
+      "anchors": {},
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.0,
+              -3.1,
+              0.37
+            ],
+            "size": [
+              3.4,
+              2.4,
+              0.74
+            ]
+          }
+        }
+      ],
+      "brief": "A jagged dark rock outcrop under the dragon's forefeet: top plateau ~0.75 m high (y -4.3..-2.2), broken cliff edges falling to the ground at the front, made of 5-9 big tilted angular blocks ('stone', a few 'stone_dark' faces), cracks, rubble and a scatter of pebbles at the base, a few old bones and a broken skull ('bone') of past victims, a little dead grass. Use ctx.texture(part, 'rock') on 2-4 of the biggest blocks (keep faces under 150k). Leave the plateau top flat enough to stand on."
+    }
   ],
-  "max": [
-   7.35,
-   4.836,
-   7.9
+  "connections": [
+    {
+      "a": "skull.skull_base",
+      "b": "neck_upper.skull_base",
+      "kind": "branch"
+    },
+    {
+      "a": "jaw.jaw_hinge_L",
+      "b": "skull.jaw_hinge_L",
+      "kind": "hinge"
+    },
+    {
+      "a": "horns.horn_root_L",
+      "b": "skull.horn_root_L",
+      "kind": "branch"
+    },
+    {
+      "a": "neck_upper.neck_mid",
+      "b": "neck_lower.neck_mid"
+    },
+    {
+      "a": "neck_lower.neck_base",
+      "b": "chest.neck_base"
+    },
+    {
+      "a": "chest.waist",
+      "b": "torso_rear.waist"
+    },
+    {
+      "a": "torso_rear.tail_root",
+      "b": "tail_base.tail_root"
+    },
+    {
+      "a": "tail_base.tail_mid",
+      "b": "tail_mid.tail_mid"
+    },
+    {
+      "a": "tail_mid.tail_end",
+      "b": "tail_tip.tail_end"
+    },
+    {
+      "a": "chest.shoulder_L",
+      "b": "fore_arm_L.shoulder_L",
+      "kind": "branch"
+    },
+    {
+      "a": "fore_arm_L.wrist_L",
+      "b": "forefoot_L.wrist_L"
+    },
+    {
+      "a": "torso_rear.hip_L",
+      "b": "hindleg_L.hip_L",
+      "kind": "branch"
+    },
+    {
+      "a": "hindleg_L.hock_L",
+      "b": "hindfoot_L.hock_L"
+    },
+    {
+      "a": "chest.wing_root_L",
+      "b": "wing_arm_L.wing_root_L",
+      "kind": "branch"
+    },
+    {
+      "a": "torso_rear.wing_body_L",
+      "b": "wing_membrane_L.wing_body_L",
+      "kind": "branch"
+    }
+  ],
+  "finish": [
+    {
+      "id": "scale_fill",
+      "budget": 1200,
+      "targets": [
+        "neck_upper",
+        "neck_lower",
+        "chest",
+        "torso_rear",
+        "tail_base",
+        "tail_mid",
+        "tail_tip",
+        "fore_L",
+        "fore_R",
+        "hind_L",
+        "hind_R"
+      ],
+      "brief": "Cover the bare skin at zone seams and on bare muscle masses with the body's own scales (ctx.bare_spots)."
+    },
+    {
+      "id": "relics",
+      "budget": 220,
+      "targets": [
+        "chest",
+        "torso_rear",
+        "neck_lower",
+        "tail_base",
+        "fore_L",
+        "fore_R",
+        "rocks"
+      ],
+      "brief": "Relics of old battles on the dragon (read-only targets, add new parts on top): 3-4 broken spears and 2 swords stuck in its back and flank at shallow angles (shafts 'secondary' wood, blades and heads 'metal', some snapped), a dozen arrows in the neck and chest, a length of rusted chain ('metal', ~25 links) wrapped once around the left foreleg and trailing onto the rock, a torn banner rag ('accent') caught on a crest blade. Use ctx.find / zone_parts and surface points (ray casts) so every weapon enters the surface. Keep it sparse: tells a story, does not cover the scales."
+    }
   ]
- },
- "style": {
-  "preset": "dark_fantasy",
-  "palette": {
-   "primary": "#38322e",
-   "scale2": {
-    "color": "#221e1b",
-    "rough": 0.7
-   },
-   "scale3": {
-    "color": "#4b4139",
-    "rough": 0.8
-   },
-   "belly": {
-    "color": "#5e1c16",
-    "rough": 0.6
-   },
-   "membrane": {
-    "color": "#4c1612",
-    "rough": 0.65,
-    "sss": 0.25
-   },
-   "bone": {
-    "color": "#b3a487",
-    "rough": 0.7
-   },
-   "bone_dark": {
-    "color": "#5f5446",
-    "rough": 0.75
-   },
-   "teeth": {
-    "color": "#c9bc9f",
-    "rough": 0.5
-   },
-   "claw": {
-    "color": "#221e1c",
-    "rough": 0.35
-   },
-   "gum": {
-    "color": "#3a1512",
-    "rough": 0.5
-   },
-   "tongue": {
-    "color": "#5a1a1e",
-    "rough": 0.4
-   },
-   "glow": {
-    "color": "#ff6a1a",
-    "emit": 18.0
-   },
-   "stone": {
-    "color": "#4d4a45",
-    "rough": 0.9
-   },
-   "stone_dark": {
-    "color": "#2e2c29",
-    "rough": 0.9
-   },
-   "grass": {
-    "color": "#5b5238",
-    "rough": 0.9
-   }
-  },
-  "language": "Ancient, battle-scarred western dragon in grim realistic dark fantasy: near-black faceted armour scales with worn grey-brown edges, a dark crimson belly and wing membranes, pale bone horns, crest blades and spikes, black hooked talons, small ember-glowing eyes and fire in the throat. Heavy, menacing, believable anatomy (head-unit proportions in shared.py): wide wedge head with swept-back horns and a spiked frill, long arched neck, barrel chest, huge forelimbs, raised torn bat wings, long spiked tail. Decay and damage are the detail: chipped scales, a broken horn tip, torn membranes, scars. No cute rounding, no saturated colours except the embers."
- },
- "zones": [
-  {
-   "id": "head",
-   "label": "머리",
-   "bbox": {
-    "min": [
-     -1.013,
-     -5.899,
-     1.189
-    ],
-    "max": [
-     1.013,
-     -3.532,
-     3.537
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "skull",
-   "label": "두개골·주둥이",
-   "parent": "head",
-   "budget": 450,
-   "bbox": {
-    "min": [
-     -0.47,
-     -5.899,
-     1.651
-    ],
-    "max": [
-     0.47,
-     -4.199,
-     2.992
-    ]
-   },
-   "anchors": {
-    "skull_base": [
-     0.0,
-     -4.55,
-     2.45
-    ],
-    "jaw_hinge_L": [
-     0.27,
-     -4.599,
-     2.256
-    ],
-    "jaw_hinge_R": [
-     -0.27,
-     -4.599,
-     2.256
-    ],
-    "horn_root_L": [
-     0.17,
-     -4.857,
-     2.614
-    ],
-    "horn_root_R": [
-     -0.17,
-     -4.857,
-     2.614
-    ]
-   },
-   "proxy": [
-    {
-     "ellipsoid": {
-      "c": [
-       0.0,
-       -4.842,
-       2.371
-      ],
-      "r": [
-       0.34,
-       0.36,
-       0.3
-      ]
-     }
-    },
-    {
-     "capsule": {
-      "a": [
-       0.0,
-       -5.065,
-       2.255
-      ],
-      "b": [
-       0.0,
-       -5.546,
-       2.032
-      ],
-      "r": 0.24,
-      "r2": 0.13
-     }
-    }
-   ],
-   "overlaps": [
-    "horns",
-    "jaw"
-   ],
-   "brief": "Upper head of an ancient, battle-scarred dark-fantasy dragon. Head frame: head_pt(fwd, side, up) from the skull base; the head points forward and 23 deg down, snout tip SNOUT_TIP, length 1.15 m. Wedge skull from smooth lofts: wide at the jaw hinges (half width 0.34, wider than the neck), a heavy brow ridge overhanging small deep-set eyes at EYE_L / mirrored (glowing 'glow' ember sphere r 0.045 with a dark slit pupil, a bone-plated lid), angular cheek plates, flared nostrils near the tip with dark insides, a row of small horn nubs along the snout ridge. Upper jaw open (the lower jaw is another zone, hinged at JAW_HINGE_L/R): the upper lip edge runs from the hinge to the snout tip; under it a row of long jagged 'teeth' fangs (bigger canines at the front, some chipped or broken), and a dark 'gum' strip. Cover the top and sides with faceted armour scales (shared.scale, SCALE_MATS), large on the brow and cheeks, small on the snout; 2-3 scars (missing scales, a groove with 'belly' red inside). Leave the horn roots HORN_ROOT_L/R clear: the horns zone builds them."
-  },
-  {
-   "id": "jaw",
-   "label": "아래턱·입속",
-   "parent": "head",
-   "budget": 350,
-   "bbox": {
-    "min": [
-     -0.48,
-     -5.327,
-     1.189
-    ],
-    "max": [
-     0.48,
-     -4.308,
-     2.549
-    ]
-   },
-   "anchors": {
-    "jaw_hinge_L": [
-     0.27,
-     -4.599,
-     2.256
-    ],
-    "jaw_hinge_R": [
-     -0.27,
-     -4.599,
-     2.256
-    ],
-    "chin": [
-     0.0,
-     -5.147,
-     1.419
-    ]
-   },
-   "proxy": [
-    {
-     "capsule": {
-      "a": [
-       0.0,
-       -4.653,
-       2.172
-      ],
-      "b": [
-       0.0,
-       -5.147,
-       1.419
-      ],
-      "r": 0.25,
-      "r2": 0.1
-     }
-    }
-   ],
-   "overlaps": [
-    "neck_upper",
-    "horns"
-   ],
-   "brief": "Lower jaw, wide open (HEAD['mouth_open_deg'] = 34 deg, direction shared.jaw_dir()), from the hinges JAW_HINGE_L/R (both sides, inside the neck outline) to the chin CHIN. Narrow V-shaped mandible lofts that meet at the chin; a row of jagged 'teeth' on each side (fangs at the front); inside the mouth a dark 'gum' floor, a forked dark-red 'tongue' curling up, and an ember glow deep in the throat (several 'glow' spheres / a lofted glowing throat core at the hinge end, so light spills out of the mouth). Under the jaw: throat plates ('belly' material, transverse, overlapping) and a fringe of bone spikes along each jaw line pointing back, longest at the hinge. Scales on the outer sides. Do not build anything behind the hinges (the neck is there)."
-  },
-  {
-   "id": "horns",
-   "label": "뿔·프릴",
-   "parent": "head",
-   "budget": 440,
-   "bbox": {
-    "min": [
-     -1.013,
-     -5.137,
-     1.978
-    ],
-    "max": [
-     1.013,
-     -3.532,
-     3.537
-    ]
-   },
-   "anchors": {
-    "horn_root_L": [
-     0.17,
-     -4.857,
-     2.614
-    ],
-    "horn_root_R": [
-     -0.17,
-     -4.857,
-     2.614
-    ]
-   },
-   "proxy": [
-    {
-     "capsule": {
-      "a": [
-       0.17,
-       -4.857,
-       2.614
-      ],
-      "b": [
-       0.733,
-       -3.812,
-       3.257
-      ],
-      "r": 0.13,
-      "r2": 0.03
-     }
-    },
-    {
-     "capsule": {
-      "a": [
-       -0.17,
-       -4.857,
-       2.614
-      ],
-      "b": [
-       -0.733,
-       -3.812,
-       3.257
-      ],
-      "r": 0.13,
-      "r2": 0.03
-     }
-    }
-   ],
-   "overlaps": [
-    "neck_upper"
-   ],
-   "brief": "Horns and crown of the head. Two big swept-back horns from HORN_ROOT_L and its mirror (shared.horn, length ~1.35 m, root radius 0.13, curl back and slightly outwards past the back of the skull, see the proxy capsules), with growth ridges ('bone_dark' rings); the left horn's tip is broken off (a jagged stump) - asymmetry from old battles. Behind them a crown: 4-6 smaller swept spikes each side along the back of the skull, and a frill of blade spikes (spike(..., flat=0.35)) fanning back from behind each jaw hinge along the cheek. 'bone' material with 'bone_dark' tips/rings. Build both sides in this zone (for s in ctx.sym())."
-  },
-  {
-   "id": "neck",
-   "label": "목",
-   "bbox": {
-    "min": [
-     -0.799,
-     -5.048,
-     2.078
-    ],
-    "max": [
-     0.799,
-     -1.586,
-     4.2
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "neck_upper",
-   "label": "목 위쪽",
-   "parent": "neck",
-   "budget": 400,
-   "bbox": {
-    "min": [
-     -0.531,
-     -5.048,
-     2.112
-    ],
-    "max": [
-     0.531,
-     -3.292,
-     4.081
-    ]
-   },
-   "anchors": {
-    "skull_base": [
-     0.0,
-     -4.55,
-     2.45
-    ],
-    "neck_mid": [
-     0.0,
-     -3.419,
-     3.218
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.0,
-        -4.55,
-        2.45
-       ],
-       [
-        0.0,
-        -4.431,
-        2.578
-       ],
-       [
-        0.0,
-        -4.314,
-        2.709
-       ],
-       [
-        0.0,
-        -4.193,
-        2.834
-       ],
-       [
-        0.0,
-        -4.057,
-        2.945
-       ],
-       [
-        0.0,
-        -3.908,
-        3.037
-       ],
-       [
-        0.0,
-        -3.752,
-        3.116
-       ],
-       [
-        0.0,
-        -3.589,
-        3.178
-       ],
-       [
-        0.0,
-        -3.419,
-        3.218
-       ]
-      ],
-      "r": [
-       0.274,
-       0.278,
-       0.289,
-       0.302,
-       0.315,
-       0.324,
-       0.327,
-       0.343,
-       0.372
-      ]
-     }
-    }
-   ],
-   "brief": "Upper neck (s 0-1.4 m from the skull base), arched like a drawn bow. body_segment for the tube; armour scales over the back and sides (scale_band, angles roughly -40..220), throat plates underneath (belly_plates, 'belly'), the dorsal crest along the top (dorsal_crest: blade spikes growing from 0.22 to ~0.37 m), and 2-3 rows of small spikes along each side of the neck. One old wound: a gash with 'belly'-red inside and a few missing scales."
-  },
-  {
-   "id": "neck_lower",
-   "label": "목 아래쪽",
-   "parent": "neck",
-   "budget": 400,
-   "bbox": {
-    "min": [
-     -0.795,
-     -3.647,
-     2.109
-    ],
-    "max": [
-     0.795,
-     -1.58,
-     4.199
-    ]
-   },
-   "anchors": {
-    "neck_mid": [
-     0.0,
-     -3.419,
-     3.218
-    ],
-    "neck_base": [
-     0.0,
-     -2.134,
-     2.744
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.0,
-        -3.419,
-        3.218
-       ],
-       [
-        0.0,
-        -3.244,
-        3.223
-       ],
-       [
-        0.0,
-        -3.071,
-        3.199
-       ],
-       [
-        0.0,
-        -2.902,
-        3.153
-       ],
-       [
-        0.0,
-        -2.737,
-        3.095
-       ],
-       [
-        0.0,
-        -2.582,
-        3.014
-       ],
-       [
-        0.0,
-        -2.437,
-        2.917
-       ],
-       [
-        0.0,
-        -2.29,
-        2.821
-       ],
-       [
-        0.0,
-        -2.134,
-        2.744
-       ]
-      ],
-      "r": [
-       0.372,
-       0.406,
-       0.436,
-       0.454,
-       0.463,
-       0.5,
-       0.551,
-       0.596,
-       0.615
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "fore_arm_L",
-    "wing_arm_L",
-    "wing_membrane_L"
-   ],
-   "brief": "Lower neck (s 1.4-2.8 m), thickening into the chest. body_segment; heavier scales than the upper neck (bigger towards the chest), throat plates continuing underneath (belly_plates), dorsal crest 0.37-0.45 m, side spike rows. Heavy neck muscle masses on both sides near the base (shared.muscle, flattened) under the scales."
-  },
-  {
-   "id": "torso",
-   "label": "몸통",
-   "bbox": {
-    "min": [
-     -1.08,
-     -2.476,
-     1.636
-    ],
-    "max": [
-     1.08,
-     2.134,
-     4.037
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "chest",
-   "label": "가슴·어깨",
-   "parent": "torso",
-   "budget": 550,
-   "bbox": {
-    "min": [
-     -1.08,
-     -2.476,
-     1.636
-    ],
-    "max": [
-     1.08,
-     -0.223,
-     4.037
-    ]
-   },
-   "anchors": {
-    "neck_base": [
-     0.0,
-     -2.134,
-     2.744
-    ],
-    "waist": [
-     0.0,
-     -0.361,
-     2.479
-    ],
-    "shoulder_L": [
-     0.62,
-     -1.75,
-     2.25
-    ],
-    "shoulder_R": [
-     -0.62,
-     -1.75,
-     2.25
-    ],
-    "wing_root_L": [
-     0.55,
-     -1.45,
-     3.05
-    ],
-    "wing_root_R": [
-     -0.55,
-     -1.45,
-     3.05
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.0,
-        -2.134,
-        2.744
-       ],
-       [
-        0.0,
-        -1.919,
-        2.675
-       ],
-       [
-        0.0,
-        -1.7,
-        2.625
-       ],
-       [
-        0.0,
-        -1.479,
-        2.585
-       ],
-       [
-        0.0,
-        -1.257,
-        2.548
-       ],
-       [
-        0.0,
-        -1.034,
-        2.518
-       ],
-       [
-        0.0,
-        -0.81,
-        2.494
-       ],
-       [
-        0.0,
-        -0.585,
-        2.479
-       ],
-       [
-        0.0,
-        -0.361,
-        2.479
-       ]
-      ],
-      "r": [
-       0.615,
-       0.664,
-       0.746,
-       0.772,
-       0.786,
-       0.807,
-       0.819,
-       0.813,
-       0.789
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "fore_arm_L",
-    "fore_arm_R",
-    "wing_arm_L",
-    "wing_arm_R",
-    "wing_membrane_L"
-   ],
-   "brief": "Chest and shoulders (s 2.8-4.6 m): a deep barrel chest (the deepest point of the body). body_segment; big muscle masses for the pectorals and the shoulders where the forelegs attach at shoulder_L/R and the wing roots at wing_root_L/R (bulges, then scales over them); large armour scales on the back and flanks (scale_band, 3 materials), big transverse crimson belly plates underneath (belly_plates), the tallest part of the dorsal crest (up to 0.55 m) with side rows. Battle damage: a broken crest blade, a few missing scales with crimson flesh showing."
-  },
-  {
-   "id": "torso_rear",
-   "label": "등·엉덩이",
-   "parent": "torso",
-   "budget": 500,
-   "bbox": {
-    "min": [
-     -1.045,
-     -0.513,
-     1.653
-    ],
-    "max": [
-     1.045,
-     2.134,
-     3.88
-    ]
-   },
-   "anchors": {
-    "waist": [
-     0.0,
-     -0.361,
-     2.479
-    ],
-    "tail_root": [
-     -0.011,
-     1.593,
-     2.269
-    ],
-    "hip_L": [
-     0.62,
-     0.95,
-     2.18
-    ],
-    "hip_R": [
-     -0.62,
-     0.95,
-     2.18
-    ],
-    "wing_body_L": [
-     0.58,
-     0.9,
-     2.9
-    ],
-    "wing_body_R": [
-     -0.58,
-     0.9,
-     2.9
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.0,
-        -0.361,
-        2.479
-       ],
-       [
-        0.0,
-        -0.111,
-        2.489
-       ],
-       [
-        0.0,
-        0.139,
-        2.499
-       ],
-       [
-        0.0,
-        0.389,
-        2.499
-       ],
-       [
-        0.0,
-        0.639,
-        2.5
-       ],
-       [
-        0.0,
-        0.889,
-        2.493
-       ],
-       [
-        0.0,
-        1.137,
-        2.464
-       ],
-       [
-        -0.004,
-        1.375,
-        2.39
-       ],
-       [
-        -0.011,
-        1.593,
-        2.269
-       ]
-      ],
-      "r": [
-       0.789,
-       0.758,
-       0.735,
-       0.729,
-       0.713,
-       0.694,
-       0.685,
-       0.643,
-       0.563
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "hindleg_L",
-    "hindleg_R",
-    "wing_membrane_L",
-    "wing_membrane_R",
-    "wing_arm_L"
-   ],
-   "brief": "Back, waist and hips (s 4.6-6.6 m). body_segment; hip muscle masses where the hind legs attach (hip_L/R); scales (scale_band), belly plates underneath, dorsal crest 0.46 -> 0.36 m with side rows; ridges of bigger scales over the hips. The wing membranes' trailing edges meet the flanks at wing_body_L/R: add a small fold of skin/scales there."
-  },
-  {
-   "id": "tail",
-   "label": "꼬리",
-   "bbox": {
-    "min": [
-     -0.801,
-     1.188,
-     0.0
-    ],
-    "max": [
-     3.394,
-     4.736,
-     3.165
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "tail_base",
-   "label": "꼬리 뿌리",
-   "parent": "tail",
-   "budget": 350,
-   "bbox": {
-    "min": [
-     -0.801,
-     1.188,
-     0.794
-    ],
-    "max": [
-     0.818,
-     3.521,
-     3.165
-    ]
-   },
-   "anchors": {
-    "tail_root": [
-     -0.011,
-     1.593,
-     2.269
-    ],
-    "tail_mid": [
-     0.363,
-     3.171,
-     1.125
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        -0.011,
-        1.593,
-        2.269
-       ],
-       [
-        -0.004,
-        1.802,
-        2.131
-       ],
-       [
-        0.017,
-        2.011,
-        1.995
-       ],
-       [
-        0.042,
-        2.215,
-        1.854
-       ],
-       [
-        0.076,
-        2.417,
-        1.709
-       ],
-       [
-        0.123,
-        2.614,
-        1.564
-       ],
-       [
-        0.189,
-        2.807,
-        1.419
-       ],
-       [
-        0.269,
-        2.992,
-        1.271
-       ],
-       [
-        0.363,
-        3.171,
-        1.125
-       ]
-      ],
-      "r": [
-       0.563,
-       0.508,
-       0.492,
-       0.448,
-       0.395,
-       0.355,
-       0.346,
-       0.33,
-       0.303
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "hindleg_L"
-   ],
-   "brief": "Tail root (s 6.6-8.6 m), sweeping down from the hips. body_segment; scales in rings (scale_band all around, belly plates underneath), dorsal crest 0.36 -> 0.24 with side rows, and a row of shorter spikes along each side of the tail."
-  },
-  {
-   "id": "tail_mid",
-   "label": "꼬리 중간",
-   "parent": "tail",
-   "budget": 300,
-   "bbox": {
-    "min": [
-     -0.105,
-     2.801,
-     0.036
-    ],
-    "max": [
-     1.761,
-     4.564,
-     1.689
-    ]
-   },
-   "anchors": {
-    "tail_mid": [
-     0.363,
-     3.171,
-     1.125
-    ],
-    "tail_end": [
-     1.623,
-     4.278,
-     0.321
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.363,
-        3.171,
-        1.125
-       ],
-       [
-        0.467,
-        3.337,
-        0.99
-       ],
-       [
-        0.588,
-        3.497,
-        0.863
-       ],
-       [
-        0.724,
-        3.651,
-        0.744
-       ],
-       [
-        0.875,
-        3.797,
-        0.633
-       ],
-       [
-        1.039,
-        3.935,
-        0.531
-       ],
-       [
-        1.219,
-        4.062,
-        0.442
-       ],
-       [
-        1.414,
-        4.177,
-        0.373
-       ],
-       [
-        1.623,
-        4.278,
-        0.321
-       ]
-      ],
-      "r": [
-       0.303,
-       0.274,
-       0.246,
-       0.227,
-       0.221,
-       0.212,
-       0.193,
-       0.17,
-       0.147
-      ]
-     }
-    }
-   ],
-   "brief": "Middle of the tail (s 8.6-10.5 m), lying near the ground and curving to the dragon's left. body_segment; scales, belly plates, crest 0.24 -> 0.14, side spikes; it rests just above the ground (lowest surface ~0.05-0.1 m up: never below z 0)."
-  },
-  {
-   "id": "tail_tip",
-   "label": "꼬리 끝",
-   "parent": "tail",
-   "budget": 280,
-   "bbox": {
-    "min": [
-     1.41,
-     3.8,
-     0.0
-    ],
-    "max": [
-     3.427,
-     4.735,
-     0.728
-    ]
-   },
-   "anchors": {
-    "tail_end": [
-     1.623,
-     4.278,
-     0.321
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        1.623,
-        4.278,
-        0.321
-       ],
-       [
-        1.836,
-        4.358,
-        0.279
-       ],
-       [
-        2.058,
-        4.41,
-        0.24
-       ],
-       [
-        2.287,
-        4.426,
-        0.211
-       ],
-       [
-        2.517,
-        4.407,
-        0.19
-       ],
-       [
-        2.741,
-        4.353,
-        0.171
-       ],
-       [
-        2.944,
-        4.245,
-        0.151
-       ],
-       [
-        3.122,
-        4.098,
-        0.136
-       ],
-       [
-        3.3,
-        3.95,
-        0.12
-       ]
-      ],
-      "r": [
-       0.147,
-       0.129,
-       0.121,
-       0.12,
-       0.12,
-       0.12,
-       0.12,
-       0.07,
-       0.018
-      ]
-     }
-    }
-   ],
-   "brief": "Tail tip (s 10.5 m to the end), curling forward on the ground. body_segment; small scales, crest 0.14 -> 0.07, and at the very end a cluster of 5-7 jagged bone blades (a spiked mace-like tip, not a spade), a couple broken. Stay above z 0."
-  },
-  {
-   "id": "fore_L",
-   "label": "왼 앞다리",
-   "bbox": {
-    "min": [
-     0.06,
-     -3.5,
-     0.3
-    ],
-    "max": [
-     1.55,
-     -0.94,
-     2.81
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "fore_arm_L",
-   "label": "왼 앞다리 팔",
-   "parent": "fore_L",
-   "budget": 300,
-   "bbox": {
-    "min": [
-     0.06,
-     -2.84,
-     0.69
-    ],
-    "max": [
-     1.34,
-     -0.94,
-     2.81
-    ]
-   },
-   "anchors": {
-    "shoulder_L": [
-     0.62,
-     -1.75,
-     2.25
-    ],
-    "wrist_L": [
-     1.05,
-     -2.55,
-     0.98
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.62,
-        -1.75,
-        2.25
-       ],
-       [
-        0.98,
-        -1.3,
-        1.28
-       ],
-       [
-        1.05,
-        -2.55,
-        0.98
-       ]
-      ],
-      "r": [
-       0.46,
-       0.26,
-       0.19
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "rocks"
-   ],
-   "brief": "Left foreleg from the shoulder to the wrist (FORE_L: shoulder -> elbow -> wrist, radii 0.46/0.26/0.19). HEAVY forelimb: limb() lofts for upper arm and forearm, big muscle masses (biceps/triceps, forearm), a bony elbow spur pointing back, armour scales in bands around both segments (bigger on the outside), a few spikes on the back of the forearm. It continues the chest's shoulder bulge at shoulder_L and ends at wrist_L where the forefoot zone starts."
-  },
-  {
-   "id": "forefoot_L",
-   "label": "왼 앞발",
-   "parent": "fore_L",
-   "budget": 280,
-   "bbox": {
-    "min": [
-     0.55,
-     -3.5,
-     0.3
-    ],
-    "max": [
-     1.55,
-     -2.25,
-     1.28
-    ]
-   },
-   "rests_on": [
-    "rocks"
-   ],
-   "anchors": {
-    "wrist_L": [
-     1.05,
-     -2.55,
-     0.98
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        1.05,
-        -2.55,
-        0.98
-       ],
-       [
-        1.08,
-        -2.85,
-        0.8
-       ]
-      ],
-      "r": [
-       0.19,
-       0.2
-      ]
-     }
-    },
-    {
-     "ellipsoid": {
-      "c": [
-       1.08,
-       -3.05,
-       0.8
-      ],
-      "r": [
-       0.32,
-       0.36,
-       0.13
-      ]
-     }
-    }
-   ],
-   "brief": "Left front foot gripping the rock outcrop (zone rocks, top ~0.75 m; use ctx.surface_top / place_on to sit the palm and toes on it). From wrist_L: a thick palm (FORE_L palm), 4 long fingers spread forward and curling over the rock's front edge, each of 3 segments with knuckle pads and scales, ending in long hooked black talons ('claw', length 0.25-0.35 m, claw()), plus a dew claw at the back. Heavy, menacing hands: the claws dig in (a few small rock chips around them in 'stone')."
-  },
-  {
-   "id": "fore_R",
-   "label": "오른 앞다리",
-   "mirror_of": "fore_L",
-   "bbox": {
-    "min": [
-     -1.55,
-     -3.5,
-     0.3
-    ],
-    "max": [
-     -0.06,
-     -0.94,
-     2.81
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "hind_L",
-   "label": "왼 뒷다리",
-   "bbox": {
-    "min": [
-     -0.04,
-     -0.28,
-     0.0
-    ],
-    "max": [
-     1.55,
-     1.61,
-     2.84
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "hindleg_L",
-   "label": "왼 뒷다리 허벅지·정강이",
-   "parent": "hind_L",
-   "budget": 320,
-   "bbox": {
-    "min": [
-     -0.04,
-     -0.28,
-     0.35
-    ],
-    "max": [
-     1.45,
-     1.61,
-     2.84
-    ]
-   },
-   "anchors": {
-    "hip_L": [
-     0.62,
-     0.95,
-     2.18
-    ],
-    "hock_L": [
-     1.05,
-     1.22,
-     0.62
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.62,
-        0.95,
-        2.18
-       ],
-       [
-        1.05,
-        0.12,
-        1.35
-       ],
-       [
-        1.05,
-        1.22,
-        0.62
-       ]
-      ],
-      "r": [
-       0.56,
-       0.3,
-       0.17
-      ]
-     }
-    }
-   ],
-   "brief": "Left hind leg, thigh and shin (HIND_L: hip -> knee -> hock, radii 0.56/0.3/0.17): huge thigh muscle mass, a digitigrade shin angling back to the hock, limb() lofts plus muscle(); scales in bands, a spur at the hock, ridge scales on the front of the shin. Ends at hock_L where the hind foot starts."
-  },
-  {
-   "id": "hindfoot_L",
-   "label": "왼 뒷발",
-   "parent": "hind_L",
-   "budget": 250,
-   "bbox": {
-    "min": [
-     0.55,
-     -0.05,
-     0.0
-    ],
-    "max": [
-     1.55,
-     1.45,
-     0.85
-    ]
-   },
-   "anchors": {
-    "hock_L": [
-     1.05,
-     1.22,
-     0.62
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        1.05,
-        1.22,
-        0.62
-       ],
-       [
-        1.05,
-        0.78,
-        0.1
-       ]
-      ],
-      "r": [
-       0.17,
-       0.17
-      ]
-     }
-    },
-    {
-     "ellipsoid": {
-      "c": [
-       1.05,
-       0.53,
-       0.12
-      ],
-      "r": [
-       0.3,
-       0.36,
-       0.11
-      ]
-     }
-    }
-   ],
-   "brief": "Left hind foot on the ground (z 0): from hock_L down the metatarsus to the ball of the foot (HIND_L ball), 4 toes spread forward (3 long, 1 short at the back) with pads, scales and black hooked talons ('claw') that touch the ground. Nothing below z 0."
-  },
-  {
-   "id": "hind_R",
-   "label": "오른 뒷다리",
-   "mirror_of": "hind_L",
-   "bbox": {
-    "min": [
-     -1.55,
-     -0.28,
-     0.0
-    ],
-    "max": [
-     0.04,
-     1.61,
-     2.84
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "wing_L",
-   "label": "왼 날개",
-   "bbox": {
-    "min": [
-     0.3,
-     -2.7,
-     2.65
-    ],
-    "max": [
-     7.25,
-     1.45,
-     7.8
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "wing_arm_L",
-   "label": "왼 날개 뼈대",
-   "parent": "wing_L",
-   "budget": 400,
-   "bbox": {
-    "min": [
-     0.3,
-     -2.7,
-     2.65
-    ],
-    "max": [
-     7.25,
-     1.45,
-     7.8
-    ]
-   },
-   "anchors": {
-    "wing_root_L": [
-     0.55,
-     -1.45,
-     3.05
-    ],
-    "wrist_L": [
-     3.0,
-     -2.0,
-     6.0
-    ]
-   },
-   "proxy": [
-    {
-     "tube": {
-      "points": [
-       [
-        0.55,
-        -1.45,
-        3.05
-       ],
-       [
-        1.8,
-        -1.0,
-        4.5
-       ],
-       [
-        3.0,
-        -2.0,
-        6.0
-       ]
-      ],
-      "r": [
-       0.17,
-       0.12,
-       0.08
-      ]
-     }
-    },
-    {
-     "tube": {
-      "points": [
-       [
-        3.0,
-        -2.0,
-        6.0
-       ],
-       [
-        4.0,
-        -1.9,
-        7.0
-       ],
-       [
-        4.95,
-        -1.3,
-        7.55
-       ]
-      ],
-      "r": [
-       0.065,
-       0.045,
-       0.02
-      ]
-     }
-    },
-    {
-     "tube": {
-      "points": [
-       [
-        3.0,
-        -2.0,
-        6.0
-       ],
-       [
-        4.7,
-        -1.3,
-        6.7
-       ],
-       [
-        7.0,
-        -0.1,
-        6.45
-       ]
-      ],
-      "r": [
-       0.065,
-       0.045,
-       0.02
-      ]
-     }
-    },
-    {
-     "tube": {
-      "points": [
-       [
-        3.0,
-        -2.0,
-        6.0
-       ],
-       [
-        4.6,
-        -0.6,
-        5.5
-       ],
-       [
-        6.5,
-        1.0,
-        4.3
-       ]
-      ],
-      "r": [
-       0.065,
-       0.045,
-       0.02
-      ]
-     }
-    },
-    {
-     "tube": {
-      "points": [
-       [
-        3.0,
-        -2.0,
-        6.0
-       ],
-       [
-        3.9,
-        -0.5,
-        4.6
-       ],
-       [
-        4.8,
-        1.2,
-        3.0
-       ]
-      ],
-      "r": [
-       0.065,
-       0.045,
-       0.02
-      ]
-     }
-    }
-   ],
-   "overlaps": [
-    "wing_membrane_L"
-   ],
-   "brief": "Left wing skeleton, raised high (WING_L: root -> elbow -> wrist, then 4 fingers; wing_bone_points). Bones as limb() lofts with knobbly joints (bigger spheres at elbow, wrist and each knuckle), scales on the arm bones, a big hooked thumb claw at the wrist (WING_L thumb), small claws at the knuckles, finger bones thinning to sharp tips ('bone' at the tips). Arm bones in 'primary' with scales; fingers 'scale2'. Leave the skin to the membrane zone."
-  },
-  {
-   "id": "wing_membrane_L",
-   "label": "왼 날개 막",
-   "parent": "wing_L",
-   "budget": 400,
-   "bbox": {
-    "min": [
-     0.3,
-     -2.7,
-     2.65
-    ],
-    "max": [
-     7.25,
-     1.45,
-     7.8
-    ]
-   },
-   "anchors": {
-    "wing_body_L": [
-     0.58,
-     0.9,
-     2.9
-    ]
-   },
-   "proxy": [
-    {
-     "plane": {
-      "points": [
-       [
-        0.55,
-        -1.45,
-        3.05
-       ],
-       [
-        1.8,
-        -1.0,
-        4.5
-       ],
-       [
-        3.0,
-        -2.0,
-        6.0
-       ],
-       [
-        4.95,
-        -1.3,
-        7.55
-       ],
-       [
-        7.0,
-        -0.1,
-        6.45
-       ],
-       [
-        6.5,
-        1.0,
-        4.3
-       ],
-       [
-        4.8,
-        1.2,
-        3.0
-       ],
-       [
-        0.58,
-        0.9,
-        2.9
-       ]
-      ],
-      "t": 0.03
-     }
-    }
-   ],
-   "overlaps": [
-    "wing_arm_L",
-    "hindleg_L"
-   ],
-   "brief": "Left wing membrane: dark crimson 'membrane' skin stretched between the arm and the 4 finger bones and down to the flank at wing_body_L (WING_L; fill the proxy plane). Panels between each pair of fingers with a scalloped (concave) trailing edge, like a bat wing; thickness ~3 cm; veins as thin raised 'scale2' lofts branching from the bones; ancient damage: 3-5 ragged tears and holes with frayed edges, one big rip in the rear panel. Build the panels as lofts or grids that follow the bones, slightly sagging."
-  },
-  {
-   "id": "wing_R",
-   "label": "오른 날개",
-   "mirror_of": "wing_L",
-   "bbox": {
-    "min": [
-     -7.25,
-     -2.7,
-     2.65
-    ],
-    "max": [
-     -0.3,
-     1.45,
-     7.8
-    ]
-   },
-   "anchors": {}
-  },
-  {
-   "id": "rocks",
-   "label": "바위 언덕",
-   "budget": 250,
-   "bbox": {
-    "min": [
-     -2.4,
-     -4.9,
-     0.0
-    ],
-    "max": [
-     2.4,
-     -1.5,
-     1.0
-    ]
-   },
-   "anchors": {},
-   "proxy": [
-    {
-     "box": {
-      "c": [
-       0.0,
-       -3.1,
-       0.37
-      ],
-      "size": [
-       3.4,
-       2.4,
-       0.74
-      ]
-     }
-    }
-   ],
-   "brief": "A jagged dark rock outcrop under the dragon's forefeet: top plateau ~0.75 m high (y -4.3..-2.2), broken cliff edges falling to the ground at the front, made of 5-9 big tilted angular blocks ('stone', a few 'stone_dark' faces), cracks, rubble and a scatter of pebbles at the base, a few old bones and a broken skull ('bone') of past victims, a little dead grass. Use ctx.texture(part, 'rock') on 2-4 of the biggest blocks (keep faces under 150k). Leave the plateau top flat enough to stand on."
-  }
- ],
- "connections": [
-  {
-   "a": "skull.skull_base",
-   "b": "neck_upper.skull_base",
-   "kind": "branch"
-  },
-  {
-   "a": "jaw.jaw_hinge_L",
-   "b": "skull.jaw_hinge_L",
-   "kind": "hinge"
-  },
-  {
-   "a": "horns.horn_root_L",
-   "b": "skull.horn_root_L",
-   "kind": "branch"
-  },
-  {
-   "a": "neck_upper.neck_mid",
-   "b": "neck_lower.neck_mid"
-  },
-  {
-   "a": "neck_lower.neck_base",
-   "b": "chest.neck_base"
-  },
-  {
-   "a": "chest.waist",
-   "b": "torso_rear.waist"
-  },
-  {
-   "a": "torso_rear.tail_root",
-   "b": "tail_base.tail_root"
-  },
-  {
-   "a": "tail_base.tail_mid",
-   "b": "tail_mid.tail_mid"
-  },
-  {
-   "a": "tail_mid.tail_end",
-   "b": "tail_tip.tail_end"
-  },
-  {
-   "a": "chest.shoulder_L",
-   "b": "fore_arm_L.shoulder_L",
-   "kind": "branch"
-  },
-  {
-   "a": "fore_arm_L.wrist_L",
-   "b": "forefoot_L.wrist_L"
-  },
-  {
-   "a": "torso_rear.hip_L",
-   "b": "hindleg_L.hip_L",
-   "kind": "branch"
-  },
-  {
-   "a": "hindleg_L.hock_L",
-   "b": "hindfoot_L.hock_L"
-  },
-  {
-   "a": "chest.wing_root_L",
-   "b": "wing_arm_L.wing_root_L",
-   "kind": "branch"
-  },
-  {
-   "a": "torso_rear.wing_body_L",
-   "b": "wing_membrane_L.wing_body_L",
-   "kind": "branch"
-  }
- ],
- "finish": [
-  {
-   "id": "relics",
-   "budget": 220,
-   "targets": [
-    "chest",
-    "torso_rear",
-    "neck_lower",
-    "tail_base",
-    "fore_L",
-    "fore_R",
-    "rocks"
-   ],
-   "brief": "Relics of old battles on the dragon (read-only targets, add new parts on top): 3-4 broken spears and 2 swords stuck in its back and flank at shallow angles (shafts 'secondary' wood, blades and heads 'metal', some snapped), a dozen arrows in the neck and chest, a length of rusted chain ('metal', ~25 links) wrapped once around the left foreleg and trailing onto the rock, a torn banner rag ('accent') caught on a crest blade. Use ctx.find / zone_parts and surface points (ray casts) so every weapon enters the surface. Keep it sparse: tells a story, does not cover the scales."
-  }
- ]
 }
