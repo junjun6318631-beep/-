@@ -208,7 +208,8 @@ def render_sheet(objs, out_png, views=("front", "left", "iso"), res=512, cols=No
         sc.collection.objects.link(cam)
     sc.camera = cam
     corners = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
-    tmpdir = os.path.join(os.path.dirname(out_png) or ".", ".tiles")
+    # one tile folder per output image: zones built in parallel must not overwrite each other's tiles
+    tmpdir = os.path.join(os.path.dirname(out_png) or ".", ".tiles_" + os.path.splitext(os.path.basename(out_png))[0])
     os.makedirs(tmpdir, exist_ok=True)
     tiles = []
     for v in views:

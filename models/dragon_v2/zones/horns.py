@@ -8,10 +8,10 @@ from shared import *
 FW, SD, UP = HEAD["fwd"], HEAD["side"], HEAD["up"]
 BACK = -FW
 ROOT = Vector(HORN_ROOT_L)
-TIP = Vector((0.69, -3.96, 3.59))
-CTRL = (ROOT + TIP) * 0.5 + Vector((0.05, -0.02, -0.07))
+TIP = Vector((0.733, -3.812, 3.257))
+CTRL = (ROOT + TIP) * 0.5 + Vector((0.0, 0.0, -0.07))
 R0 = 0.128
-N_SEG = 26
+N_SEG = 12
 
 
 def mx(v, sx):
@@ -51,34 +51,26 @@ def horn_side(ctx, sx, broken):
     jit = [rng.uniform(-0.07, 0.07) for _ in ts]
     # shaft: stacked slightly twisted segments, rough outline
     for i in range(nseg):
-        t0, t1 = ts[i], ts[i + 1]
+        t0, t1 = ts[i], min(ts[i + 1] + 0.025, 1.0)
         tm = (t0 + t1) / 2
         pts = [mx(cpt(t), sx) for t in (t0, tm, t1)]
         sc = [(hr(t0) * (1 + jit[i]), hr(t0) * (1 - jit[i] * 0.7)),
               (hr(tm) * (1 + (jit[i] + jit[i + 1]) / 2 + 0.03), hr(tm) * (1 - (jit[i] + jit[i + 1]) * 0.3)),
               (hr(t1) * (1 + jit[i + 1]), hr(t1) * (1 - jit[i + 1] * 0.7))]
         ctx.loft([tuple(p) for p in pts], prof, sc, mat="bone", up=(0, 0, 1), cap=True,
-                 twist=9, samples=3, name="horn_seg")
+                 twist=14, samples=3, name="horn_seg")
     # growth ridges: 10 dark bands, thicker towards the root
-    for k in range(10):
-        t = 0.05 + 0.068 * k
+    for k in range(6):
+        t = 0.1 + 0.115 * k
         if t > t_end - 0.03:
             continue
         r = hr(t)
-        ctx.torus(tuple(mx(cpt(t), sx)), r * 1.04, max(r * 0.15, 0.008), mat="bone_dark",
+        ctx.torus(tuple(mx(cpt(t), sx)), r * 1.0, max(r * 0.075, 0.006), mat="bone_dark",
                   dir=tuple(mx(ctan(t), sx)), minor=6, name="horn_ridge")
-    # fine secondary rings between them
-    for k in range(10):
-        t = 0.085 + 0.068 * k + rng.uniform(-0.01, 0.01)
-        if t > t_end - 0.03:
-            continue
-        r = hr(t)
-        ctx.torus(tuple(mx(cpt(t), sx)), r * 1.01, max(r * 0.07, 0.005), mat="bone_dark",
-                  dir=tuple(mx(ctan(t), sx)), minor=5, name="horn_ring")
     # twisted grooves: three spiral strips of short bars
-    for s_i in range(3):
+    for s_i in range(1):
         phi0 = 2 * math.pi * s_i / 3 + 0.4
-        n = int(14 * t_end)
+        n = int(9 * t_end)
         for j in range(n):
             ta, tb = 0.04 + (t_end - 0.1) * j / n, 0.04 + (t_end - 0.1) * (j + 0.7) / n
             pa = surf(ta, phi0 + 4.0 * ta)
@@ -86,7 +78,7 @@ def horn_side(ctx, sx, broken):
             ctx.between(tuple(mx(pa, sx)), tuple(mx(pb, sx)), max(hr(ta) * 0.1, 0.005), mat="bone_dark",
                         name="horn_groove")
     # knobs and pits
-    for j in range(22):
+    for j in range(7):
         t = rng.uniform(0.03, t_end - 0.08)
         phi = rng.uniform(0, 2 * math.pi)
         p = surf(t, phi, 1.0)
@@ -94,7 +86,7 @@ def horn_side(ctx, sx, broken):
         ctx.sphere(tuple(mx(p, sx)), max(hr(t) * rng.uniform(0.1, 0.17), 0.006), mat="bone" if j % 3 else "bone_dark",
                    dir=tuple(mx(n, sx)), hemi=True, name="horn_knob")
     # keratin flakes: overlapping plates lifting off the shaft, pointing tipwards
-    nfl = int(26 * t_end)
+    nfl = int(8 * t_end)
     for j in range(nfl):
         t = 0.06 + (t_end - 0.16) * (j + rng.uniform(0, 0.6)) / nfl
         phi = 2.4 * j + rng.uniform(-0.3, 0.3)
@@ -106,8 +98,8 @@ def horn_side(ctx, sx, broken):
                   mat="bone_dark" if j % 4 == 0 else "bone", orient=_frame(mx(p, sx), mx(n, sx), mx(ctan(t), sx)),
                   smooth=2, name="horn_flake")
     # root collar: overlapping plates round the base, over the skull boss
-    for j in range(12):
-        phi = 2 * math.pi * j / 12 + (0.26 if j % 2 else 0)
+    for j in range(10):
+        phi = 2 * math.pi * j / 10 + (0.26 if j % 2 else 0)
         t = 0.0 if j % 2 else 0.035
         p = surf(t, phi, 1.12)
         n = (p - cpt(t)).normalized()
@@ -148,8 +140,22 @@ def _frame(p, n, along):
 def crown_side(ctx, sx):
     rng = ctx.rng
     # (fwd, side, up, length, outward bias)
-    spec = [(0.07, 0.27, 0.19, 0.40, 0.75), (0.00, 0.23, 0.25, 0.36, 0.65), (-0.06, 0.18, 0.27, 0.30, 0.5),
-            (-0.10, 0.12, 0.27, 0.23, 0.4), (-0.13, 0.06, 0.26, 0.17, 0.3)]
+    spec = [(0.07, 0.24, 0.20, 0.40, 0.75), (0.02, 0.22, 0.24, 0.30, 0.7), (-0.02, 0.19, 0.26, 0.36, 0.55),
+            (-0.06, 0.16, 0.27, 0.25, 0.5), (-0.09, 0.12, 0.27, 0.32, 0.4), (-0.12, 0.08, 0.26, 0.20, 0.3),
+            (-0.14, 0.04, 0.25, 0.15, 0.2)]
+    # small secondary horns along the brow line behind the main horn
+    for i, (f, s_, u, ln) in enumerate([(0.12, 0.31, 0.12, 0.30), (0.03, 0.31, 0.08, 0.24), (-0.05, 0.29, 0.04, 0.18)]):
+        base = head_pt(f, s_ * sx, u)
+        d = (BACK * 0.65 + SD * sx * 0.6 + UP * 0.35).normalized()
+        r = 0.032 + 0.02 * ln / 0.3
+        ctx.sphere(tuple(base), r * 1.4, mat="bone_dark", dir=tuple(SD * sx), hemi=True, verts=8, name="brow_boss")
+        spike(ctx, tuple(base - d * 0.02), tuple(d), ln, r, mat="bone", bend=0.35, back=tuple(BACK + UP * 0.25),
+              segments=5, flat=0.85, name="brow_horn")
+        for k in range(2):
+            ff = 0.25 + 0.25 * k
+            q = base + d * ln * ff + (BACK + UP * 0.25).normalized() * ln * 0.35 * ff * ff
+            rr = r * (1 - ff) ** 0.85
+            ctx.torus(tuple(q), rr, max(rr * 0.12, 0.004), mat="bone_dark", dir=tuple(d), minor=4, verts=8, name="brow_ring")
     for i, (f, s, u, ln, ob) in enumerate(spec):
         base = head_pt(f, s * sx, u)
         d = (UP * 0.55 + BACK * 0.35 + SD * sx * ob).normalized()
@@ -177,7 +183,7 @@ def frill_side(ctx, sx):
     hinge = JAW_HINGE_L
     hinge = Vector((hinge.x * sx, hinge.y, hinge.z))
     spec = [(-0.02, 0.0, 0.42), (-0.06, 0.04, 0.38), (-0.10, 0.07, 0.34), (-0.14, 0.10, 0.29),
-            (-0.17, 0.13, 0.24), (-0.20, 0.155, 0.19)]
+            (-0.17, 0.13, 0.24), (-0.20, 0.155, 0.19), (-0.04, 0.085, 0.25), (-0.12, 0.12, 0.2)]
     prev = None
     for i, (df, du, ln) in enumerate(spec):
         base = head_pt(0.12 + df, 0.30 * sx, -0.15 + du)
@@ -198,10 +204,11 @@ def frill_side(ctx, sx):
             q = base + d * ln * ff + bk * ln * 0.3 * ff * ff
             rr = r * (1 - ff) ** 0.85
             ctx.torus(tuple(q), rr * 0.9, max(rr * 0.1, 0.004), mat="bone_dark", dir=tuple(d), minor=4, verts=8, name="frill_ring")
-        # a cheek scale at each blade root
-        ctx.prism(tuple(base + SD * sx * 0.01), [(-0.035, -0.04), (-0.04, 0.02), (0, 0.06), (0.04, 0.02), (0.035, -0.04)],
-                  0.012, mat="scale3" if i % 2 else "scale2", orient=_frame(base + SD * sx * 0.01, SD * sx, BACK), smooth=0,
-                  name="frill_scale")
+        if i < 5:
+            c = base + SD * sx * 0.015 + BACK * 0.02
+            w = 0.07 - 0.008 * i
+            ctx.prism(tuple(c), [(-w * 0.5, -w), (-w * 0.6, 0.0), (0, w * 1.3), (w * 0.6, 0.0), (w * 0.5, -w)], 0.012,
+                      mat="bone", orient=_frame(c, SD * sx, bk), smooth=0, name="frill_plate")
         # skin web between this and previous blade, at the root
         if prev is not None:
             m = (prev + base) / 2 + BACK * 0.07 + SD * sx * 0.03
