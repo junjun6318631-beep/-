@@ -33,7 +33,6 @@ def build(ctx):
             ss = s + rng.uniform(-0.15, 0.15) * (S1 - S0) / ROWS
             _scale_at(ctx, ss, a, SC * 1.15)
 
-    return
     # lower flank bands (smaller scales)
     for a0, a1 in ((318, 360), (180, 222)):
         for i in range(3):
@@ -44,7 +43,12 @@ def build(ctx):
 
     # belly plates with raised ridge
     NB = 12
-    belly_plates(ctx, S0 + 0.05, S1 - 0.05, NB, width=1.0, name="belly")
+    for i in range(NB):
+        s = S0 + 0.05 + (S1 - S0 - 0.1) * (i + 0.5) / NB
+        seg = (S1 - S0 - 0.1) / NB
+        path = [tuple(body_point(s, 270 + 55 - 110 * k / 8, out=0.012)[0]) for k in range(9)]
+        prof = [(-seg * 0.62, -0.012), (-seg * 0.55, 0.035), (seg * 0.55, 0.035), (seg * 0.62, -0.012)]
+        ctx.loft(path, prof, [(1.0, 1.0)] * 9, mat="belly", up=tuple(body_point(s, 270)[1]), samples=2, name="belly")
     for i in range(NB):
         s = S0 + 0.05 + (S1 - S0 - 0.1) * (i + 0.5) / NB
         path = [tuple(body_point(s + 0.02, 270 - 48 + 96 * k / 8, out=0.04)[0]) for k in range(9)]
