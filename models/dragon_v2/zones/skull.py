@@ -154,10 +154,10 @@ def build(ctx):
         e = EYE[sd]
         eye_n = Vector(UP * 0.55 + SD * sd * 0.75 + FW * 0.35).normalized()
         avoid.append((e, 0.1))
-        ctx.sphere(tuple(e - eye_n * 0.004), 0.066, mat="dark", dir=tuple(eye_n), name="eye_socket")
+        ctx.sphere(tuple(e - eye_n * 0.012), 0.05, mat="dark", dir=tuple(eye_n), name="eye_socket")
         ctx.torus(tuple(e + eye_n * 0.032), 0.052, 0.013, mat="bone_dark", dir=tuple(eye_n), minor=6, name="eye_rim")
-        ctx.sphere(tuple(e + eye_n * 0.016), 0.045, mat="glow", dir=tuple(eye_n), name="eye_ember")
-        ctx.box(tuple(e + eye_n * 0.058), (0.011, 0.01, 0.075), mat="dark", dir=tuple(UP), name="eye_pupil")
+        ctx.sphere(tuple(e + eye_n * 0.024), 0.045, mat="glow", dir=tuple(eye_n), name="eye_ember")
+        ctx.box(tuple(e + eye_n * 0.066), (0.011, 0.01, 0.075), mat="dark", dir=tuple(UP), name="eye_pupil")
         muscle(ctx, e + eye_n * 0.035 + UP * 0.05 - FW * 0.03, e + eye_n * 0.035 + UP * 0.05 + FW * 0.03 + back * 0.0, 0.0, "bone") if False else None
         ctx.sphere(tuple(e + eye_n * 0.03 + UP * 0.045), 0.04, mat="bone", dir=tuple(eye_n), name="eye_lid_top").scale = (1.1, 0.7, 0.55)
         ctx.sphere(tuple(e + eye_n * 0.03 - UP * 0.05), 0.03, mat="scale2", dir=tuple(eye_n), name="eye_lid_low").scale = (1.2, 0.6, 0.5)
@@ -261,8 +261,27 @@ def build(ctx):
         muscle(ctx, a, b, 0.06, "scale2", 0.9, "temple_mass")
         avoid.append((head_pt(0.23, sd * 0.33, 0.1), 0.1))
 
+    # ------------------------------------------------------------------ temple plates, nasal bridge plates, snout side plates
+    for sd in ctx.sides():
+        for k, (f, t, sz) in enumerate(((0.06, 0.3, 0.16), (0.1, 0.42, 0.15), (0.2, 0.36, 0.14), (0.0, 0.46, 0.15),
+                                        (0.3, 0.44, 0.12))):
+            tt = t if sd > 0 else 1 - t
+            p, n = arc_pt(f, tt, 0.012)
+            avoid.append((p, sz * 0.5))
+            plate(ctx, p, n, back, sz * 0.85, sz, 0.026, "scale2" if k % 2 else "primary", "temple_plate")
+        for k, f in enumerate((0.74, 0.86, 0.97)):
+            tt = 0.27 if sd > 0 else 0.73
+            p, n = arc_pt(f, tt, 0.01)
+            avoid.append((p, 0.06))
+            plate(ctx, p, n, back, 0.07, 0.085, 0.018, "scale3", "snout_plate")
+    for i in range(6):
+        f = 0.52 + 0.1 * i
+        p, n = arc_pt(f, 0.5 + (0.0 if i % 2 == 0 else 0.0), 0.004)
+        plate(ctx, p + SD * 0.0, n, back, 0.09 - 0.008 * i, 0.11 - 0.009 * i, 0.018, "bone_dark" if i % 2 else "scale2", "nasal_plate")
+        avoid.append((p, 0.065))
+
     # ------------------------------------------------------------------ scales over the rest
-    DENS = 0.7
+    DENS = 0.56
     f = -0.09
     nscale = 0
     while f < 1.13:
