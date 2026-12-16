@@ -18,7 +18,7 @@ def build(ctx):
         z0 = gz(x, y)
         ctx.lathe((x, y, z0), [(0, 0), (r * 0.86, 0), (r, h * 0.3), (r * 1.06, h * 0.55), (r * 0.98, h * 0.82),
                                (r * 0.88, h), (0, h)], mat=mat, smooth=4, name="barrel")
-        for k, t in enumerate((0.12, 0.42, 0.72, 0.92)):
+        for k, t in enumerate((0.1, 0.3, 0.5, 0.7, 0.9)):
             rr = r * (0.9 + 0.16 * (1 - abs(t - 0.55) * 1.7))
             ctx.torus((x, y, z0 + h * t), rr, 0.022, mat="metal", verts=14, minor=5, name="hoop")
         if water:
@@ -39,9 +39,8 @@ def build(ctx):
         ctx.box(f.at(-0.34, 0, 0.012), (s * 0.12, s * 1.02, 0.03), orient=f, mat="darkwood", bevel=0.01, name="slat")
         ctx.box(f.at(0, 0.3, 0.02), (s * 0.95, s * 0.12, 0.03), orient=f, mat="darkwood", bevel=0.01, name="brace")
         ctx.box(f.at(0, -0.3, 0.02), (s * 0.95, s * 0.12, 0.03), orient=f, mat="darkwood", bevel=0.01, name="brace")
-        for fu in (-0.34, 0.34):
-            for fv in (0.3, -0.3):
-                kit.fastener(f.at(fu, fv, 0.035), (0, -1, 0))
+        kit.fastener(f.at(-0.34, 0.3, 0.035), (0, -1, 0))
+        kit.fastener(f.at(0.34, -0.3, 0.035), (0, -1, 0))
         return c
 
     # ================================================================== 1. PRIMARY FORMS
@@ -61,10 +60,10 @@ def build(ctx):
     for px in (0.95, 2.4):
         ctx.box((px, -1.7, z0 + 2.06), (0.12, 1.45, 0.12), mat="darkwood", bevel=0.03, name="side_beam")
     # cloth: sloping sheet from beam at wall down to front beam
-    cloth_main = ctx.box((1.68, -1.7, z0 + 2.15), (1.75, 1.6, 0.06), mat="cloth", bevel=0.02, rot=(-4, 0, 0), name="awning")
-    ctx.box((1.68, -1.7, z0 + 2.2), (0.3, 1.62, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
-    ctx.box((1.18, -1.7, z0 + 2.2), (0.22, 1.62, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
-    ctx.box((2.18, -1.7, z0 + 2.2), (0.22, 1.62, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
+    cloth_main = ctx.box((1.68, -1.7, z0 + 2.15), (1.75, 1.45, 0.06), mat="cloth", bevel=0.02, rot=(-4, 0, 0), name="awning")
+    ctx.box((1.68, -1.7, z0 + 2.17), (0.3, 1.4, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
+    ctx.box((1.18, -1.7, z0 + 2.17), (0.22, 1.4, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
+    ctx.box((2.18, -1.7, z0 + 2.17), (0.22, 1.4, 0.03), mat="gold", bevel=0.01, rot=(-4, 0, 0), name="awning_stripe")
 
     # --- anvil on stump
     ax, ay = 1.17, -1.98
@@ -92,7 +91,7 @@ def build(ctx):
         ctx.box(hf.at(u, v, 0.03), (0.2, 0.2, 0.06), orient=hf, mat="stone", bevel=0.04, rot=(0, 0, rng.uniform(-8, 8)), name="hearth_stone")
     for sx in (-1, 1):
         for v in (-0.2, 0.15):
-            ctx.sphere((hx + sx * 0.6, hy - 0.05 + v * 0.3, z0 + 0.38 + v), 0.12, mat="stone", verts=8, name="side_stone")
+            ctx.box((hx + sx * 0.585, hy - 0.05 + v * 0.3, z0 + 0.38 + v), (0.06, 0.3, 0.26), mat="stone", bevel=0.03, rot=(0, 0, rng.uniform(-4, 4)), name="side_stone")
     # embers and coals inside
     for k in range(8):
         ctx.sphere((hx + rng.uniform(-0.2, 0.2), hy - 0.36, z0 + 0.38 + rng.uniform(0.0, 0.1)), rng.uniform(0.04, 0.065),
@@ -124,9 +123,10 @@ def build(ctx):
         kit.fastener((bx + (i % 2 - 0.5) * 0.24, by + (i // 2 - 0.5) * 0.36, bz + 0.235), (0, 0, 1))
 
     # awning details: scalloped valance, ropes, brackets
-    for i in range(7):
-        x = 0.95 + i * 0.245
-        ctx.sphere((x, -2.48, z0 + 2.0), 0.13, mat="cloth" if i % 2 == 0 else "gold", verts=8, hemi=True, dir=(0, -1, 0), name="scallop")
+    for i in range(4):
+        x = 0.95 + 0.2 + i * 0.37
+        ctx.prism((x, -2.4, z0 + 2.12), [(-0.18, 0.0), (0.18, 0.0), (0.16, -0.22), (0.0, -0.4), (-0.16, -0.22)], 0.04,
+                  mat="cloth" if i % 2 == 0 else "gold", rot=(90, 0, 0), bevel=0.012, name="pennant")
     for px in (0.95, 2.4):
         ctx.box((px + (0.1 if px < 1.5 else -0.1), -2.42, z0 + 1.8), (0.16, 0.08, 0.3), mat="darkwood", bevel=0.02,
                 rot=(0, 30 if px < 1.5 else -30, 0), name="strut")
@@ -155,9 +155,9 @@ def build(ctx):
     ctx.box((1.98 + 0.34, -2.0, gz(2.3, -2.0) + 0.55), (0.14, 0.04, 0.5), mat="metal", bevel=0.01, rot=(0, 20, 0), name="tong_lean")
 
     # coal pile and sacks near hearth
-    cx, cy = 2.3, -1.85
+    cx, cy = 2.2, -1.75
     ctx.sphere((cx, cy, gz(cx, cy) + 0.02), 0.28, mat="dark", verts=8, hemi=True, name="coal_mound")
-    for k in range(12):
+    for k in range(6):
         a = rng.uniform(0, 6.28)
         rr = rng.uniform(0.05, 0.22)
         ctx.sphere((cx + rr * 0.9 * (1 if k % 2 else -1) * abs(rng.uniform(0.3, 1)), cy + rr * rng.uniform(-1, 1),
@@ -220,18 +220,53 @@ def build(ctx):
     crate(-1.9, -1.45, 0.45, rz=-5)
     crate(-2.05, -2.0, 0.5, rz=-4, z=gz(-2.05, -2.0) + 0.55)
     barrel(-2.12, -1.5, 0.3, 0.78, water=False, mat="wood")
-    barrel(-1.7, -2.05, 0.24, 0.55, water=False, mat="darkwood")
     # sacks beside crates
-    for (sx_, sy_, s) in ((-1.68, -2.35, 1.0), (-1.85, -2.38, 0.85)):
+    for (sx_, sy_, s) in ((-2.0, -2.38, 1.0), (-2.15, -2.3, 0.85)):
         ctx.sphere((sx_, sy_, gz(sx_, sy_) + 0.14), 0.2 * s, mat="secondary", verts=8, name="sack")
         ctx.cyl((sx_, sy_, gz(sx_, sy_) + 0.3 * s), 0.07 * s, 0.1, mat="cloth", verts=8, name="sack_tie")
     # tool rest: pickaxe leaning on crate
     ctx.between((-2.35, -1.8, gz(-2.3, -1.8)), (-2.38, -1.95, gz(-2.3, -1.8) + 0.95), 0.025, mat="wood", name="pick_haft")
     ctx.box((-2.38, -1.95, gz(-2.3, -1.8) + 0.98), (0.4, 0.05, 0.07), mat="metal", bevel=0.015, name="pick_head")
 
+
+    # ------------------------------------------------------------ big calm slabs (large tier)
+    ctx.box((1.38, -1.72, z0 + 0.012), (2.2, 1.5, 0.025), mat="cloth", bevel=0.01, name="rug")
+    for dy in (-0.7, 0.7):
+        ctx.box((1.38, -1.72 + dy, z0 + 0.03), (2.2, 0.1, 0.02), mat="gold", bevel=0.008, name="rug_border")
+    ctx.box((-1.6, -1.72, z0 + 0.012), (1.9, 1.45, 0.025), mat="gold", bevel=0.01, rot=(0, 0, 2), name="straw_mat")
+    hw = ctx.box((1.78, -0.96, z0 + 1.05), (1.4, 0.1, 2.0), mat="stone", bevel=0.04, name="hearth_wall")
+    ctx.box((1.75, -1.4, z0 + 0.015), (1.5, 1.0, 0.03), mat="dark", bevel=0.01, name="soot_slab")
+    ctx.box((1.68, -1.7, z0 + 2.08), (1.6, 1.5, 0.05), mat="darkwood", bevel=0.02, rot=(-4, 0, 0), name="awning_lining")
+    ctx.box((rx, -0.97, rz + 0.78), (1.7, 0.08, 1.5), mat="darkwood", bevel=0.03, name="rack_wall")
+    kit.dress(ctx.face(hw, '-Y').sub(-0.45, -0.1, 0.45, 0.45).offset(0.0), mat='stone', fasteners=False)
+    for k in range(5):
+        ctx.box((rx - 0.68 + k * 0.34, -1.02, rz + 0.78), (0.03, 0.04, 1.5), mat="wood", bevel=0.01, name="rack_wall_seam")
+    # duckboards: wide planks over the rug and the straw mat
+    for k in range(5):
+        ctx.box((1.55, -2.2 + k * 0.3, z0 + 0.04), (1.5, 0.27, 0.05), mat="wood", bevel=0.015,
+                rot=(0, 0, rng.uniform(-1.5, 1.5)), name="duckboard")
+    for k in range(4):
+        ctx.box((-1.55, -1.9 + k * 0.3, z0 + 0.04), (1.4, 0.27, 0.05), mat="darkwood", bevel=0.015,
+                rot=(0, 0, rng.uniform(-1.5, 1.5)), name="duckboard")
+    # extra stacked crates and a big barrel
+    crate(-1.65, -2.2, 0.5, rz=8)
+    crate(-1.63, -2.2, 0.4, rz=-10, z=gz(-1.65, -2.2) + 0.5)
+    barrel(-2.12, -1.0 - 0.0, 0.0001, 0.0001) if False else None
+    # side windscreens: plank fences closing the work area at both ends
+    for sx, x in ((1, 2.45), (-1, -2.45)):
+        for k in range(7):
+            ctx.box((x, -2.25 + k * 0.2, gz(x * 0.98, -1.8) + 0.47 + rng.uniform(-0.03, 0.03)), (0.05, 0.19, 0.95 + rng.uniform(-0.08, 0.08)),
+                    mat="wood" if k % 2 == 0 else "darkwood", bevel=0.015, rot=(0, rng.uniform(-1, 1), 0), name="fence_plank")
+        for z in (0.25, 0.75):
+            ctx.box((x - sx * 0.04, -1.65, gz(x * 0.98, -1.8) + z), (0.04, 1.45, 0.1), mat="darkwood", bevel=0.02, name="fence_rail")
+        ctx.box((x - sx * 0.03, -1.65, gz(x * 0.98, -1.8) + 0.5), (0.03, 1.5, 0.9), mat="stone", bevel=0.02, name="fence_backing")
+        ctx.box((x - sx * 0.07, -1.65, gz(x * 0.98, -1.8) + 0.55), (0.02, 0.7, 0.6), mat="cloth", bevel=0.015, taper=(0.9, 0.9), name="fence_banner")
+        kit.emblem(ctx.frame((x - sx * 0.085, -1.65, gz(x * 0.98, -1.8) + 0.55), dir=(-sx, 0, 0), w=0.3, h=0.3))
+        ctx.box((x, -2.28, gz(x * 0.98, -1.8) + 0.55), (0.1, 0.1, 1.1), mat="darkwood", bevel=0.03, name="fence_post")
+        ctx.sphere((x, -2.28, gz(x * 0.98, -1.8) + 1.13), 0.07, mat="gold", verts=8, name="fence_cap")
     # ================================================================== 3. TERTIARY: fill budget
     # glowing sparks on the floor, small pebbles, horseshoes, nails
-    for k in range(6):
+    for k in range(2):
         x, y = 1.0 + rng.uniform(-0.1, 0.4), -1.6 + rng.uniform(0, 0.15)
         ctx.sphere((x, y, gz(x, y) + 0.02), 0.025, mat="ember", verts=6, name="spark")
     # horseshoes hanging on the awning post
