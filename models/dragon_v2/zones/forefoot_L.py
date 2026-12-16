@@ -204,5 +204,5 @@ def build(ctx):
     for o in ctx.parts:
         g[o.name.split('.')[1] if '.' in o.name else o.name].append(o)
     for k, v in g.items():
-        print('CONTACT', k, ctx.contact(v), file=sys.stderr)
+        open('/tmp/contact.txt','a').write(f'{k} {ctx.contact(v)}\n')
     print('CONTACT all', ctx.contact(ctx.parts), file=sys.stderr)
