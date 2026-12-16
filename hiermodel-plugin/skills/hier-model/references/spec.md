@@ -33,7 +33,7 @@
 
 - **bounds**: the whole model. Every zone bbox must fit inside (5% tolerance).
 - **part_budget**: target total parts. Leaf budgets should sum to it (warning past 10%).
-- **style.preset**: one of the 20 presets (`hm.py styles`; guide in `references/styles.md`). It
+- **style.preset**: one of the 21 presets (`hm.py styles`; guide in `references/styles.md`). It
   supplies everything below; any key written here overrides it. No preset = the original
   hard-surface defaults.
 - **subject**: what the model is - `machine`, `creature`, `character`, `food`, `building`,

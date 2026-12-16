@@ -1,6 +1,6 @@
 ---
 name: hier-model
-description: Build detailed 3D models of almost anything (creatures and robots, vehicles, buildings, props, furniture, rock and tree forms) with 1000-2000 parts in Blender by splitting the model into zones, having separate zone-builder subagents build each zone in parallel, then assembling, rendering (fast preview or physically based Cycles) and exporting (.glb/.blend/.fbx/.stl, plus an offline HTML viewer). 20 style presets (realistic hard-surface, mecha, low-poly, cel anime, vinyl toy, clay, voxel, PS1, steampunk, cyberpunk and more) set palette, form rules and detail density; a physical material library (glass with refraction and absorption, measured metals, coated paint, skin, wax, velvet ...) sets how light is absorbed, transmitted and reflected; texture recipes (fuse, displace, scatter, bump) make surfaces such as fried batter, rice, rock, bark, fur, scales and brushed metal without hundreds of loose parts. Use this whenever the user wants a 3D model with real detail, many parts, a model in a named 3D art style, realistic materials, a Blender model built from code, or says one-shot 3D output is too simple or low-detail - even if they don't mention zones, agents or Blender.
+description: Build detailed 3D models of almost anything (creatures and robots, vehicles, buildings, props, furniture, rock and tree forms) with 1000-2000 parts in Blender by splitting the model into zones, having separate zone-builder subagents build each zone in parallel, then assembling, rendering (fast preview or physically based Cycles) and exporting (.glb/.blend/.fbx/.stl, plus an offline HTML viewer). 21 style presets (realistic hard-surface, dark fantasy, mecha, low-poly, cel anime, vinyl toy, clay, voxel, PS1, steampunk, cyberpunk and more) set palette, form rules and detail density; a physical material library (glass with refraction and absorption, measured metals, coated paint, skin, wax, velvet ...) sets how light is absorbed, transmitted and reflected; texture recipes (fuse, displace, scatter, bump) make surfaces such as fried batter, rice, rock, bark, fur, scales and brushed metal without hundreds of loose parts. Use this whenever the user wants a 3D model with real detail, many parts, a model in a named 3D art style, realistic materials, a Blender model built from code, or says one-shot 3D output is too simple or low-detail - even if they don't mention zones, agents or Blender.
 ---
 
 # Hierarchical 3D modelling
@@ -209,7 +209,7 @@ HM assemble <model_dir> --render --export glb,blend,html
 
 Formats: `glb` (web, game engines, viewers), `blend`, `fbx`, `obj`, `stl` (3D printing), and
 `html`: `out/<name>_viewer.html`, a single offline file (three.js inlined) with orbit, views,
-explode, zone toggles and a style panel that previews all 20 presets live (palette, toon/flat/
+explode, zone toggles and a style panel that previews all 21 presets live (palette, toon/flat/
 painted/PS1/hologram materials, outlines, hiding small parts). `HM viewer <model_dir>` makes it
 on its own. Give the user the paths, the final part count per zone, the render and the viewer.
 
@@ -241,14 +241,14 @@ Give zones a `"label"` in model.json (any language) to name the viewer's zone bu
 - `scripts/hmlib/cache.py`, `zonehash.py`, `neighbors.py` - build cache, surface proxies,
   rests_on placement and finish-pass access
 - `scripts/hm_runner.py` - runs inside Blender
-- `scripts/hmlib/` - `ctx` (zone API), `detail` (helpers), `shapes`, `render`, `spec`, `styles` (20 presets),
+- `scripts/hmlib/` - `ctx` (zone API), `detail` (helpers), `shapes`, `render`, `spec`, `styles` (21 presets),
   `materials` (physical library)
 - `references/api.md` - the zone-module API; builders read it, you need it only to fix code
 - `references/spec.md` - model.json format and planning rules
 - `references/detailing.md` - how to add form and detail to any subject: 10 universal principles,
   subject notes (characters, arthropods, vehicles, architecture, props, nature, machines), a
   checklist, the 12 hard-surface rules from 33 famous models, and the size-tier metrics
-- `references/styles.md` - 20 styles: form rules for any subject, colour and physical materials,
+- `references/styles.md` - 21 styles: form rules for any subject, colour and physical materials,
   detail budget, pitfalls (section id = preset id)
 - `scripts/hmlib/materials.py` - physical material library (IOR, measured metal reflectance,
   absorption, coat, sheen, subsurface) and plausibility checks

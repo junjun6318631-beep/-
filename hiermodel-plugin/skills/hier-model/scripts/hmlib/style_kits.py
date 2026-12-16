@@ -80,6 +80,19 @@ KITS = {
                "Mazinger Z: a pilot craft docks into the head; Getter Robo: three jets combine into three "
                "forms.",
                "Special attacks are shouted, not operated: no service detail, bold graphic shapes."]),
+    "dark_fantasy": _k(
+        panel={"form": "chamfer", "corner": 0.1, "split": (1, 2), "layers": 2, "edge": "rivets", "inset": "flute",
+               "thick": 0.06},
+        fastener="dome", joint="hinge", vent="slats", light="bulb", pipe="plain", emblem="badge",
+        greeble=0.25, mats={"joint": "metal", "trim": "metal", "fastener": "metal"},
+        notes=["Dark fantasy is horror's 'aesthetic' cousin (Stableford); FromSoftware's Demon's Souls, Dark Souls, "
+               "Bloodborne and Elden Ring are its best-known games; Berserk its best-known manga.",
+               "Dark Souls: gloomy, decrepit environments; cycles of fire and its extinguishing. Elden Ring: former "
+               "settlements as ruined, dungeon-like places. Bloodborne: a decrepit Gothic, Victorian city modelled "
+               "on real Romanian and Czech architecture. Diablo IV: 'a medieval city', war-ravaged ruins.",
+               "Gothic architecture: pointed arches, rib vaults, flying buttresses, large traceried windows.",
+               "Plate armour: articulated lames for flexible joints; fluting both decorates and stiffens a plate "
+               "(Maximilian armour)."]),
     "used_future": _k(
         panel={"form": "slab", "corner": 0.08, "split": (2, 1), "edge": "bolts", "inset": "grime",
                "thick": 0.05},

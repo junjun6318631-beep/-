@@ -1,4 +1,4 @@
-# Style guide: 20 presets (form, colour, materials)
+# Style guide: 21 presets (form, colour, materials)
 
 `detailing.md` says how to add form and detail to any subject. This file says how that subject
 should look in 20 well-known 3D styles: how masses, edges, proportions and detail behave, how to
@@ -407,6 +407,48 @@ low metalness.
 - Studied: World of Warcraft; Arcane.
 
 **Pitfalls.** Thin sharp plates; realistic noise; cold desaturated palettes.
+
+## dark_fantasy
+
+**What it is.** Grim, realistic dark fantasy as in soulslike games and Diablo: Gothic ruins,
+blackened iron, worn plate armour, candles in the dark. Realistic scale and materials, darker and
+more decayed than `hard_surface_real`.
+
+**Form (any subject)**
+- Real-world proportions and tall, vertical silhouettes: pointed arches, buttresses, spires,
+  pinnacles, statues on plinths, long blades and polearms.
+- Gothic vocabulary for architecture: pointed (lancet) arches, rib vaults, flying buttresses,
+  traceried windows, crockets and finials on the tops; thick walls with deep reveals.
+- Plate armour logic for anything armoured (knights, golems, doors, chests): layered plates with
+  articulated lames at the joints, fluted ridges that stiffen the plate, round rivet heads,
+  straps and buckles; mail or cloth showing between plates.
+- Decay is the main detail: chipped edges and missing stones (cut corners and leave gaps), broken
+  statues, cracked slabs, rubble at the base, roots and moss, rusted chains and torn cloth hanging
+  under gravity, candle clusters with melted wax, skulls and bones as scale cues.
+- Small bevels (5 mm, 2 segments): edges read sharp but worn, not chunky.
+
+**Applied to**
+- *Characters and creatures:* gaunt or massive, never cute; armour over cloth; creatures with
+  bone, horn and exposed sinew; long limbs and claws.
+- *Buildings:* chapels, crypts, keeps, ruined towers, bridges, graveyards, shrines.
+- *Props:* weapons, altars, coffins, candelabra, cages, gallows, banners.
+
+**Colour and materials.** Desaturated stone grey `primary`, weathered wood/leather `secondary`,
+near-black soot `dark`, blackened steel `metal` (metallic, rough 0.45), a deep blood-red `accent`
+for cloth and wax seals, `bone`, tarnished `gold`, warm `glow` for candles and embers. Mostly
+rough and matte; light comes from one warm source against cold dark surroundings.
+
+**Detail budget.** L 4-14 / M 25-45 / S 45-70; bolts/rivets ≤ 10%.
+
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.1, split (1, 2), 2 layers), edge `rivets`, inset `flute`; fastener `dome`, joint `hinge`, vent `slats`, light `bulb`, pipe `plain`, emblem `badge`, greeble density 0.25.
+- Dark fantasy is horror's "aesthetic" cousin (Stableford); FromSoftware's Demon's Souls, Dark Souls, Bloodborne and Elden Ring are its best-known games; Berserk its best-known manga.
+- Dark Souls: gloomy, decrepit environments and cycles of fire and its extinguishing. Elden Ring: former settlements as ruined, dungeon-like places. Bloodborne: a decrepit Gothic, Victorian city modelled on real Romanian and Czech architecture. Diablo IV: "a medieval city", war-ravaged ruins.
+- Gothic architecture: pointed arches, rib vaults, flying buttresses, large traceried windows.
+- Plate armour: articulated lames for flexible joints; fluting both decorates and stiffens the plate (Maximilian armour).
+- Studied (Wikipedia): Dark fantasy, Demon's Souls, Dark Souls, Bloodborne, Elden Ring, Diablo IV, Blasphemous, Berserk, Gothic architecture, Plate armour. No free downloadable reference model of this style was found (see style_references.md).
+
+**Pitfalls.** Cute or chunky proportions; thick bevels; clean new surfaces; saturated colours
+everywhere; uniform lighting; symmetric perfect ruins (break things unevenly).
 
 ## animated_film
 

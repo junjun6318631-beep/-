@@ -24,11 +24,11 @@ hiermodel-plugin/
    ├─ references/spec.md            model.json 형식과 분할 요령
    ├─ references/detailing.md       형태·디테일 가이드: 대상 불문 원칙 10개 + 대상별 노트 + 하드서피스 12규칙
    ├─ references/textures.md        질감 가이드: 방식 4종 + 레시피 33종
-   ├─ references/styles.md          작풍 가이드 20개: 대상 불문 형태 규칙·채색·물리 재질·디테일 밀도
+   ├─ references/styles.md          작풍 가이드 21개: 대상 불문 형태 규칙·채색·물리 재질·디테일 밀도
    ├─ assets/viewer.html, three/    오프라인 HTML 뷰어 템플릿 + three.js r170 묶음 (MIT)
    ├─ scripts/hm.py                 CLI (일반 파이썬, Blender를 띄움)
    ├─ scripts/hm_runner.py          Blender 내부 실행기
-   ├─ scripts/hmlib/                ctx / detail / shapes / render / spec / styles(작풍 20개) / materials(물리 재질)
+   ├─ scripts/hmlib/                ctx / detail / shapes / render / spec / styles(작풍 21개) / materials(물리 재질)
    └─ examples/spider_bot/          완성 예제 (1200파츠 거미 로봇)
 ```
 

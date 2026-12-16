@@ -2,7 +2,7 @@
 """hm - hierarchical modelling pipeline CLI (runs on plain Python; launches Blender).
 
   hm.py doctor                         find Blender / bpy
-  hm.py styles [id] [--json]           list the 20 style presets / show one
+  hm.py styles [id] [--json]           list the 21 style presets / show one
   hm.py materials [name]               physical material library (glass, metals, skin, ...)
   hm.py textures [name]                texture recipes: which method (fuse/displace/scatter/bump) per surface
   hm.py init <dir> [--name N] [--example [spider_bot|tendon]] [--style id]   new model folder
