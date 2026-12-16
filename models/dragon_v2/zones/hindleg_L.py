@@ -112,7 +112,7 @@ def build(ctx):
     T.add(ctx, T.P(0.08) + f * 0.30 + o * 0.08, T.P(0.88) + f * 0.20 + o * 0.04, 0.33, name="quad")
     T.add(ctx, T.P(0.14) + f * 0.20 + o * 0.30, T.P(0.82) + f * 0.14 + o * 0.22, 0.26, name="quad_outer")
     # haunch bulge (outside)
-    T.add(ctx, T.P(0.05) + o * 0.22 - f * 0.05, T.P(0.65) + o * 0.20 - f * 0.05, 0.36, name="haunch")
+    T.add(ctx, T.P(0.05) + o * 0.20 - f * 0.05, T.P(0.65) + o * 0.18 - f * 0.05, 0.36, name="haunch")
     # hamstring (back)
     T.add(ctx, T.P(0.05) - f * 0.30, T.P(0.92) - f * 0.20, 0.31, name="hamstring")
     T.add(ctx, T.P(0.20) - f * 0.22 - o * 0.17, T.P(0.85) - f * 0.14 - o * 0.10, 0.20, name="hamstring_inner")
@@ -193,6 +193,14 @@ def build(ctx):
         c = Vector((math.cos(a), 0.0, math.sin(a)))
         d = (so * math.cos(a) + sf * math.sin(a))
         scale(ctx, HOCK + d * 0.17 - se * 0.08, d, -se, 0.12, mat=SCALE_MATS[i % 3], name="hock_scale")
+
+    # scale cap over the bare knee ball
+    for b, na, m0 in ((15, 12, 0), (45, 9, 1), (70, 5, 2)):
+        for k in range(na):
+            a = -40 + 260 * (k + 0.5 * (b == 45)) / na
+            side = o * math.cos(math.radians(a)) + f * math.sin(math.radians(a))
+            d = (side * math.cos(math.radians(b)) + e * math.sin(math.radians(b))).normalized()
+            scale(ctx, KNEE + d * 0.31, d, e, 0.17, mat=SCALE_MATS[(k + m0) % 3], lift=0.35, name="knee_scale")
 
     # small bone studs on the haunch and small spines along the outer calf
     for i in range(5):
