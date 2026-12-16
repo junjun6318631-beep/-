@@ -9,7 +9,7 @@ UP = Vector((0, 0, 1))
 SC = ["primary", "scale2", "scale3"]
 
 
-def _toe(ctx, base, a_deg, segs, radii, claw_len, claw_r, tag, nrow=2):
+def _toe(ctx, base, a_deg, segs, radii, claw_len, claw_r, tag, nrow=3):
     a = math.radians(a_deg)
     d = Vector((math.sin(a), -math.cos(a), 0))
     side = Vector((math.cos(a), math.sin(a), 0))
@@ -46,7 +46,7 @@ def _toe(ctx, base, a_deg, segs, radii, claw_len, claw_r, tag, nrow=2):
     tip_c = P[-1] + d * 0.01
     L = claw_len
     base_z = tip_c.z
-    dz = max(0.1, min(0.8, (0.006 - base_z + 0.6 * L) / L))
+    dz = max(0.1, min(0.8, (0.014 - base_z + 0.6 * L) / L))
     dirv = d * math.sqrt(1 - dz * dz) + UP * dz
     claw(ctx, tuple(tip_c), tuple(dirv), L, claw_r, name=tag + "_claw")
     ctx.between(P[-1] - d * 0.01, P[-1] + d * 0.05 + UP * 0.004, radii[-1] * 1.05, mat="bone_dark",
@@ -93,6 +93,10 @@ def build(ctx):
         t = 0.06 + 0.82 * i / 7
         p, nn = surf(t, 90, 0.98)
         scale(ctx, p, nn, e, 0.15 - 0.008 * i, mat="scale3" if i % 2 else "bone_dark", lift=0.5, name="scute")
+    # sinew bands wrapped round the shaft
+    for t in (0.22, 0.45, 0.68):
+        c = hock + (B - hock) * t
+        ctx.torus(tuple(c), rad(t) * 0.98, 0.014, mat="bone_dark", dir=tuple(e), minor=6, name="mt_band")
     # heel spur on the back
     p, nn = surf(0.55, 270, 0.9)
     spike(ctx, tuple(p), (0, 0.6, -0.5), 0.14, 0.04, mat="bone", bend=0.3, back=(0, 0, -1), name="heel_spur")
@@ -111,7 +115,7 @@ def build(ctx):
             scale(ctx, (1.05 + sx * 1.1 + q * 0.04, 0.80, 0.19), (q * 0.4, 0.2, 0.9), (0, -1, 0), 0.1,
                   mat=SC[rng.randrange(3)], lift=0.3, name="ball_scale")
     # toes
-    _toe(ctx, (0.93, 0.66), -28, [0.17, 0.14, 0.11], [0.065, 0.056, 0.048, 0.042], 0.26, 0.04, "toe_in", nrow=2)
-    _toe(ctx, (1.05, 0.63), 0, [0.19, 0.16, 0.13], [0.072, 0.062, 0.052, 0.045], 0.28, 0.044, "toe_mid", nrow=2)
-    _toe(ctx, (1.18, 0.66), 30, [0.17, 0.14, 0.11], [0.066, 0.057, 0.048, 0.042], 0.26, 0.04, "toe_out", nrow=2)
-    _toe(ctx, (1.04, 0.82), 188, [0.09, 0.08], [0.055, 0.047, 0.04], 0.2, 0.034, "toe_back", nrow=2)
+    _toe(ctx, (0.93, 0.66), -28, [0.17, 0.14, 0.11], [0.065, 0.056, 0.048, 0.042], 0.26, 0.04, "toe_in", nrow=3)
+    _toe(ctx, (1.05, 0.63), 0, [0.19, 0.16, 0.13], [0.072, 0.062, 0.052, 0.045], 0.28, 0.044, "toe_mid", nrow=3)
+    _toe(ctx, (1.18, 0.66), 30, [0.17, 0.14, 0.11], [0.066, 0.057, 0.048, 0.042], 0.26, 0.04, "toe_out", nrow=3)
+    _toe(ctx, (1.04, 0.82), 188, [0.09, 0.08], [0.055, 0.047, 0.04], 0.2, 0.034, "toe_back", nrow=3)

@@ -197,3 +197,12 @@ def build(ctx):
             s = rng.uniform(0.025, 0.05)
             ctx.box((x, y, z + s * 0.3), (s, s * 1.2, s * 0.8), mat="stone" if k % 2 else "stone_dark",
                     rot=(rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)), name="rock_chip")
+
+    import sys
+    from collections import defaultdict
+    g = defaultdict(list)
+    for o in ctx.parts:
+        g[o.name.split('.')[1] if '.' in o.name else o.name].append(o)
+    for k, v in g.items():
+        print('CONTACT', k, ctx.contact(v), file=sys.stderr)
+    print('CONTACT all', ctx.contact(ctx.parts), file=sys.stderr)
