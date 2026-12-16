@@ -46,7 +46,7 @@ def horn_side(ctx, sx, broken):
     rng = ctx.rng
     t_end = 0.79 if broken else 1.0
     nseg = int(N_SEG * t_end)
-    prof = [(math.cos(2 * math.pi * k / 16), math.sin(2 * math.pi * k / 16)) for k in range(16)]
+    prof = [(math.cos(2 * math.pi * k / 40), math.sin(2 * math.pi * k / 40)) for k in range(40)]
     ts = [t_end * i / nseg for i in range(nseg + 1)]
     jit = [rng.uniform(-0.07, 0.07) for _ in ts]
     # shaft: stacked slightly twisted segments, rough outline
@@ -58,7 +58,7 @@ def horn_side(ctx, sx, broken):
               (hr(tm) * (1 + (jit[i] + jit[i + 1]) / 2 + 0.03), hr(tm) * (1 - (jit[i] + jit[i + 1]) * 0.3)),
               (hr(t1) * (1 + jit[i + 1]), hr(t1) * (1 - jit[i + 1] * 0.7))]
         ctx.loft([tuple(p) for p in pts], prof, sc, mat="bone", up=(0, 0, 1), cap=True,
-                 twist=14, samples=3, name="horn_seg")
+                 twist=14, samples=5, name="horn_seg")
     # growth ridges: 10 dark bands, thicker towards the root
     for k in range(6):
         t = 0.1 + 0.115 * k
@@ -107,6 +107,21 @@ def horn_side(ctx, sx, broken):
         ctx.prism(tuple(mx(p, sx)), [(-0.035, -0.045), (-0.04, 0.02), (0, 0.06), (0.04, 0.02), (0.035, -0.045)], 0.014,
                   mat="scale3" if j % 3 == 0 else "scale2",
                   orient=_frame(mx(p, sx), mx(n, sx), mx(tg, sx)), smooth=1, name="horn_collar")
+    # cracks along the shaft and chipped edges
+    for j in range(6):
+        t = rng.uniform(0.1, t_end - 0.12)
+        phi = rng.uniform(0, 2 * math.pi)
+        t2 = t + rng.uniform(0.04, 0.09)
+        ctx.between(tuple(mx(surf(t, phi, 0.99), sx)), tuple(mx(surf(t2, phi + rng.uniform(-0.3, 0.3), 0.99), sx)),
+                    max(hr(t) * 0.04, 0.003), mat="dark", name="horn_crack")
+    for j in range(5):
+        t = rng.uniform(0.08, t_end - 0.1)
+        phi = rng.uniform(0, 2 * math.pi)
+        p = surf(t, phi, 1.0)
+        n = (p - cpt(t)).normalized()
+        sz = hr(t) * 0.3
+        ctx.prism(tuple(mx(p, sx)), [(-sz, -sz * 0.6), (-sz * 0.4, sz * 0.7), (sz * 0.3, sz * 0.4), (sz, -sz * 0.5)], max(sz * 0.2, 0.004),
+                  mat="bone_dark", orient=_frame(mx(p, sx), mx(n, sx), mx(ctan(t), sx)), smooth=0, name="horn_chip")
     if broken:
         # jagged splintered stump
         tc = t_end
@@ -143,6 +158,13 @@ def crown_side(ctx, sx):
     spec = [(0.07, 0.24, 0.20, 0.40, 0.75), (0.02, 0.22, 0.24, 0.30, 0.7), (-0.02, 0.19, 0.26, 0.36, 0.55),
             (-0.06, 0.16, 0.27, 0.25, 0.5), (-0.09, 0.12, 0.27, 0.32, 0.4), (-0.12, 0.08, 0.26, 0.20, 0.3),
             (-0.14, 0.04, 0.25, 0.15, 0.2)]
+    # small thorns between crown spikes
+    for i in range(5):
+        a_, b_ = spec[i], spec[i + 1]
+        base = head_pt((a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2 * sx, (a_[2] + b_[2]) / 2 - 0.01)
+        d = (UP * 0.8 + BACK * 0.4 + SD * sx * 0.2).normalized()
+        spike(ctx, tuple(base), tuple(d), 0.09 + 0.01 * i, 0.02, mat="bone_dark", bend=0.4, back=tuple(BACK),
+              segments=3, flat=0.8, name="crown_thorn")
     # small secondary horns along the brow line behind the main horn
     for i, (f, s_, u, ln) in enumerate([(0.12, 0.31, 0.12, 0.30), (0.03, 0.31, 0.08, 0.24), (-0.05, 0.29, 0.04, 0.18)]):
         base = head_pt(f, s_ * sx, u)
@@ -183,7 +205,7 @@ def frill_side(ctx, sx):
     hinge = JAW_HINGE_L
     hinge = Vector((hinge.x * sx, hinge.y, hinge.z))
     spec = [(-0.02, 0.0, 0.42), (-0.06, 0.04, 0.38), (-0.10, 0.07, 0.34), (-0.14, 0.10, 0.29),
-            (-0.17, 0.13, 0.24), (-0.20, 0.155, 0.19), (-0.04, 0.085, 0.25), (-0.12, 0.12, 0.2)]
+            (-0.17, 0.13, 0.24), (-0.20, 0.155, 0.19), (-0.04, 0.085, 0.25), (-0.12, 0.12, 0.2), (-0.08, 0.02, 0.3), (-0.16, 0.06, 0.22), (-0.22, 0.1, 0.15)]
     prev = None
     for i, (df, du, ln) in enumerate(spec):
         base = head_pt(0.12 + df, 0.30 * sx, -0.15 + du)
