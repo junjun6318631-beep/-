@@ -273,13 +273,3 @@ def build(ctx):
     weals(fo, 0.30, 25, 0.62, -5, (-1, 0, 1))
     weals(up, 0.40, 70, 0.78, 100, (-1, 1))
     print("scales", n1, n2, n3, "count", ctx.count)
-    import os
-    if os.environ.get("HM_DIAG"):
-        from hmlib.neighbors import bare_spots
-        skins = [o for o in ctx.parts if o.name.split(".")[1] in ("upper_arm", "forearm", "elbow_joint", "olecranon")]
-        spots = bare_spots(ctx, skins, 0.12, occluders=list(ctx.parts))
-        with open("/tmp/claude-0/s/827097752914/scratchpad/diag.txt", "w") as fh:
-            fh.write("COUNTS %d %d %d %d\n" % (n1, n2, n3, ctx.count))
-            for q, n, ob in spots:
-                v = q - E_
-                fh.write("%s %.2f %.2f %.2f  dE=%.2f  dW=%.2f n=(%.2f %.2f %.2f)\n" % (ob.name, q.x, q.y, q.z, v.length, (q - W_).length, n[0], n[1], n[2]))
