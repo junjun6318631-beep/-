@@ -26,7 +26,7 @@ from . import spec as S
 # proportions measured on reference models (references/style_references.md)
 REF_PROPORTIONS = {
     "creature": [("quadruped mammal (fox, horse)", 1.76, 1.87), ("fish", 2.1, 2.3),
-                 ("winged dragon standing, wings half raised", 1.4, 2.0)],
+                 ("winged dragon standing, wings raised", 1.3, 2.0)],
     "character": [("standing human (bbox depth / height)", 0.15, 0.3)],
 }
 

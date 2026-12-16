@@ -155,6 +155,19 @@ its prompt. Each prompt must contain:
 Write `<model_dir>/shared.py` (helpers several zones use, e.g. one leg builder) yourself
 **before** dispatch: builders run in parallel and only read it.
 
+**Usage limits.** A builder costs roughly 60-180k tokens. When the user is on a tight plan or
+asks for it, launch 1-2 builders at a time (`tasks --max-wave 2`) and the next ones as each
+finishes; show `tasks --estimate` before a big model. **Consistency:** for a creature or any
+model with a repeated surface (scales, tiles, rivets), build the first body zone alone or in
+the first pair, read its report (scale size, rows per metre, crest spacing) and pass those
+numbers to every later body zone's prompt; neighbours otherwise pick different densities and
+the seams show.
+
+**Creatures:** put the anatomy in `shared.py` before dispatch: one spine curve with radii by
+distance along it, a head frame, limb joint points, and helper functions for scales, spikes,
+claws (see `models/` examples and `references/detailing.md` "Creature proportions": plan in
+head units and compare with the table before drawing the blueprint).
+
 **When a builder stops** (usage limit, error, cut-off): do not launch a fresh agent for the zone.
 `HM tree` shows it as "written, not built yet". Resume the same agent with SendMessage
 ("continue: finish zones/<zone>.py, build it, report"), using the agent id from its launch

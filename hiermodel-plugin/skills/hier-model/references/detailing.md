@@ -133,7 +133,7 @@ exaggerate real ones, but consistently):
 | tail | 4-5 (40-50% of length) | tapers smoothly to ~0.1 H; a tip fin or club is ~0.5 H |
 | shoulder height | 2.2-2.6 | chest above hips; forelegs heavier than in a lizard |
 | wing arm (shoulder to wrist) | 2.6-3.2 | the wing finger is the longest bone: 3.5-4.2 H |
-| wingspan | 1.6-2 x length raised while standing, 2.5-2.8 x spread in flight | bigger than feels safe: the wings frame the whole body |
+| wingspan | 1-1.3 x nose-to-tail when raised while standing, 2.5-2.8 x body length spread in flight | bigger than feels safe: raised wings frame the whole body and top it by 1.5-2 x its height |
 | eye | 0.06-0.08 across, 0.55-0.65 H behind the nose tip | small glowing eyes under a heavy brow read as menacing |
 | horns | 1-1.3 long, swept back past the skull | plus a crown or frill of smaller spikes behind the jaw |
 | dorsal spikes | 0.3-0.5 tall at the shoulders, shrinking to 0.08 at the tail tip | one continuous crest from the skull to the tail; the biggest single read on the silhouette |
