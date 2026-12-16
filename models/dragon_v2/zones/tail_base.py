@@ -46,12 +46,12 @@ def build(ctx):
     for i in range(NB):
         s = S0 + 0.05 + (S1 - S0 - 0.1) * (i + 0.5) / NB
         seg = (S1 - S0 - 0.1) / NB
-        path = [tuple(body_point(s, 270 + 55 - 110 * k / 8, out=0.012)[0]) for k in range(9)]
+        path = [tuple(body_point(s, 270 + 55 - 110 * k / 8, out=0.022)[0]) for k in range(9)]
         prof = [(-seg * 0.62, -0.012), (-seg * 0.55, 0.035), (seg * 0.55, 0.035), (seg * 0.62, -0.012)]
         ctx.loft(path, prof, [(1.0, 1.0)] * 9, mat="belly", up=tuple(body_point(s, 270)[1]), samples=2, name="belly")
     for i in range(NB):
         s = S0 + 0.05 + (S1 - S0 - 0.1) * (i + 0.5) / NB
-        path = [tuple(body_point(s + 0.02, 270 - 48 + 96 * k / 8, out=0.04)[0]) for k in range(9)]
+        path = [tuple(body_point(s + 0.02, 270 - 48 + 96 * k / 8, out=0.05)[0]) for k in range(9)]
         rr = [(1.0, 1.0)] * 9
         rr[0] = rr[8] = (0.5, 0.5)
         ctx.loft(path, [(-0.02, -0.01), (0.02, -0.01), (0.012, 0.02), (-0.012, 0.02)], rr, mat="scale3",
@@ -87,3 +87,19 @@ def build(ctx):
     for k in range(3):
         q, nn = body_point(7.3 + rng.uniform(-0.08, 0.08), 120 + rng.uniform(-8, 8), 0.015)
         ctx.box(tuple(q), (0.09, 0.012, 0.012), mat="bone_dark", rot=(0, 0, rng.uniform(0, 180)), name="scar")
+
+    # lower spur row (shorter, pointing out and down-back); left stays tiny beside the hind leg
+    for a in (-38, 218):
+        for i in range(6):
+            s = S0 + 0.25 + (S1 - S0 - 0.5) * i / 5
+            q, nn = body_point(s, a + rng.uniform(-3, 3), 0.01)
+            L = 0.09 - 0.007 * i
+            if a < 90 and s < S0 + 1.0:
+                L = 0.045
+            spike(ctx, tuple(q), tuple(nn), L, 0.02, mat="bone_dark", bend=0.5, back=tuple(tangent(s)),
+                  flat=0.7, segments=3, name="lower_spur")
+
+    # chipped, lifted scales near the wound
+    for k in range(5):
+        q, nn = body_point(7.3 + rng.uniform(-0.2, 0.2), 120 + rng.uniform(-22, 22), 0.02)
+        scale(ctx, q, nn, tangent(7.3), SC * 0.7, mat="scale3", lift=0.9, name="chipped_scale")
