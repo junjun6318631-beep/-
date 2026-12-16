@@ -74,9 +74,9 @@ def build(ctx):
             if j > 0:
                 p = p + d * segL[j - 1]
             tz = top(p.x, p.y, None)
-            z = tz + radii[j] * 0.85 if tz is not None else zprev - 0.05
+            z = tz + radii[j] * 1.12 if tz is not None else zprev - 0.05
             if fi < 2 and j >= 2:
-                z -= 0.025 * (j - 1)           # inner fingers roll over the edge
+                z -= 0.0
             if j == 0:
                 z = max(z, 0.86)
             J.append(Vector((p.x, p.y, z)))
@@ -102,6 +102,11 @@ def build(ctx):
                     ctx_p = C + n * rr * 0.95
                     scale(ctx, tuple(ctx_p), tuple(n), tuple(dd), 0.062 - 0.006 * j, mat=mats[rng.randrange(3)],
                           lift=0.3, name="fscale")
+            if j < 2:                           # armoured flanks of the finger
+                for sg in (-1, 1):
+                    n = side * sg
+                    scale(ctx, tuple(mid + n * radii[j] * 0.95), tuple(n), tuple(dd), 0.05, mat="scale2", lift=0.3,
+                          name="flank_scale")
             # belly pad under the segment
             pr = radii[j] * 0.8
             zc = top(mid.x, mid.y, None)
@@ -110,7 +115,7 @@ def build(ctx):
                        name="toe_pad")
         # knuckle spheres + tip
         for j in range(4):
-            ctx.sphere(tuple(J[j]), radii[j] * (1.28 if j < 3 else 1.0), mat="scale2" if j else "primary",
+            ctx.sphere(tuple(J[j]), radii[j] * (1.15 if j < 3 else 1.0), mat="scale2" if j else "primary",
                        name="knuckle")
         # knuckle spike on the first two knuckles
         for j in (0, 1):
@@ -129,7 +134,7 @@ def build(ctx):
             if tz is None:
                 cz = -0.25
                 break
-            cz += (cb.z - clen * (0.6 - cd.z) - (tz - 0.004)) / clen * 0.8
+            cz -= (cb.z - clen * (0.6 - cd.z) - (tz + 0.012)) / clen * 0.8
         cd = (dd * 0.85 + Vector((0, 0, cz))).normalized()
         claw(ctx, tuple(cb), tuple(cd), clen, 0.032, name="talon")
         ctx.sphere(tuple(J[3] + dd * 0.012), 0.043, mat="bone_dark", dir=tuple(cd), name="claw_sheath")
@@ -175,6 +180,11 @@ def build(ctx):
         n = (s_ * math.cos(a) + u_ * math.sin(a)).normalized()
         scale(ctx, tuple(cc + n * 0.18), tuple(n), tuple(ax), 0.13 if 2 <= k <= 7 else 0.115,
               mat=mats[k % 3], lift=0.35, name="collar_plate")
+    for k in range(6):                       # second, smaller collar row nearer the palm
+        a = math.radians(-10 + 200 * k / 5)
+        n = (s_ * math.cos(a) + u_ * math.sin(a)).normalized()
+        scale(ctx, tuple(cc - ax * 0.1 + n * 0.17), tuple(n), tuple(ax), 0.09, mat=mats[(k + 1) % 3], lift=0.35,
+              name="collar_small")
     ctx.torus(tuple(cc - ax * 0.02), 0.2, 0.035, mat="bone_dark", dir=tuple(ax), minor=6, name="wrist_band")
     # dew claw at the back of the wrist
     dp = WR + Vector((-0.02, 0.15, -0.06))
@@ -189,20 +199,13 @@ def build(ctx):
             ang = rng.uniform(0, 6.28)
             rad = rng.uniform(0.05, 0.11)
             x, y = tp.x + math.cos(ang) * rad, tp.y + math.sin(ang) * rad * 0.8
-            if y < -3.47:
-                y = tp.y + abs(math.sin(ang)) * 0.05
             z = top(x, y, None)
-            if z is None:
-                z = tp.z
+            if z is None or y < -3.38:
+                x, y = tp.x + math.cos(ang) * rad, min(tp.y, -3.3) + abs(math.sin(ang)) * 0.06
+                z = top(x, y, None)
+            if z is None or z < 0.68:
+                continue
             s = rng.uniform(0.025, 0.05)
-            ctx.box((x, y, z + s * 0.3), (s, s * 1.2, s * 0.8), mat="stone" if k % 2 else "stone_dark",
+            _c = ctx.box((x, y, z + s * 0.42), (s, s * 1.2, s * 0.8), mat="stone" if k % 2 else "stone_dark",
                     rot=(rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)), name="rock_chip")
-
-    import sys
-    from collections import defaultdict
-    g = defaultdict(list)
-    for o in ctx.parts:
-        g[o.name.split('.')[1] if '.' in o.name else o.name].append(o)
-    for k, v in g.items():
-        open('/tmp/contact.txt','a').write(f'{k} {ctx.contact(v)}\n')
-    print('CONTACT all', ctx.contact(ctx.parts), file=sys.stderr)
+            ctx.place_on([_c], at=(x, y), sink=0.004)
