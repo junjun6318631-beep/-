@@ -117,13 +117,13 @@ def build(ctx):
     for (px, pz, m) in [(-0.1, DECK + 1.2, "accent"), (-0.1, DECK + 1.0, "red"), (-0.9, DECK + 1.85, "accent")]:
         wall_panel(ctx, px, pz, 0.12, 0.12, m, 0.01)
     # wall clock
-    ctx.cyl((-1.5, WF - 0.03, DECK + 1.75), 0.11, 0.03, mat="dark", dir=(0, -1, 0), verts=24, name="clock_rim")
-    ctx.cyl((-1.5, WF - 0.05, DECK + 1.75), 0.092, 0.02, mat="primary", dir=(0, -1, 0), verts=24, name="clock_face")
-    ctx.box((-1.5, WF - 0.065, DECK + 1.79), (0.012, 0.01, 0.06), mat="dark", bevel=0, name="clock_hand")
-    ctx.box((-1.47, WF - 0.065, DECK + 1.75), (0.05, 0.01, 0.012), mat="red", bevel=0, name="clock_hand")
+    ctx.cyl((-0.05, WF - 0.03, DECK + 1.75), 0.11, 0.03, mat="dark", dir=(0, -1, 0), verts=24, name="clock_rim")
+    ctx.cyl((-0.05, WF - 0.05, DECK + 1.75), 0.092, 0.02, mat="primary", dir=(0, -1, 0), verts=24, name="clock_face")
+    ctx.box((-0.05, WF - 0.065, DECK + 1.79), (0.012, 0.01, 0.06), mat="dark", bevel=0, name="clock_hand")
+    ctx.box((-0.02, WF - 0.065, DECK + 1.75), (0.05, 0.01, 0.012), mat="red", bevel=0, name="clock_hand")
     for k in range(4):
         a = k * math.pi / 2
-        ctx.box((-1.5 + 0.075 * math.cos(a), WF - 0.065, DECK + 1.75 + 0.075 * math.sin(a)), (0.012, 0.008, 0.012), mat="dark", bevel=0, name="clock_tick")
+        ctx.box((-0.05 + 0.075 * math.cos(a), WF - 0.065, DECK + 1.75 + 0.075 * math.sin(a)), (0.012, 0.008, 0.012), mat="dark", bevel=0, name="clock_tick")
     # hanging lamp
     ctx.cyl((-1.1, 1.2, 2.2), 0.008, 0.2, mat="dark", dir=(0, 0, 1), verts=6, name="lamp_cord")
     ctx.sphere((-1.1, 1.2, 2.04), 0.075, mat="glow", verts=14, name="lamp_bulb")
@@ -284,3 +284,22 @@ def build(ctx):
         ctx.kit.emblem(ctx.frame((x, 0.36, base + 0.085), dir=(0, 0, 1), w=0.07, h=0.07), mat=("red", "accent", "primary")[i % 3])
     ctx.sphere((-2.0, 0.28, base + 0.03), 0.04, mat="pole", verts=10, name="pebble")
     ctx.sphere((-0.3, 0.3, base + 0.025), 0.03, mat="concrete", verts=10, name="pebble")
+    # ------------------------------------------------------------ 8. last touches
+    for k in range(3):                                   # red bands on the sign post
+        ctx.cyl((sx_, sy_, base + 0.6 + k * 0.12), 0.032, 0.035, mat="red" if k != 1 else "primary", verts=10, name="post_stripe")
+    mf2 = ctx.frame((-0.9, 0.7, DECK), dir=(0, 0, 1), w=0.8, h=0.4)          # door mat
+    ctx.kit.panel(mf2, mat="dark", thick=0.012, name="mat")
+    ctx.kit.panel(mf2.sub(-0.42, -0.4, 0.42, 0.4).offset(0.012), mat="secondary", thick=0.006, name="mat_stripe")
+    ctx.kit.panel(mf2.sub(-0.3, -0.2, 0.3, 0.2).offset(0.018), mat="primary", thick=0.004, name="mat_stripe")
+    ux, uy = 0.05, 1.5                                   # umbrella leaning on the right post
+    ctx.between((ux, uy, DECK + 0.02), (ux - 0.03, uy + 0.05, DECK + 0.9), 0.01, mat="dark", name="umbrella_stick")
+    ctx.cyl((ux - 0.035, uy + 0.055, DECK + 0.72), 0.06, 0.4, mat="accent", r2=0.012, dir=(-0.1, 0.1, 1), verts=10, name="umbrella")
+    ctx.sphere((ux, uy, DECK + 0.025), 0.018, mat="dark", verts=8, name="umbrella_tip")
+    for (bx_, bz_, m) in ((-1.7, DECK + 1.15, "accent"), (-0.3, DECK + 1.7, "primary")):   # butterflies
+        for s in (-1, 1):
+            ctx.prism((bx_ + s * 0.02, WF - 0.03, bz_), [(0, 0), (s * 0.05, 0.03), (s * 0.04, -0.03)], 0.006, mat=m, rot=(90, 0, 0), bevel=0, name="butterfly")
+    for s in (-1, 1):
+        ctx.box((-1.0 + s * 0.45, 1.3, bz + 0.0235), (0.012, 0.3, 0.004), mat="line", bevel=0, name="seat_shine")
+    ctx.box((-1.0, 1.4, bz - 0.0), (1.5, 0.02, 0.04), mat="dark", bevel=0.003, name="seat_rail")
+    for x in (X0 + 0.45, XC, X1 - 0.45):
+        ctx.box((x, 1.64, DECK + 0.06), (0.1, 0.02, 0.1), mat="accent", bevel=0.004, name="wall_plate")
