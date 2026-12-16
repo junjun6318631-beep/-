@@ -307,7 +307,7 @@ STYLES = {
                      "hanging under gravity; everything worn, chipped, broken and repaired; desaturated stone, "
                      "rust and bone with one warm light source (candles, embers) and a little deep red; tall "
                      "vertical silhouettes, no cute proportions."),
-        "render": {"world": "#2b2a28", "light": "STUDIO", "outline": False, "cavity": True, "specular": True},
+        "render": {"world": "#5c5954", "light": "STUDIO", "outline": False, "cavity": True, "specular": True},
         "viewer": {"mode": "standard", "outline": 0, "bg": "#121110",
                    "lights": _lights(key="#ffd6a8", key_i=1.3, rim="#8fa3c0", rim_i=0.7, sky="#8a8f99",
                                      ground="#141210", hemi_i=0.55),

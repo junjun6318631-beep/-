@@ -2,7 +2,7 @@
 import math
 from hmlib import detail as D
 
-PLASTER = "primary"
+PLASTER = "secondary"
 TOP = 3.1            # level top of the wall plate ring
 FL = 0.45            # floor
 PL = 1.05            # plinth top
@@ -62,6 +62,9 @@ def build(ctx):
     frontL = ctx.box((1.3, FY, wc), (1.0, 2 * HT, wh), mat=PLASTER, bevel=0.04, name="plaster_frontL")
     frontR = ctx.box((-1.3, FY, wc), (1.0, 2 * HT, wh), mat=PLASTER, bevel=0.04, name="plaster_frontR")
     ctx.box((0, FY, 2.6), (1.6, 2 * HT, 0.7), mat=PLASTER, bevel=0.04, name="plaster_lintel")
+
+    # hidden interior mass: closes the building under the roof
+    ctx.box((0, 0.45, 1.7), (3.3, 1.95, 2.5), mat="dark", bevel=0.0, name="interior")
 
     # forge chimney stack on +X wall: firebox, corbel, shaft, cap
     ctx.box((1.99, 0.6, 1.2), (0.58, 1.1, 1.5), mat="stone", bevel=0.06, name="firebox", rot=(0, 0, 0.6))
@@ -239,3 +242,28 @@ def build(ctx):
     for x in bx:
         for z in (1.5, 2.4):
             ctx.kit.fastener((x, BY + 0.17, z), (0, 1, 0))
+
+    # ---- extra painted detail ----
+    # flower boxes under the windows
+    for s in (1, -1):
+        cx = s * 1.28
+        ctx.box((cx, -0.96, 1.5), (0.5, 0.16, 0.14), mat="wood", bevel=0.03, name="flowerbox")
+        for k, dx in enumerate((-0.15, 0, 0.15)):
+            ctx.sphere((cx + dx, -0.96, 1.63), 0.07, mat=("accent", "gold", "primary")[k], verts=6, name="flower")
+        ctx.box((cx, -0.96, 1.575), (0.46, 0.12, 0.05), mat="secondary", bevel=0.01, name="leaves")
+    # lucky horseshoe over the door
+    ctx.torus((0, -0.93, 2.82), 0.09, 0.022, mat="gold", rot=(90, 0, 0), name="horseshoe")
+    # roof-tie corbels under the plate ring
+    for x in (-1.5, -0.5, 0.5, 1.5):
+        ctx.box((x, BY + 0.05, 2.74), (0.2, 0.46, 0.18), mat="darkwood", bevel=0.03, name="corbel_back",
+                rot=(0, 0, 0))
+    for y in (-0.3, 0.45, 1.2):
+        ctx.box((-BX - 0.05, y, 2.74), (0.46, 0.2, 0.18), mat="darkwood", bevel=0.03, name="corbel_side")
+    # right wall visible bays
+    bay(BX + HT, -0.2, 2.07, 0.6, 1.5, (1, 0, 0))
+    bay(BX + HT, 1.3, 2.07, 0.3, 1.5, (1, 0, 0))
+    # iron corner straps on the front posts
+    for s in (1, -1):
+        for z in (1.5, 2.5):
+            ctx.box((s * 1.83, FY - 0.19, z), (0.4, 0.04, 0.1), mat="metal", bevel=0.015, name="corner_strap")
+            ctx.kit.fastener((s * 1.7, FY - 0.215, z), (0, -1, 0))

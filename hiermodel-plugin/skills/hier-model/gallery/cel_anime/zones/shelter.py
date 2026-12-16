@@ -56,30 +56,30 @@ def build(ctx):
 
     # roof: tilted sheet, front high, sloping back
     ang = math.atan2(0.30, 1.70)
-    L = math.hypot(1.70, 0.30) + 0.5
-    ymid = (0.0 + 1.95) / 2
-    rc = (XC + 0.1, ymid + 0.0, roof_z(ymid) + 0.06)
-    n = (0, -math.sin(ang), math.cos(ang))
-    rf = ctx.frame(rc, dir=n, w=W + 0.7, h=L)
-    ctx.box(rf.at(0, 0, 0.0), (W + 0.7, L, 0.045), mat="secondary", orient=rf, bevel=0.006, name="roof_sheet")
+    L = math.hypot(1.70, 0.30) + 0.2
+    ymid = 1.0
+    rc = (XC + 0.15, ymid, roof_z(ymid) + 0.06)
+    n = (0, math.sin(ang), math.cos(ang))
+    rf = ctx.frame(rc, dir=n, w=W + 0.4, h=L)
+    ctx.box(rf.at(0, 0, 0.0), (W + 0.4, L, 0.045), mat="secondary", orient=rf, bevel=0.006, name="roof_sheet")
     nr = 25
-    pitch = (W + 0.66) / nr
+    pitch = (W + 0.36) / nr
     for i in range(nr):
-        ctx.box(rf.at_abs(-(W + 0.66) / 2 + pitch * (i + 0.5), 0, 0.03), (pitch * 0.55, L - 0.02, 0.028),
+        ctx.box(rf.at_abs(-(W + 0.36) / 2 + pitch * (i + 0.5), 0, 0.03), (pitch * 0.55, L - 0.02, 0.028),
                 mat="tin" if i % 2 else "primary", orient=rf, bevel=0.006, name="roof_ridge")
-    ctx.box(rf.at_abs(0, L / 2 - 0.0, -0.01), (W + 0.74, 0.06, 0.09), mat="red", orient=rf, bevel=0.01, name="roof_fascia")
-    ctx.box(rf.at_abs(0, -L / 2 + 0.0, -0.01), (W + 0.74, 0.05, 0.08), mat="red", orient=rf, bevel=0.01, name="roof_fascia")
+    ctx.box(rf.at_abs(0, L / 2 - 0.0, -0.01), (W + 0.44, 0.06, 0.09), mat="red", orient=rf, bevel=0.01, name="roof_fascia")
+    ctx.box(rf.at_abs(0, -L / 2 + 0.0, -0.01), (W + 0.44, 0.05, 0.08), mat="red", orient=rf, bevel=0.01, name="roof_fascia")
     for s in (-1, 1):
-        ctx.box(rf.at_abs(s * (W + 0.7) / 2, 0, -0.01), (0.05, L, 0.08), mat="red", orient=rf, bevel=0.01, name="roof_edge")
+        ctx.box(rf.at_abs(s * (W + 0.4) / 2, 0, -0.01), (0.05, L, 0.08), mat="red", orient=rf, bevel=0.01, name="roof_edge")
     # rafters under the roof
     for i in range(5):
         x = X0 + W * i / 4
         yy = (YF + YB) / 2
         ctx.box((x, yy + 0.05, roof_z(yy) - 0.07), (0.05, YB - YF + 0.25, 0.06), mat="wood", bevel=0.004, orient=None,
-                rot=(-math.degrees(ang), 0, 0), name="rafter")
+                rot=(math.degrees(ang), 0, 0), name="rafter")
     # gutter at the back
-    ctx.cyl((XC + 0.1, 1.98, 2.2), 0.035, W + 0.6, mat="pole", dir=(1, 0, 0), verts=10, name="gutter")
-    ctx.cyl((X0 - 0.28, 1.97, 1.2), 0.025, 2.0, mat="pole", dir=(0, 0, 1), verts=8, name="downpipe")
+    ctx.cyl((XC + 0.15, 1.9, 2.22), 0.035, W + 0.3, mat="pole", dir=(1, 0, 0), verts=10, name="gutter")
+    ctx.cyl((X0 - 0.08, 1.93, 1.2), 0.025, 2.0, mat="pole", dir=(0, 0, 1), verts=8, name="downpipe")
 
     # ------------------------------------------------------------ 2. secondary: wall dressing
     # wall rails (cel colour blocks)
@@ -170,7 +170,7 @@ def build(ctx):
     ctx.sphere((px - 0.1, py + 0.05, DECK + 0.72), 0.04, mat="accent", verts=10, name="plant_flower")
 
     # ------------------------------------------------------------ 5. bus-stop sign on a post (front right)
-    sx_, sy_ = 0.42, 0.12
+    sx_, sy_ = 0.36, -0.02
     ctx.cyl((sx_, sy_, base + 0.02), 0.09, 0.04, mat="concrete", verts=16, name="sign_base")
     ctx.cyl((sx_, sy_, base + 1.2), 0.028, 2.35, mat="pole", verts=10, name="sign_post")
     ctx.cyl((sx_, sy_, base + 2.4), 0.04, 0.05, mat="dark", verts=10, name="sign_cap")
@@ -229,3 +229,54 @@ def build(ctx):
     # grass tufts at deck edge
     for x in (-2.55, -1.6, -0.5, 0.2):
         ctx.leaf((x, 0.5, base), (x + 0.04, 0.46, base + 0.1), 0.04, mat="grass", shape="lanceolate", name="tuft")
+
+    # ------------------------------------------------------------ 7. extras: bunting, map, cat, vines, lightbox
+    fz = DECK + H_POST - 0.2
+    for i in range(12):
+        x = X0 + 0.12 + (W - 0.24) * i / 11
+        z = fz - 0.05 * math.sin(math.pi * i / 11) * 0 - 0.0
+        ctx.prism((x, YF - 0.09, z), [(-0.055, 0.0), (0.055, 0.0), (0.0, -0.11)], 0.008, mat=("red", "primary", "secondary", "accent")[i % 4],
+                  rot=(90, 0, 0), bevel=0.0015, name="bunting_flag")
+    ctx.box((XC, YF - 0.09, fz + 0.002), (W, 0.01, 0.012), mat="dark", bevel=0, name="bunting_string")
+    # route map on the wall (left of the clock)
+    mx, mz = -1.78, DECK + 1.0
+    wall_panel(ctx, mx, mz, 0.52, 0.4, "dark", 0.01)
+    wall_panel(ctx, mx, mz, 0.48, 0.36, "primary", 0.02)
+    wall_panel(ctx, mx, mz - 0.05, 0.4, 0.1, "grass", 0.03)
+    ctx.box((mx - 0.06, WF - 0.04, mz + 0.05), (0.3, 0.01, 0.028), mat="secondary", bevel=0.002, rot=(0, 0, 0), name="route_blue")
+    ctx.box((mx + 0.06, WF - 0.042, mz + 0.0), (0.03, 0.01, 0.2), mat="red", bevel=0.002, name="route_red")
+    ctx.box((mx - 0.08, WF - 0.044, mz + 0.0), (0.2, 0.01, 0.02), mat="accent", bevel=0.002, rot=(0, 20, 0), name="route_accent")
+    for dx, dz in ((-0.14, 0.08), (0.06, 0.0), (0.14, -0.06)):
+        ctx.sphere((mx + dx, WF - 0.05, mz + dz), 0.02, mat="red", verts=10, name="route_stop")
+    # cat on the bench (cel silhouette)
+    cx_, cy_, cz_ = -0.8, 1.3, bz + 0.0235
+    ctx.box((cx_, cy_, cz_ + 0.05), (0.2, 0.1, 0.1), mat="dark", bevel=0.03, name="cat_body")
+    ctx.sphere((cx_ + 0.12, cy_ - 0.02, cz_ + 0.1), 0.05, mat="dark", verts=12, name="cat_head")
+    for s in (-1, 1):
+        ctx.prism((cx_ + 0.12, cy_ - 0.02 + s * 0.028, cz_ + 0.15), [(-0.012, 0), (0.012, 0), (0, 0.03)], 0.008, mat="dark", rot=(90, 0, 0), bevel=0, name="cat_ear")
+        ctx.sphere((cx_ + 0.165, cy_ - 0.02 + s * 0.018, cz_ + 0.11), 0.008, mat="glow", verts=6, name="cat_eye")
+    ctx.between((cx_ - 0.09, cy_, cz_ + 0.06), (cx_ - 0.2, cy_ + 0.03, cz_ + 0.14), 0.014, mat="dark", name="cat_tail")
+    ctx.sphere((cx_ + 0.03, cy_ - 0.05, cz_ + 0.01), 0.02, mat="primary", verts=8, name="cat_paw")
+    # vines climbing the left corner
+    for k in range(9):
+        z = DECK + 0.3 + k * 0.2
+        side = -1 if k % 2 else 1
+        ctx.leaf((X0 - 0.06, YB + 0.02 - 0.0, z), (X0 - 0.06 + side * 0.1, YB - 0.05, z + 0.12), 0.06, mat="grass", shape="heart", name="vine_leaf")
+    ctx.between((X0 - 0.06, YB + 0.02, DECK), (X0 - 0.06, YB + 0.02, DECK + 2.1), 0.012, mat="grass", name="vine_stem")
+    # shine bars on the wall boards (cel highlight)
+    for i in range(0, nb, 2):
+        ctx.box((X0 - 0.05 + bw * (i + 0.5) - 0.03, WF - 0.002, DECK + 0.95), (0.014, 0.004, 0.6), mat="line", bevel=0, name="board_shine")
+    # light box on the left wall
+    lf = ctx.frame((X0 + 0.04, 0.95, DECK + 1.6), dir=(1, 0, 0), w=0.42, h=0.55)
+    ctx.kit.panel(lf, mat="dark", thick=0.03, name="lightbox")
+    ctx.kit.panel(lf.sub(-0.44, -0.44, 0.44, 0.44).offset(0.03), mat="screen", thick=0.01, name="lightbox_screen")
+    ctx.kit.emblem(lf.sub(-0.3, -0.1, 0.3, 0.4).offset(0.04), mat="secondary")
+    ctx.box((X0 + 0.085, 0.95, DECK + 1.4), (0.01, 0.3, 0.03), mat="red", bevel=0.002, name="lightbox_text")
+    # roof brackets + flowers + pebbles at the foot
+    for x in (X0 + 0.3, XC, X1 - 0.3):
+        ctx.box((x, 1.6, H_POST + DECK - 0.2), (0.05, 0.12, 0.2), mat="red", bevel=0.005, rot=(0, 0, 0), name="bracket")
+    for i, x in enumerate((-2.4, -2.0, -0.6, -0.15, 0.3)):
+        ctx.cyl((x, 0.36, base + 0.04), 0.006, 0.08, mat="grass", verts=5, bevel=0, name="stem")
+        ctx.kit.emblem(ctx.frame((x, 0.36, base + 0.085), dir=(0, 0, 1), w=0.07, h=0.07), mat=("red", "accent", "primary")[i % 3])
+    ctx.sphere((-2.0, 0.28, base + 0.03), 0.04, mat="pole", verts=10, name="pebble")
+    ctx.sphere((-0.3, 0.3, base + 0.025), 0.03, mat="concrete", verts=10, name="pebble")
