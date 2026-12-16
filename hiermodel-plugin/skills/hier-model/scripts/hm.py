@@ -129,15 +129,21 @@ def cmd_init(a):
     if os.path.exists(p) and not a.force:
         sys.exit(f"{p} exists (use --force to overwrite)")
     if a.example:
-        if a.example not in EXAMPLES:
-            sys.exit(f"unknown example '{a.example}': " + ", ".join(EXAMPLES))
-        EXAMPLE_DIR = os.path.join(SKILL_DIR, "examples", a.example)
+        gal = sorted(d for d in os.listdir(os.path.join(SKILL_DIR, "gallery"))
+                     if os.path.exists(os.path.join(SKILL_DIR, "gallery", d, "model.json")))
+        if a.example.startswith("gallery/") and a.example[8:] in gal:
+            EXAMPLE_DIR = os.path.join(SKILL_DIR, a.example)
+        elif a.example in EXAMPLES:
+            EXAMPLE_DIR = os.path.join(SKILL_DIR, "examples", a.example)
+        else:
+            sys.exit(f"unknown example '{a.example}': " + ", ".join(list(EXAMPLES) + ["gallery/" + g for g in gal]))
         with open(os.path.join(EXAMPLE_DIR, "model.json"), encoding="utf-8") as f:
             data = json.load(f)
         for fn in os.listdir(os.path.join(EXAMPLE_DIR, "zones")):
             if fn.endswith(".py"):
                 shutil.copy(os.path.join(EXAMPLE_DIR, "zones", fn), os.path.join(a.dir, "zones", fn))
-        shutil.copy(os.path.join(EXAMPLE_DIR, "shared.py"), os.path.join(a.dir, "shared.py"))
+        if os.path.exists(os.path.join(EXAMPLE_DIR, "shared.py")):
+            shutil.copy(os.path.join(EXAMPLE_DIR, "shared.py"), os.path.join(a.dir, "shared.py"))
     else:
         data = json.loads(json.dumps(BLANK))
     if a.name:

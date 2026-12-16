@@ -295,7 +295,7 @@ STYLES = {
             "primary": _p("#4a4844", 0.0, 0.85), "secondary": _p("#6b5d4b", 0.0, 0.8),
             "dark": _p("#1c1a18", 0.0, 0.85), "metal": _p("#55565a", 1.0, 0.45),
             "accent": _p("#7a1f1a", 0.0, 0.6), "rubber": _p("#2a2320", 0.0, 0.9),
-            "glass": _glass("#3a2a18"), "glow": _p("#ff9a3c", 0.0, 0.4, 3.0),
+            "glass": _glass("#3a2a18"), "glow": _p("#ff9a3c", 0.0, 0.4, 12.0),
             "bone": _p("#b9ab8e", 0.0, 0.7), "gold": _p("#8a6d36", 1.0, 0.4),
         },
         "bevel": 0.005, "bevel_ratio": 0.08, "bevel_segments": 2, "detail_density": 1.2,
@@ -307,7 +307,8 @@ STYLES = {
                      "hanging under gravity; everything worn, chipped, broken and repaired; desaturated stone, "
                      "rust and bone with one warm light source (candles, embers) and a little deep red; tall "
                      "vertical silhouettes, no cute proportions."),
-        "render": {"world": "#5c5954", "light": "STUDIO", "outline": False, "cavity": True, "specular": True},
+        "render": {"world": "#5c5954", "light": "STUDIO", "outline": False, "cavity": True, "specular": True,
+                   "cycles": {"world": "#262a36", "strength": 0.2, "light_scale": 0.55, "key": "#b4c2de"}},
         "viewer": {"mode": "standard", "outline": 0, "bg": "#121110",
                    "lights": _lights(key="#ffd6a8", key_i=1.3, rim="#8fa3c0", rim_i=0.7, sky="#8a8f99",
                                      ground="#141210", hemi_i=0.55),

@@ -39,12 +39,15 @@ plaques and sunbursts in `art_deco`, seamless pillowy shells in `vinyl_toy`).
 
 1. Run `HM styles` and map the user's words to one preset ("Gundam-like" -> `real_robot`,
    "cute toy" -> `vinyl_toy`, "Minecraft-like" -> `voxel`, "retro game" -> `ps1`, "Borderlands /
-   anime" -> `cel_anime`). If nothing is said, offer 2-3 that fit and pick `hard_surface_real`
+   anime" -> `cel_anime`, "Dark Souls / Elden Ring / Diablo / grim realistic fantasy" ->
+   `dark_fantasy`). If nothing is said, offer 2-3 that fit and pick `hard_surface_real`
    if they don't care.
 2. Show the user the candidates as parts: `HM kit-sheet --out <dir> --styles a,b,c` renders the
    same demo plate in each style (panel, seams, trim, fasteners, joint, vent, light, pipe,
    emblem) into `kit_sheet.jpg`; show that image and let them choose. A few seconds, no tokens
-   beyond the image.
+   beyond the image. Where a candidate has a finished showcase model in `gallery/<style>/`
+   (`gallery/README.md` lists them), show its `preview.jpg` too: a whole model in the style is
+   the clearest way to choose. `HM init <dir> --example gallery/<style>` starts from one.
 3. Run `HM styles <preset>` and read its section in `references/styles.md` (shape, colour, part
    kit and the research behind it). It changes the part target and budgets: toy, product, clay
    and low-poly styles want far fewer, larger parts (often 200-600 in total); say so to the user

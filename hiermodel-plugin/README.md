@@ -382,6 +382,8 @@ python3 $H init food --example tendon    # 텐동 예제 (질감 시스템 사�
 
 ## 변경 기록
 
+- **0.10.0**: 작풍 갤러리(`gallery/`: 다크 판타지 예배당, 정찰 로버, 대장간, 섬 캠프, 버스 정류장, 각 1050~1330파츠),
+  새 작풍 `dark_fantasy`(21개), `init --example gallery/<작풍>`, 작풍별 Cycles 조명 분위기.
 - **0.9.0**: 설계도(`hm.py blueprint`, proxy, 이음새 턱·틈 점검, 빌드의 proxy 채움률, 조립의 이음새 실측),
   참고 모델 34개 측정(`references/style_references.md`, `hm.py ref`), 복셀 작풍의 격자를 대상에 맞춤.
 - **0.8.0**: 작풍 파츠 키트(`ctx.kit`, 20개 작풍, 위키백과 대표작 조사), 작풍 먼저 고르는 작업 순서,

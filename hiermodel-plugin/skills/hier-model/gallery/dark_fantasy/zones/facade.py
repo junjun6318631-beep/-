@@ -89,7 +89,7 @@ def build(ctx):
     pts += [(-x, z) for x, z in left[::-1]]
     pts += [(CUT, zs), (CUT, EAVE), (XW, EAVE)]
     # broken right gable edge
-    pts += [(2.45, 5.86), (2.15, 5.98), (1.95, 5.9), (1.72, 6.06), (1.5, 5.94), (1.3, 6.1), (1.12, 6.02), (0.9, 6.28),
+    pts += [(2.45, 5.86), (2.1, 6.0), (1.95, 5.88), (1.72, 6.0), (1.5, 5.9), (1.3, 6.08), (1.12, 6.0), (0.9, 6.28),
             (0.55, 6.62)]
     pts += [(0, APEX), (-0.55, 6.62), (-XW, EAVE)][:-1]
     pts += [(-XW, EAVE)]
@@ -115,7 +115,7 @@ def build(ctx):
 
     slabL = coursed_slab(-XW, -CUT, EAVE, 1)
     slabR = coursed_slab(CUT, XW, EAVE, 2)
-    for p, st in ((body, 0.02), (slabL, 0.016), (slabR, 0.016)):
+    for p, st in ():
         try:
             ctx.displace(p, st, 0.55, kind="noise", keep_edges=True)
         except Exception:
@@ -247,11 +247,11 @@ def build(ctx):
         ctx.box((X, WALL_Y0 - 0.09, 1.8), (0.46, 0.18, 0.1), mat="primary", taper=(0.7, 0.7), rot=(180, 0, 0), name="corbel_low")
         ctx.box((X, WALL_Y0 - 0.1, 1.97), (0.5, 0.2, 0.05), mat="dark", name="plinth")
         # gablet above
-        ctx.prism((X, WALL_Y0 - 0.1, 3.78), [(-0.42, 0), (0.42, 0), (0.0, 0.5)], 0.14, mat="primary", rot=(90, 0, 0),
+        ctx.prism((X, WALL_Y0 - 0.1, 3.66), [(-0.42, 0), (0.42, 0), (0.0, 0.5)], 0.14, mat="primary", rot=(90, 0, 0),
                   name="niche_gablet")
-        ctx.cyl((X, WALL_Y0 - 0.1, 4.33), 0.035, 0.12, mat="primary", r2=0.01, verts=6, name="niche_finial")
+        ctx.cyl((X, WALL_Y0 - 0.1, 4.21), 0.035, 0.12, mat="primary", r2=0.01, verts=6, name="niche_finial")
         for t_ in (-1, 1):
-            ctx.prism((X + t_ * 0.2, WALL_Y0 - 0.18, 3.98 + 0.0), [(-0.03, 0), (0.03, 0), (0, 0.08)], 0.04,
+            ctx.prism((X + t_ * 0.2, WALL_Y0 - 0.18, 3.86), [(-0.03, 0), (0.03, 0), (0, 0.08)], 0.04,
                       mat="primary", rot=(90, 0, 0), spin=t_ * -25, name="crocket")
         # the headless saint
         sy = WALL_Y0 - 0.1
@@ -362,7 +362,8 @@ def build(ctx):
     ang = math.degrees(math.atan2(APEX - EAVE, XW))
     L = math.hypot(XW, APEX - EAVE)
     ctx.box((-XW / 2, wy, (APEX + EAVE) / 2 + 0.065), (L + 0.12, 0.98, 0.12), mat="primary", rot=(0, -ang, 0), name="coping_L")
-    ctx.box((XW / 2 + 0.55, wy, (APEX + EAVE) / 2 - 0.25 + 0.05), (1.5, 0.98, 0.12), mat="primary", rot=(0, ang, 0), name="coping_R")
+    ctx.box((2.5, wy, 5.7 + 0.35 * 0.4035 + 0.065), (0.74, 0.98, 0.12), mat="primary", rot=(0, ang, 0), name="coping_R")
+    ctx.box((1.2, -1.2, 0.33), (0.9, 0.3, 0.12), mat="primary", rot=(8, ang * 0 , 20), name="fallen_coping") if False else None
     ctx.box((0, wy, 6.88), (0.34, 0.5, 0.1), mat="primary", name="cross_plinth")
     ctx.box((0, wy, 7.04), (0.09, 0.09, 0.27), mat="primary", rot=(0, 0, 0), name="cross_stem")
     ctx.box((-0.07, wy, 7.1), (0.15, 0.09, 0.09), mat="primary", name="cross_arm_L")
@@ -405,6 +406,38 @@ def build(ctx):
     for (u, v) in ((0.15, -0.04), (0.4, -0.04), (0.08, -0.75), (W - 0.08, -0.75), (0.08, -1.5), (W - 0.08, -1.5),
                    (0.5, -0.75), (0.5, -1.5)):
         ctx.kit.fastener(lp(u, -0.03, v), -ey, size=0.016)
+
+    # ================= 7b. LANTERN on a chain from the crown of the portal =================
+    lx, ly = 0.0, -1.45
+    for k in range(10):
+        ctx.torus((lx, ly, 4.78 - 0.085 * k), 0.026, 0.0055, mat="metal" if k % 3 else "rust", verts=10, minor=4,
+                  rot=(90, 0, 90 * (k % 2)), name="chain_link")
+    lz = 3.86
+    ctx.cyl((lx, ly, lz + 0.2), 0.11, 0.09, mat="rust", r2=0.025, verts=8, name="lantern_roof")
+    ctx.cyl((lx, ly, lz + 0.14), 0.105, 0.03, mat="metal", verts=8, name="lantern_collar")
+    ctx.cyl((lx, ly, lz - 0.17), 0.1, 0.03, mat="metal", verts=8, name="lantern_base")
+    for k in range(6):
+        a_ = math.radians(60 * k)
+        ctx.cyl((lx + 0.095 * math.cos(a_), ly + 0.095 * math.sin(a_), lz - 0.015), 0.007, 0.3, mat="metal", verts=4,
+                name="lantern_bar")
+    ctx.cyl((lx, ly, lz - 0.07), 0.028, 0.16, mat="wax", verts=8, name="lantern_candle")
+    ctx.kit.light((lx, ly, lz + 0.04), normal=(0, 0, 1), r=0.022)
+
+    # ================= 7c. kit panels, emblems, gable coursing =================
+    for s in (1, -1):
+        try:
+            f = ctx.frame((s * 2.85, -2.398, 1.45), dir=(0, -1, 0), w=0.62, h=1.3)
+            ctx.kit.dress(f, mat="dark", edge="none", fasteners=False)
+        except Exception as e:
+            print("kit dress skipped", e)
+    for z in (5.92, 6.2):
+        for sg in (1, -1):
+            x0 = 0.58
+            x1 = (APEX - z) / 0.4035 - 0.18 if sg == -1 else min(2.2, (APEX - z) / 0.4035 - 0.18)
+            if x1 - x0 < 0.2:
+                continue
+            ctx.box((sg * (x0 + x1) / 2, WALL_Y0 - 0.004, z), (x1 - x0, 0.012, 0.018), mat="dark", bevel=0,
+                    rot=(0, 0, R(-0.6, 0.6)), name="course_line")
 
     # ================= 8. DECAY: cracks, missing stones, spalls, moss =================
     def crack(p0, p1, jag=0.05, n=6):
