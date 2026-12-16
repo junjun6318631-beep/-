@@ -30,7 +30,7 @@ class Seg(LimbSegment):
         self.masses = []
 
     def _r(self, t):
-        t = min(max(t, 0.0), 1.0)
+        t = min(max(t, self.ts[0]), self.ts[-1])
         for (t0, r0), (t1, r1) in zip(zip(self.ts, self.rs), zip(self.ts[1:], self.rs[1:])):
             if t <= t1:
                 return r0 + (r1 - r0) * (t - t0) / (t1 - t0)
@@ -50,19 +50,33 @@ THIGH_M = [
     Muscle("iliofibularis", [(0.02, 330), (0.95, 300)], 0.36, 0.10, "fusiform"),           # outer back
     Muscle("flexor_tibialis", [(0.02, 262), (0.96, 255)], 0.40, 0.13, "fusiform", tendon=0.16),  # hamstring
     Muscle("adductor", [(0.05, 182), (0.8, 175)], (0.46, 0.20), 0.08, "fan"),
-    Muscle("caudofemoralis", [(0.0, 232), (0.38, 215)], 0.30, 0.10, "fusiform", tendon=0.2),
-    Muscle("gluteal", [(0.0, 20), (0.3, 10)], 0.52, 0.10, "quad"),
+    # caudofemoralis and gluteal carry up into the hip (t < 0: inside the torso's hip mass)
+    Muscle("caudofemoralis", [(-0.34, 226), (0.0, 230), (0.38, 215)], 0.32, 0.10, "fusiform", tendon=0.2),
+    Muscle("gluteal", [(-0.32, 35), (0.0, 22), (0.3, 10)], 0.54, 0.10, "quad"),
+    # femoral condyles: low knobs either side of the knee
+    Muscle("condyle_lat", [(0.90, 12), (1.08, 2)], 0.24, 0.045, "quad"),
+    Muscle("condyle_med", [(0.90, 172), (1.08, 182)], 0.22, 0.04, "quad"),
 ]
+# thigh radius profile: tapers into the torso above the hip (t < 0), rounds off past the knee
+T_TS = [-0.34, -0.26, -0.14, 0, 1 / 3, 2 / 3, 1.0, 1.08, 1.15, 1.2]
+T_RS = [0.22, 0.37, 0.50, 0.56, 0.50, 0.40, 0.30, 0.27, 0.20, 0.11]
+S_TS = [-0.14, -0.06, 0, 1 / 3, 2 / 3, 1.0, 1.06]
+S_RS = [0.16, 0.27, 0.30, 0.25, 0.20, 0.17, 0.14]
 # shin (knee -> hock)
 SHIN_M = [
     Muscle("gastrocnemius_lat", [(0.03, 302), (0.62, 276)], 0.21, 0.10, "fusiform", tendon=0.22),
     Muscle("gastrocnemius_med", [(0.03, 238), (0.62, 264)], 0.21, 0.10, "fusiform", tendon=0.22),
     Muscle("tibialis_cranialis", [(0.05, 70), (0.85, 86)], 0.16, 0.06, "fusiform", tendon=0.35),
     Muscle("fibularis", [(0.08, 15), (0.82, 8)], 0.14, 0.05, "fusiform", tendon=0.35),
+    # tibial condyle under the knee and the malleoli either side of the hock (low bone relief)
+    Muscle("tibial_crest", [(-0.04, 95), (0.16, 90)], 0.20, 0.04, "quad"),
+    Muscle("malleolus_lat", [(0.86, 4), (1.03, 0)], 0.15, 0.035, "quad"),
+    Muscle("malleolus_med", [(0.86, 176), (1.03, 180)], 0.13, 0.03, "quad"),
 ]
 
 
-def _scales(ctx, seg, t0, t1, step_t, phis, size_fn, jitter=0.2, ymax=1.5, mats=None, name="scale"):
+def _scales(ctx, seg, t0, t1, step_t, phis, size_fn, jitter=0.2, ymax=1.5, mats=None, name="scale",
+            rref=None, skip=None):
     """Staggered rows of scales over a segment. phis: list of angles (one row's set); odd rows shift."""
     rng = ctx.rng
     mats = mats or SCALE_MATS
@@ -77,10 +91,33 @@ def _scales(ctx, seg, t0, t1, step_t, phis, size_fn, jitter=0.2, ymax=1.5, mats=
             p, n = seg.surf(tt, phi)
             if p.y > ymax and p.x < 0.75:
                 continue
+            if skip and skip(p):
+                continue
             size = size_fn(phi) * rng.uniform(0.9, 1.1)
+            if rref:
+                size *= min(1.0, max(0.55, seg.radius(tt) / rref))
             scale(ctx, p, n, seg.e, size, mat=mats[rng.randrange(len(mats))], name=name)
             cnt += 1
     return cnt
+
+
+def _in_body(p, margin=0.03):
+    """True if p lies inside the torso skin (shared body surface with its muscles)."""
+    s_, a_ = s_a_of(p)
+    c = spine(s_)
+    bp, _ = body_point(s_, a_)
+    return (p - c).length < (bp - c).length - margin
+
+
+def _in_seg(seg, p, t0, t1, margin=0.02):
+    """True if p lies inside the skin of segment seg (built from t0 to t1)."""
+    t = (p - seg.A).dot(seg.d) / seg.L
+    if t < t0 or t > t1:
+        return False
+    q = p - seg.P(t)
+    ph = math.degrees(math.atan2(q.dot(seg.e2), q.dot(seg.e1)))
+    sp, _ = seg._q(t, ph)
+    return q.length < (sp - seg.P(t)).length - margin
 
 
 def _frange(a, b, n):
@@ -89,37 +126,99 @@ def _frange(a, b, n):
 
 def build(ctx):
     # ------------------------------------------------------------------ thigh: primary forms
-    T = Seg(HIP, KNEE, [0, 1 / 3, 2 / 3, 1], [0.56, 0.50, 0.40, 0.30], THIGH_M)
-    T.build(ctx, mat="primary", name="thigh")
-    # rear of the hip: start well inside the torso's hip mass
-    limb(ctx, [tuple(HIP + Vector((-0.12, 0.10, 0.18))), tuple(HIP + (KNEE - HIP) * 0.12)], [0.46, 0.56], sides=16, name="thigh_root")
-
+    # The thigh segment runs on up and inward past the hip (t < 0) into the torso's hip mass, so
+    # the leg vanishes into the body; gluteal and caudofemoralis relief carry through. Past the
+    # knee (t > 1) it rounds off into the front of the knee, blending with the shin.
+    T = Seg(HIP, KNEE, T_TS, T_RS, THIGH_M)
+    T.build(ctx, mat="primary", t0=-0.34, t1=1.2, name="thigh")
     o, f, e = T.o, T.f, T.e
-    # thigh muscles are in the thigh skin (THIGH_M)
-    # knee joint
-    ctx.sphere(tuple(KNEE), 0.31, mat="scale2", name="knee")
-    T.masses.append((KNEE, e, 0.31, 0.31))
 
     # ------------------------------------------------------------------ shin: primary forms
-    S = Seg(KNEE, HOCK, [0, 1 / 3, 2 / 3, 1], [0.30, 0.25, 0.20, 0.17], SHIN_M)
-    S.build(ctx, mat="primary", name="shin")
+    # starts back inside the knee (t < 0) and runs a little past the hock into the hind foot
+    S = Seg(KNEE, HOCK, S_TS, S_RS, SHIN_M)
+    S.build(ctx, mat="primary", t0=-0.14, t1=1.06, name="shin")
     so, sf, se = S.o, S.f, S.e
-    # calf muscles are in the shin skin (SHIN_M)
-    # tendon running down the back to the hock
-    limb(ctx, [tuple(S.P(0.5) - sf * 0.18), tuple(S.P(0.8) - sf * 0.14), tuple(HOCK - sf * 0.10 + se * 0.02)],
-         [0.10, 0.07, 0.07], mat="dark", sides=10, name="tendon")
-    # hock joint
-    ctx.sphere(tuple(HOCK), 0.17, mat="scale2", name="hock")
-    ctx.sphere(tuple(HOCK + Vector((0.09, -0.02, 0.02))), 0.11, mat="primary", name="hock_outer")
+
+    # knee cap: a patella-like bone plate on the point of the knee (the outer corner of the bend)
+    kdir = (T.d - S.d).normalized()
+    best = None
+    for i in range(21):
+        tt = 0.96 + 0.012 * i
+        for j in range(-6, 7):
+            ph = math.degrees(math.atan2(kdir.dot(T.e2), kdir.dot(T.e1))) + 6 * j
+            pp, nn = T.point(tt, ph)
+            sc_ = (pp - KNEE).dot(kdir)
+            if best is None or sc_ > best[0]:
+                best = (sc_, pp, nn)
+    _, pk, nk = best
+    up_k = _perp(T.d, nk)                      # the patella's long axis runs down the thigh
+    side_k = up_k.cross(nk).normalized()
+    fr = Frame(pk + nk * 0.015, side_k, up_k, nk, 0.24, 0.30)
+    w_, l_ = 0.12, 0.16
+    ctx.prism(tuple(fr.center), [(-w_ * 0.55, l_ * 0.9), (-w_, l_ * 0.3), (-w_ * 0.8, -l_ * 0.45), (0, -l_),
+                                 (w_ * 0.8, -l_ * 0.45), (w_, l_ * 0.3), (w_ * 0.55, l_ * 0.9), (0, l_)],
+              0.05, mat="bone_dark", orient=fr, smooth=1, name="patella")
+    # patellar tendon: from the kneecap down onto the tibial crest
+    pt0 = pk + nk * 0.01 - up_k * 0.0
+    pt1, nt1 = S.point(0.14, 90)
+    limb(ctx, [tuple(pt0 - nk * 0.04), tuple((pt0 + pt1) / 2), tuple(pt1 - nt1 * 0.01)], [0.06, 0.05, 0.04],
+         mat="dark", sides=10, name="patellar_tendon")
+
+    # ------------------------------------------------------------------ hock: calcaneus
+    # the heel bone: a tapered knob along the foot line, its tuber pointing up and back behind
+    # the hock; the back tendon (gastrocnemius -> Achilles) inserts on its top
+    fd = (Vector(HIND_L["ball"]) - HOCK).normalized()
+    corner = (se - fd).normalized()             # outer corner of the hock bend
+    cb = (corner - fd).normalized()             # tuber direction: back and up
+    lat = Vector((1, 0, 0))
+    cup = lat.cross(cb).normalized()
+    if cup.z < 0:
+        cup = -cup
+    C_ST = [(-0.10, 0.12, 0.10), (0.0, 0.16, 0.135), (0.10, 0.135, 0.11), (0.19, 0.10, 0.08),
+            (0.26, 0.07, 0.055), (0.30, 0.035, 0.03)]    # (along cb, half height, half width)
+    ctx.loft([tuple(HOCK + cb * a) for a, _, _ in C_ST],
+             [(math.cos(2 * math.pi * k / 14), math.sin(2 * math.pi * k / 14)) for k in range(14)],
+             [(hh, ww) for _, hh, ww in C_ST], mat="primary", up=tuple(lat), samples=3, name="calcaneus")
+
+    def calc_pt(a, ang):
+        """Point and normal on the calcaneus at distance a along cb, angle ang (0 = outside, 90 = top)."""
+        for (a0, h0, w0), (a1, h1, w1) in zip(C_ST, C_ST[1:]):
+            if a <= a1:
+                k = (a - a0) / (a1 - a0)
+                hh, ww = h0 + (h1 - h0) * k, w0 + (w1 - w0) * k
+                break
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        p = HOCK + cb * a + lat * (ww * c) + cup * (hh * s_)
+        n = (lat * (c / ww) + cup * (s_ / hh)).normalized()
+        return p, n
+
+    def in_calc(p, margin=0.01):
+        a = (p - HOCK).dot(cb)
+        if a < C_ST[0][0] or a > C_ST[-1][0]:
+            return False
+        q = p - HOCK - cb * a
+        sp, _ = calc_pt(a, math.degrees(math.atan2(q.dot(cup), q.dot(lat))))
+        return q.length < (sp - HOCK - cb * a).length - margin
+
+    # tendon running down the back of the shin and inserting on the calcaneal tuber
+    tin, tn = calc_pt(0.22, 90)
+    limb(ctx, [tuple(S.P(0.5) - sf * 0.18), tuple(S.P(0.8) - sf * 0.14), tuple(tin + tn * 0.01 - cb * 0.06),
+               tuple(tin - tn * 0.01)], [0.10, 0.07, 0.06, 0.045], mat="dark", sides=10, name="tendon")
+    # bone point of the heel
+    scale(ctx, HOCK + cb * 0.29 + cup * 0.01, cb, -cup, 0.10, mat="bone_dark", lift=0.3, name="heel_cap")
 
     # ------------------------------------------------------------------ thigh scales (0.18-0.22 m)
     def thigh_size(phi):
         k = 1.0 + 0.1 * math.cos(math.radians(phi))
         return 0.20 * k * 0.97
     phis = [p for p in _frange(-110, 250, 20) if not (150 <= (p % 360) <= 210)]       # skip the inner face
-    _scales(ctx, T, 0.10, 0.99, 0.14 / T.L, phis, thigh_size, name="thigh_scale")
+    # hidden scales (inside the torso's hip or inside the shin at the knee) are not made
+    in_T = lambda p: _in_seg(T, p, -0.34, 1.2)
+    in_S = lambda p: _in_seg(S, p, -0.14, 1.06)
+    _scales(ctx, T, -0.36, 1.17, 0.14 / T.L, phis, thigh_size, name="thigh_scale", rref=0.40,
+            skip=lambda p: in_S(p) or _in_body(p))
     # a second, smaller row of worn scales on the inner face
-    _scales(ctx, T, 0.3, 0.95, 0.20 / T.L, [160, 185, 210], lambda phi: 0.15, name="thigh_scale_in")
+    _scales(ctx, T, 0.04, 0.95, 0.20 / T.L, [160, 185, 210], lambda phi: 0.15, name="thigh_scale_in")
 
     # ------------------------------------------------------------------ shin scales (0.12-0.16, bigger outside/front)
     def shin_size(phi):
@@ -127,7 +226,16 @@ def build(ctx):
         big = max(0.0, math.cos(math.radians(ph - 45)))         # outside-front biggest
         return 0.12 + 0.07 * big
     sphis = _frange(0, 360, 10)
-    _scales(ctx, S, 0.08, 0.93, 0.11 / S.L, sphis, shin_size, name="shin_scale")
+    _scales(ctx, S, -0.12, 1.05, 0.11 / S.L, sphis, shin_size, name="shin_scale", rref=0.22,
+            skip=lambda p: in_T(p) or in_calc(p))
+    # scales on the calcaneus (heel), small, pointing to the heel tip
+    for i, a in enumerate((0.05, 0.13, 0.21)):
+        for k in range(8):
+            ang = 45 * k + 22.5 * (i % 2)
+            p, n = calc_pt(a, ang)
+            if in_S(p):
+                continue
+            scale(ctx, p, n, cb, 0.10 - 0.015 * i, mat=SCALE_MATS[(i + k) % 3], lift=0.3, name="heel_scale")
 
     # ridge scales (bone plates) down the front of the shin
     for i in range(5):
@@ -156,25 +264,13 @@ def build(ctx):
         spike(ctx, tuple(p - n * 0.04), tuple(n * 0.8 - e * 0.2), ln, 0.05, mat="bone", bend=0.35, back=tuple(-e),
               flat=0.8, segments=5, name="thigh_spike")
 
-    # hock spur (bone, pointing back) and a smaller second spur below it
-    spike(ctx, tuple(HOCK + Vector((0.0, 0.10, 0.06))), (0, 1, 0.28), 0.37, 0.085, mat="bone", bend=0.3,
-          back=(0, 0, -1), segments=6, name="hock_spur")
-    spike(ctx, tuple(HOCK + Vector((0.06, 0.12, -0.02))), (0.25, 1, -0.1), 0.2, 0.05, mat="bone_dark", bend=0.3,
-          back=(0, 0, -1), segments=5, name="hock_spur2")
-    # scale cuff around the hock (armoured band)
-    for i in range(10):
-        a = 2 * math.pi * i / 10
-        c = Vector((math.cos(a), 0.0, math.sin(a)))
-        d = (so * math.cos(a) + sf * math.sin(a))
-        scale(ctx, HOCK + d * 0.17 - se * 0.08, d, -se, 0.12, mat=SCALE_MATS[i % 3], name="hock_scale")
-
-    # scale cap over the bare knee ball
-    for b, na, m0 in ((15, 12, 0), (45, 9, 1), (70, 5, 2)):
-        for k in range(na):
-            a = -40 + 260 * (k + 0.5 * (b == 45)) / na
-            side = o * math.cos(math.radians(a)) + f * math.sin(math.radians(a))
-            d = (side * math.cos(math.radians(b)) + e * math.sin(math.radians(b))).normalized()
-            scale(ctx, KNEE + d * 0.31, d, e, 0.17, mat=SCALE_MATS[(k + m0) % 3], lift=0.35, name="knee_scale")
+    # hock spur (bone) rising from the calcaneal tuber, and a smaller second spur below it
+    sp0, sn0 = calc_pt(0.16, 80)
+    spike(ctx, tuple(sp0 - sn0 * 0.03), tuple((cb * 0.55 + cup * 0.85).normalized()), 0.32, 0.075, mat="bone",
+          bend=0.3, back=tuple(cb), segments=6, name="hock_spur")
+    sp1, sn1 = calc_pt(0.12, 10)
+    spike(ctx, tuple(sp1 - sn1 * 0.02), tuple((sn1 + cb * 0.6).normalized()), 0.18, 0.045, mat="bone_dark",
+          bend=0.3, back=(0, 0, -1), segments=5, name="hock_spur2")
 
     # small bone studs on the haunch and small spines along the outer calf
     for i in range(5):

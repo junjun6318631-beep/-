@@ -1,6 +1,7 @@
 """Zone: jaw. Open lower jaw (34 deg) in its own frame: origin at the hinge midpoint, forward = jaw_dir(),
 side = head side, up = F x S. V-shaped mandible, gum floor with forked tongue, ember glow in the throat,
-interleaving lower teeth (fangs at 0.45 and 0.82), ridged throat plates, a back-swept spike fringe, scales."""
+interleaving lower teeth (fangs at 0.45 and 0.82), ridged throat plates, a back-swept spike fringe, scales.
+Masseter (quad) and pterygoid (pennate) on each side via ctx.muscle; the scales and plates ride over them."""
 import math
 from mathutils import Vector
 from hmlib import detail as D
@@ -65,6 +66,33 @@ def body_pt(d, a, out=0.0, sd=1):
     return p + n * out, n
 
 
+def muscle_tree(obs):
+    """BVH of the muscle parts: scales, plates and spikes ride over them (anatomy.md)."""
+    from mathutils.bvhtree import BVHTree
+    verts, polys = [], []
+    for ob in obs:
+        o = len(verts)
+        verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
+        polys += [[o + i for i in pl.vertices] for pl in ob.data.polygons]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def ride(tree, p, n):
+    """Lift a surface point p (normal n) onto the top of a muscle under it, if there is one."""
+    p, n = Vector(p), Vector(n).normalized()
+    hit, hn, _, _ = tree.ray_cast(p + n * 0.15, -n, 0.3)
+    if hit is None or (hit - p).dot(n) <= 0.002:
+        return p, n
+    if hn.dot(n) < 0:
+        hn = -hn
+    return hit, (n + hn).normalized()
+
+
+def body_ride(tree, d, a, out=0.0, sd=1):
+    p, n = ride(tree, *body_pt(d, a, 0.0, sd))
+    return p + n * out, n
+
+
 def tooth_base(d, sd):
     return J(d, sd * 0.76 * skw(0.12 + d), uc(d) + 0.74 * hj(d) + 0.03)
 
@@ -76,8 +104,26 @@ def build(ctx):
     ds = [-0.03 + 1.04 * i / 14 for i in range(15)]
 
     # ------------------------------------------------------------------ primary masses
-    ctx.loft([tuple(J(d, 0, uc(d))) for d in ds], SE, [(wj(d), hj(d)) for d in ds], mat="primary", up=tuple(U),
-             cap=True, samples=2, name="jaw_body")
+    jaw = ctx.loft([tuple(J(d, 0, uc(d))) for d in ds], SE, [(wj(d), hj(d)) for d in ds], mat="primary",
+                   up=tuple(U), cap=True, samples=2, name="jaw_body")
+
+    # ------------------------------------------------------------------ jaw-closing muscles (ctx.muscle, on the jaw)
+    # masseter: a thick quadrilateral block from under the cheek (the jugal ridge of the skull meets
+    # the jaw rim at the mouth corner) down and back to the outside of the jaw angle, below the hinge.
+    # pterygoid: a low pennate belly wrapping the jaw angle from underneath. Scales and plates ride
+    # over both (body_ride), so they read as relief in the armoured skin, not as bubbles.
+    mus = []
+    for sd in ctx.sides():
+        o = body_pt(0.25, 20, 0.01, sd)[0]
+        v = body_pt(0.14, -12, 0.01, sd)[0]
+        i = body_pt(0.03, -44, 0.01, sd)[0]
+        mus.append(ctx.muscle(tuple(o), tuple(i), (0.15, 0.13), 0.06, shape="quad", via=[tuple(v)], onto=[jaw],
+                              sink=0.4, mat="primary", stations=20, name="masseter"))
+        o = body_pt(0.13, -84, 0.01, sd)[0]
+        i = body_pt(0.01, -60, 0.01, sd)[0]
+        mus.append(ctx.muscle(tuple(o), tuple(i), 0.09, 0.035, shape="pennate", onto=[jaw], tendon=0.12,
+                              sink=0.4, mat="scale2", stations=14, name="pterygoid"))
+    MT = muscle_tree(mus)
     # chin cap
     ctx.sphere(tuple(J(1.02, 0, uc(1.0))), 0.075, mat="scale2", dir=tuple(F), name="chin_cap").scale = (1.0, 0.8, 0.75)
     # gum floor of the mouth
@@ -173,7 +219,7 @@ def build(ctx):
         for i in range(15):
             d = 0.09 + 0.86 * i / 14
             a = -52 if i % 2 == 0 else -68
-            p, n = body_pt(d, a, -0.01, sd)
+            p, n = body_ride(MT, d, a, -0.01, sd)
             L = (0.18 - 0.13 * d) * (1.0 if i % 2 == 0 else 0.8)
             r = 0.026 - 0.012 * d
             dv = (BACK * 0.7 + n * 0.65 + U * -0.05).normalized()
@@ -184,7 +230,7 @@ def build(ctx):
     for sd in ctx.sides():
         for i in range(11):
             d = 0.06 + 0.9 * i / 10
-            p, n = body_pt(d, 38, 0.0, sd)
+            p, n = body_ride(MT, d, 38, 0.0, sd)
             sz = 0.1 - 0.045 * d
             _plate(ctx, p, n, BACK, sz * 0.8, sz, 0.018, "bone_dark" if i % 3 == 0 else "scale3")
 
@@ -196,7 +242,7 @@ def build(ctx):
             size = 0.11 - 0.05 * d
             cols = (-60, -38, -14, 10, 28) if row % 2 == 0 else (-50, -26, -2, 20)
             for a in cols:
-                p, n = body_pt(d + rng.uniform(-0.008, 0.008), a, 0.0, sd)
+                p, n = body_ride(MT, d + rng.uniform(-0.008, 0.008), a, 0.0, sd)
                 m = SCALE_MATS[rng.randrange(3)]
                 scale(ctx, p, n, BACK, size * rng.uniform(0.9, 1.1) * (0.85 if a > 20 else 1.0), mat=m, lift=0.3,
                       name="jaw_scale")
@@ -204,7 +250,7 @@ def build(ctx):
             d += size * 0.62
     for sd in ctx.sides():
         for k, d in enumerate((0.12, 0.28, 0.44, 0.6, 0.76, 0.9)):
-            p, n = body_pt(d, -22 if k % 2 else 0, 0.01, sd)
+            p, n = body_ride(MT, d, -22 if k % 2 else 0, 0.01, sd)
             _plate(ctx, p, n, BACK, 0.13 - 0.07 * d, 0.16 - 0.08 * d, 0.03, "scale2" if k % 2 else "bone_dark")
     # ------------------------------------------------------------------ chin: bosses, spikes, scar
     for k, (dd, s, ln) in enumerate([(0.99, 0.0, 0.11), (0.93, 0.06, 0.08), (0.93, -0.06, 0.08)]):
@@ -217,7 +263,7 @@ def build(ctx):
     # jugal ridge with knobs along the side, fang gum cups, small under-jaw barbs
     for sd in ctx.sides():
         dr = [0.08 + 0.84 * i / 7 for i in range(8)]
-        ctx.loft([tuple(body_pt(d, 22, 0.012, sd)[0]) for d in dr],
+        ctx.loft([tuple(body_ride(MT, d, 22, 0.012, sd)[0]) for d in dr],
                  [(math.cos(k * math.pi / 3), math.sin(k * math.pi / 3)) for k in range(6)],
                  [(0.024 - 0.012 * d, 0.02 - 0.01 * d) for d in dr], mat="bone_dark", up=tuple(U), samples=2,
                  name="jaw_ridge")
@@ -225,7 +271,7 @@ def build(ctx):
             ctx.sphere(tuple(tooth_base(d, sd) - U * 0.01), 0.04, mat="gum", dir=tuple(U), hemi=True, name="fang_gum")
         for i in range(10):
             d = 0.1 + 0.85 * i / 9
-            p, n = body_pt(d, -82, 0.0, sd)
+            p, n = body_ride(MT, d, -82, 0.0, sd)
             spike(ctx, tuple(p), tuple((BACK * 0.7 - U * 0.5 + S * sd * 0.2).normalized()), 0.085 - 0.05 * d, 0.014,
                   mat="bone_dark", bend=0.3, back=tuple(BACK), segments=3, name="jaw_barb")
 

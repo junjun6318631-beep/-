@@ -1,5 +1,6 @@
 """Zone: skull (upper head). One wedge loft along the head's fwd axis, brow ridges over small ember
 eyes, cheek plates, nostrils, a lip line with an upper tooth row over an open mouth, horn-root bosses,
+a temporalis fan on each temple (ctx.muscle, scales and temple plates riding over it),
 and small faceted scales (denser on the snout) over everything."""
 import math
 from mathutils import Vector
@@ -75,6 +76,36 @@ def plate(ctx, p, n, along, w, L, th, mat, name, pts=None):
     return ctx.prism(tuple(f.center), prof, th, mat=mat, orient=f, smooth=1, name=name)
 
 
+def out_pt(f, xn, yn, d=0.03):
+    """Point on the skull profile (xn, yn) at fwd f, pushed d outward from the section axis (so that
+    ctx.muscle(onto=) projects it back onto the outside of the skull)."""
+    w, top, bot = stn(f)
+    p = sp(f, xn, yn)
+    return p + (p - head_pt(f, 0, (top + bot) / 2)).normalized() * d
+
+
+def muscle_tree(obs):
+    """BVH of the muscle parts: plates and scales ride over them (anatomy.md: relief in the skin)."""
+    from mathutils.bvhtree import BVHTree
+    verts, polys = [], []
+    for ob in obs:
+        o = len(verts)
+        verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
+        polys += [[o + i for i in pl.vertices] for pl in ob.data.polygons]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def ride(tree, p, n):
+    """Lift a surface point p (normal n) onto the top of a muscle under it, if there is one."""
+    p, n = Vector(p), Vector(n).normalized()
+    hit, hn, _, _ = tree.ray_cast(p + n * 0.15, -n, 0.3)
+    if hit is None or (hit - p).dot(n) <= 0.002:
+        return p, n
+    if hn.dot(n) < 0:
+        hn = -hn
+    return hit, (n + hn).normalized()
+
+
 def build(ctx):
     rng = ctx.rng
     back = -FW
@@ -87,7 +118,27 @@ def build(ctx):
         w, top, bot = stn(f)
         path.append(tuple(head_pt(f, 0, (top + bot) / 2)))
         sc.append((w, (top - bot) / 2))
-    ctx.loft(path, PROF, sc, mat="primary", up=tuple(UP), cap=True, samples=2, name="skull_mass")
+    skull = ctx.loft(path, PROF, sc, mat="primary", up=tuple(UP), cap=True, samples=2, name="skull_mass")
+
+    # ------------------------------------------------------------------ temporalis (jaw adductor), a fan
+    # broad thin origin on the skull roof's shoulder below the horn root (the supratemporal fossa),
+    # fibres converging forward-down over the side wall onto the coronoid area under the jugal ridge,
+    # just in front of the jaw hinge. Low relief; the temple plates and scales lie over it.
+    temporalis = []
+    for sd in ctx.sides():
+        # control points hug the surface (1 cm out) and one sits on the roof/wall corner, so the
+        # nearest-point projection never piles several stations onto that edge (which twists the
+        # section and lifts one rim off the skull)
+        # It crosses that corner square to it (same fwd), so the flat section lies along the edge.
+        o = out_pt(0.10, sd * 0.86, 0.62, 0.01)           # shoulder of the roof, under the temple plates
+        c = out_pt(0.10, sd * 1.0, 0.45, 0.01)            # roof / side-wall corner
+        c2 = out_pt(0.105, sd * 1.0, 0.3, 0.01)           # top of the side wall
+        v = out_pt(0.16, sd * 1.0, 0.1, 0.01)             # side wall, turning forward
+        i = out_pt(0.22, sd * 1.0, -0.03, 0.01)           # coronoid area, under the jugal ridge
+        temporalis.append(ctx.muscle(tuple(o), tuple(i), (0.22, 0.075), 0.045, shape="fan",
+                                     via=[tuple(c), tuple(c2), tuple(v)], onto=[skull], tendon=0.15, sink=0.4,
+                                     mat="primary", stations=24, name="temporalis"))
+    MT = muscle_tree(temporalis)
 
     # palate (gum) between the tooth rows, lip gum ridges, dark throat
     pp = [tuple(head_pt(f, 0, stn(f)[2] - 0.012)) for f in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.12)]
@@ -158,7 +209,6 @@ def build(ctx):
         ctx.torus(tuple(e + eye_n * 0.032), 0.052, 0.013, mat="bone_dark", dir=tuple(eye_n), minor=6, name="eye_rim")
         ctx.sphere(tuple(e + eye_n * 0.024), 0.045, mat="glow", dir=tuple(eye_n), name="eye_ember")
         ctx.box(tuple(e + eye_n * 0.066), (0.011, 0.01, 0.075), mat="dark", dir=tuple(UP), name="eye_pupil")
-        muscle(ctx, e + eye_n * 0.035 + UP * 0.05 - FW * 0.03, e + eye_n * 0.035 + UP * 0.05 + FW * 0.03 + back * 0.0, 0.0, "bone") if False else None
         ctx.sphere(tuple(e + eye_n * 0.03 + UP * 0.045), 0.04, mat="bone", dir=tuple(eye_n), name="eye_lid_top").scale = (1.1, 0.7, 0.55)
         ctx.sphere(tuple(e + eye_n * 0.03 - UP * 0.05), 0.03, mat="scale2", dir=tuple(eye_n), name="eye_lid_low").scale = (1.2, 0.6, 0.5)
 
@@ -190,7 +240,7 @@ def build(ctx):
               (0.36, 0.5, 0.14, "scale3"), (0.5, 0.4, 0.125, "scale2"), (0.64, 0.33, 0.11, "primary")]
         for f, t, size, mat in ch:
             tt = t if sd > 0 else 1 - t
-            p, n = arc_pt(f, tt, 0.01)
+            p, n = ride(MT, *arc_pt(f, tt, 0.01))
             avoid.append((p, size * 0.55))
             plate(ctx, p, n, back, size * 0.85, size, 0.03, mat, "cheek_plate")
         for f, t, ln in ((0.1, 0.1, 0.13), (0.26, 0.08, 0.1)):
@@ -248,7 +298,7 @@ def build(ctx):
             fr2 = Frame(p + n * 0.012 + u * sg * 0.022, u, v, n, 0.02, 0.2)
             ctx.box(tuple(fr2.center), (0.018, 0.21, 0.018), mat="bone_dark", orient=fr2, name="scar_lip")
 
-    # ------------------------------------------------------------------ lip plates along the lip line, temple masses
+    # ------------------------------------------------------------------ lip plates along the lip line
     for sd in ctx.sides():
         for i in range(12):
             f = 0.2 + 0.075 * i
@@ -256,17 +306,13 @@ def build(ctx):
             sz = 0.1 - 0.05 * (f - 0.2) / 0.9
             plate(ctx, p, n, back, sz * 0.8, sz, 0.02, "bone_dark" if i % 3 == 0 else "scale3", "lip_plate")
             avoid.append((p, sz * 0.55))
-        a = head_pt(0.1, sd * 0.3, 0.12)
-        b = head_pt(0.36, sd * 0.3, 0.1)
-        muscle(ctx, a, b, 0.06, "scale2", 0.9, "temple_mass")
-        avoid.append((head_pt(0.23, sd * 0.33, 0.1), 0.1))
 
     # ------------------------------------------------------------------ temple plates, nasal bridge plates, snout side plates
     for sd in ctx.sides():
         for k, (f, t, sz) in enumerate(((0.06, 0.3, 0.16), (0.1, 0.42, 0.15), (0.2, 0.36, 0.14), (0.0, 0.46, 0.15),
                                         (0.3, 0.44, 0.12))):
             tt = t if sd > 0 else 1 - t
-            p, n = arc_pt(f, tt, 0.012)
+            p, n = ride(MT, *arc_pt(f, tt, 0.012))
             avoid.append((p, sz * 0.5))
             plate(ctx, p, n, back, sz * 0.85, sz, 0.026, "scale2" if k % 2 else "primary", "temple_plate")
         for k, f in enumerate((0.74, 0.86, 0.97)):
@@ -301,6 +347,7 @@ def build(ctx):
             p, n = arc_pt(ff, min(t, 1.0), 0.0)
             if any((p - c).length < r for c, r in avoid):
                 continue
+            p, n = ride(MT, p, n)
             m = SCALE_MATS[rng.randrange(3)]
             scale(ctx, p, n, back, size * rng.uniform(0.9, 1.1), mat=m, lift=0.3, name="head_scale")
             nscale += 1
