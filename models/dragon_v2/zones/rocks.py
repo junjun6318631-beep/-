@@ -18,115 +18,99 @@ def poly(rng, r, n, sx=1.0, sy=1.0, jit=0.28, spin=0.0):
     return [(p[0] - mx, p[1] - my) for p in pts]
 
 
-def block(ctx, c, r, z0, z1, n=7, mat="stone", sx=1.0, sy=1.0, tilt=(0, 0), spin=0, name="block", jit=0.25, smooth=0):
+def block(ctx, c, r, z0, z1, n=6, mat="stone", sx=1.0, sy=1.0, tilt=(0, 0), spin=0, name="block", jit=0.25, smooth=0):
     pr = poly(ctx.rng, r, n, sx, sy, jit, spin)
-    h = z1 - z0
+    ext = max(math.hypot(*p) for p in pr)
+    t = max(abs(tilt[0]), abs(tilt[1]))
+    if t:
+        z0 = max(z0, ext * math.sin(math.radians(t)) + 0.01)
+    h = max(z1 - z0, 0.05)
     return ctx.prism((c[0], c[1], z0 + h / 2), pr, h, mat=mat, rot=(tilt[0], tilt[1], 0), smooth=smooth, name=name)
 
 
 def build(ctx):
     rng = ctx.rng
-    big = []
-    # ---- 1. primary: plateau blocks, flat tops ~0.75 (feet at x +-1.08, y -2.85)
-    plateau = [
-        ((1.08, -2.85), 0.80, 0.75, 8, 1.15, 0.95),   # under left forefoot
-        ((-1.08, -2.85), 0.80, 0.75, 8, 1.15, 0.95),  # under right forefoot
-        ((0.0, -3.35), 0.95, 0.72, 7, 1.2, 1.0),
-        ((0.0, -2.45), 0.85, 0.70, 7, 1.3, 0.7),
-        ((1.15, -3.85), 0.7, 0.73, 7, 1.0, 0.9),
-        ((-1.15, -3.85), 0.7, 0.74, 7, 1.0, 0.9),
-        ((0.0, -4.1), 0.8, 0.71, 7, 1.3, 0.75),
+    # ---- 1. primary: low core, flat landings, tilted angular blocks
+    for c, r, top in [((0, -3.1), 0.9, 0.42), ((0.9, -3.3), 0.7, 0.4), ((-0.9, -3.3), 0.7, 0.4), ((0, -2.3), 0.6, 0.4)]:
+        block(ctx, c, r, 0.0, top, 7, "stone_dark", sx=1.2, name="core")
+    # flat landing spots under the forefeet (top exactly 0.75)
+    for x in (1.08, -1.08):
+        block(ctx, (x, -2.85), 0.62, 0.0, 0.75, 7, "stone", jit=0.1, spin=rng.uniform(0, 40), name="landing")
+    # (centre, r, sx, sy, top, tilt, mat, displace)
+    tilted = [
+        ((0.0, -3.2), 0.55, 1.2, 1.0, 0.64, (8, -14), "stone", False),
+        ((0.0, -2.3), 0.55, 1.3, 0.8, 0.72, (-12, 10), "stone_dark", False),
+        ((0.0, -3.95), 0.55, 1.3, 0.9, 0.85, (15, 5), "stone", False),
+        ((1.4, -3.75), 0.5, 1.0, 1.0, 0.74, (12, -22), "stone", True),
+        ((-1.4, -3.75), 0.5, 1.0, 1.0, 0.7, (10, 25), "stone_dark", True),
+        ((1.4, -2.4), 0.5, 1.0, 1.0, 0.62, (-10, -30), "stone", True),
+        ((-1.4, -2.4), 0.5, 1.0, 1.0, 0.76, (-15, 20), "stone", True),
+        ((1.6, -3.2), 0.4, 0.8, 1.3, 0.55, (0, -28), "stone_dark", False),
+        ((-1.65, -3.15), 0.4, 0.8, 1.3, 0.6, (0, 28), "stone", False),
+        ((0.75, -4.2), 0.42, 1.0, 0.9, 0.7, (30, -8), "stone", False),   # leaning over the front edge
+        ((-0.75, -4.2), 0.42, 1.0, 0.9, 0.62, (28, 8), "stone_dark", False),
+        ((0.0, -4.25), 0.38, 1.3, 0.8, 0.5, (32, 0), "stone", False),
+        ((0.9, -2.0), 0.4, 1.2, 0.8, 0.55, (-28, 5), "stone", False),
+        ((-0.9, -2.0), 0.4, 1.2, 0.8, 0.5, (-30, -5), "stone_dark", False),
     ]
-    for i, (c, r, top, n, sx, sy) in enumerate(plateau):
-        b = block(ctx, c, r * 0.88, 0.0, top, n, "stone" if i % 3 else "stone_dark", sx, sy,
-                  spin=rng.uniform(0, 60), name="plateau", jit=0.38)
-        big.append(b)
-    # leaning outer slabs / cliff blocks, falling away to the front and sides
-    cliffs = [
-        ((1.45, -2.25), 0.5, 0.62, (0, -9), 1.0, 1.3),
-        ((-1.45, -2.3), 0.5, 0.58, (0, 9), 1.0, 1.3),
-        ((1.4, -4.05), 0.45, 0.55, (8, -6), 1.0, 1.0),
-        ((-1.4, -4.05), 0.45, 0.5, (8, 6), 1.0, 1.0),
-        ((0.9, -2.1), 0.5, 0.5, (-12, 4), 1.2, 0.7),
-        ((-0.9, -2.1), 0.5, 0.42, (-14, -4), 1.2, 0.7),
-        ((0.0, -4.3), 0.45, 0.45, (10, 0), 1.6, 0.7),
-    ]
-    for i, (c, r, top, t, sx, sy) in enumerate(cliffs):
-        b = block(ctx, c, r, 0.12, top, 6, "stone_dark" if i % 2 else "stone", sx, sy, tilt=t,
-                  spin=rng.uniform(0, 90), name="cliff")
-        big.append(b)
-    # strata ledges: thin tilted slabs stacked on plateau edges
-    for k in range(16):
-        a = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / 16
-        c = (math.cos(a) * 1.62, -3.1 + math.sin(a) * 1.12)
-        t = rng.uniform(14, 28)
-        top = rng.uniform(0.45, 0.8) if abs(math.sin(a)) > 0.5 else rng.uniform(0.4, 0.62)
-        b = block(ctx, c, rng.uniform(0.26, 0.34), 0.2, top, 5, "stone_dark" if k % 3 == 0 else "stone",
-                  sx=0.6, sy=1.4, tilt=(-math.sin(a) * t, math.cos(a) * t), spin=math.degrees(a) + 90 + rng.uniform(-20, 20),
-                  name="strata", jit=0.2)
-        if k % 4 == 1:
-            ctx.displace(b, 0.02, 0.25, kind="musgrave")
-    # texture the biggest blocks
-    for i in (7, 8, 9, 10):
-        ctx.displace(big[i], 0.03, 0.35, kind="musgrave")
-
-    # ---- 2. secondary: cracks along the plateau, broken chunks
-    for k in range(12):
-        x = rng.uniform(-1.6, 1.6)
-        y = rng.uniform(-4.0, -2.2)
-        L = rng.uniform(0.4, 0.9)
-        a = rng.uniform(0, 3.14)
-        ctx.box((x, y, 0.745), (L, 0.025, 0.02), mat="dark", rot=(0, 0, math.degrees(a)), name="crack", bevel=0)
-    for k in range(34):
+    for c, r, sx, sy, top, t, m, disp in tilted:
+        b = block(ctx, c, r, 0.0, top, rng.choice((5, 6, 7)), m, sx, sy, tilt=t, spin=rng.uniform(0, 180),
+                  name="cliff", jit=0.3)
+        if disp:
+            ctx.displace(b, 0.05, 0.3, kind="musgrave", max_faces=15000)
+    # ---- 2. secondary: cracks on the landings, wedge slabs and broken chunks around the rim
+    for x in (1.08, -1.08):
+        for k in range(3):
+            ctx.box((x + rng.uniform(-0.3, 0.3), -2.85 + rng.uniform(-0.3, 0.3), 0.755), (rng.uniform(0.3, 0.55), 0.025, 0.02),
+                    mat="dark", rot=(0, 0, rng.uniform(0, 180)), name="crack", bevel=0)
+    for k in range(18):
+        a = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / 18
+        c = (math.cos(a) * 1.75, -3.1 + math.sin(a) * 1.2)
+        t = rng.uniform(15, 35)
+        block(ctx, c, rng.uniform(0.18, 0.3), 0.0, rng.uniform(0.2, 0.5), rng.choice((5, 6)),
+              "stone_dark" if k % 3 == 0 else "stone", sx=0.7, sy=1.3,
+              tilt=(-math.sin(a) * t, math.cos(a) * t), spin=math.degrees(a) + 90 + rng.uniform(-25, 25), name="broken")
+    for k in range(18):   # broken-off lumps lying at the base
         a = rng.uniform(0, 6.28)
-        c = (math.cos(a) * rng.uniform(1.2, 1.5), -3.1 + math.sin(a) * rng.uniform(0.9, 1.0))
-        s = rng.uniform(0.16, 0.28)
-        block(ctx, c, s, s * 0.45, s * rng.uniform(1.0, 1.7), 6, "stone" if k % 2 else "stone_dark",
-              tilt=(rng.uniform(-20, 20), rng.uniform(-20, 20)), spin=rng.uniform(0, 90), name="chunk")
-
-    # ---- 3. tertiary: rubble, pebbles, bones, skull, grass
-    for k in range(28):
+        c = (math.cos(a) * rng.uniform(1.8, 2.15), -3.1 + math.sin(a) * rng.uniform(1.2, 1.45))
+        c = (max(-2.2, min(2.2, c[0])), max(-4.7, min(-1.7, c[1])))
+        s = rng.uniform(0.1, 0.2)
+        block(ctx, c, s, 0.0, s * rng.uniform(1.0, 1.6), 6, "stone" if k % 2 else "stone_dark",
+              tilt=(rng.uniform(-30, 30), rng.uniform(-30, 30)), spin=rng.uniform(0, 90), name="chunk")
+    # ---- 3. tertiary: rubble, bones, skull, grass
+    for k in range(40):
         a = rng.uniform(0, 6.28)
         rad = rng.uniform(0.0, 1.0)
-        c = (math.cos(a) * (1.7 + rad * 0.3), -3.1 + math.sin(a) * (1.1 + rad * 0.2))
-        s = rng.uniform(0.03, 0.09)
+        c = (math.cos(a) * (1.9 + rad * 0.35), -3.1 + math.sin(a) * (1.3 + rad * 0.3))
         c = (max(-2.35, min(2.35, c[0])), max(-4.85, min(-1.55, c[1])))
-        block(ctx, c, s, s * 0.35, s * rng.uniform(0.9, 1.5), 5, "stone" if k % 3 else "stone_dark",
+        s = rng.uniform(0.03, 0.08)
+        block(ctx, c, s, 0.0, s * rng.uniform(0.9, 1.5), 5, "stone" if k % 3 else "stone_dark",
               tilt=(rng.uniform(-25, 25), rng.uniform(-25, 25)), spin=rng.uniform(0, 90), name="rubble", smooth=2)
-    # bones
     for k in range(7):
-        x = rng.uniform(-1.9, 1.9)
-        y = rng.uniform(-2.0, -1.7) if k % 2 else rng.uniform(-4.7, -4.4)
-        z = 0.05
-        a = rng.uniform(0, 3.14)
-        d = Vector((math.cos(a), math.sin(a), 0.1))
-        L = rng.uniform(0.3, 0.55)
-        p0 = Vector((x, y, z))
+        x = rng.uniform(-2.0, 2.0)
+        y = rng.uniform(-2.0, -1.7) if k % 2 else rng.uniform(-4.75, -4.55)
+        d = Vector((math.cos(rng.uniform(0, 3.14)), math.sin(rng.uniform(0, 3.14)) * 0.3, 0.05)).normalized()
+        L = rng.uniform(0.3, 0.5)
+        p0 = Vector((x, y, 0.04))
         p1 = p0 + d * L
+        p1.y = max(-4.88, min(-1.52, p1.y))
         ctx.between(tuple(p0), tuple(p1), 0.018, mat="bone", name="bone")
         ctx.sphere(tuple(p0), 0.03, mat="bone", name="bone_end")
         ctx.sphere(tuple(p1), 0.03, mat="bone", name="bone_end")
-    # ribs arc on the plateau edge
     for k in range(4):
-        x = 1.65
-        y = -3.6 + k * 0.14
-        ctx.torus((x, y, 0.3), 0.22, 0.016, mat="bone", dir=(0, 1, 0), minor=5, name="rib")
-    # broken skull on a ledge at front-left
-    sk = Vector((-0.55, -4.68, 0.3))
-    ctx.sphere(tuple(sk), 0.15, mat="bone", name="skull", dir=(0, 0, 1)).scale = (1.0, 1.1, 0.85)
-    ctx.box(tuple(sk + Vector((0, -0.14, -0.1))), (0.14, 0.16, 0.08), mat="bone", name="skull_jaw")
-    ctx.sphere(tuple(sk + Vector((-0.06, -0.12, 0.02))), 0.035, mat="dark", name="eye_socket")
-    ctx.sphere(tuple(sk + Vector((0.06, -0.12, 0.02))), 0.035, mat="dark", name="eye_socket")
-    ctx.cyl(tuple(sk + Vector((0.0, -0.2, -0.04))), 0.025, 0.04, mat="dark", dir=(0, -1, 0), name="nose")
+        ctx.torus((2.05, -3.5 + k * 0.14, 0.2), 0.18, 0.016, mat="bone", dir=(0, 1, 0), minor=5, name="rib")
+    sk = Vector((-0.4, -4.72, 0.14))
+    sph = ctx.sphere(tuple(sk), 0.13, mat="bone", name="skull")
+    sph.scale = (1.0, 1.1, 0.85)
+    ctx.box(tuple(sk + Vector((0, -0.12, -0.08))), (0.12, 0.14, 0.07), mat="bone", name="skull_jaw")
+    for sx_ in (-0.05, 0.05):
+        ctx.sphere(tuple(sk + Vector((sx_, -0.11, 0.02))), 0.03, mat="dark", name="eye_socket")
+    ctx.cyl(tuple(sk + Vector((0.0, -0.17, -0.03))), 0.02, 0.04, mat="dark", dir=(0, -1, 0), name="nose")
     for i in range(6):
-        ctx.box(tuple(sk + Vector((-0.06 + 0.024 * i, -0.22, -0.13))), (0.015, 0.02, 0.035), mat="bone_dark", name="tooth")
-    # dead grass tufts
+        ctx.box(tuple(sk + Vector((-0.05 + 0.02 * i, -0.19, -0.115))), (0.013, 0.02, 0.03), mat="bone_dark", name="tooth")
     while ctx.remaining > 3:
         a = rng.uniform(0, 6.28)
-        c = (math.cos(a) * rng.uniform(1.2, 2.2), -3.1 + math.sin(a) * rng.uniform(0.8, 1.4))
-        z = 0.74 if abs(c[0]) < 1.5 and -4.2 < c[1] < -2.3 else 0.02
-        ctx.leaf((c[0], c[1], z), (c[0] + rng.uniform(-.08, .08), c[1] + rng.uniform(-.08, .08), z + rng.uniform(0.1, 0.2)),
+        c = (math.cos(a) * rng.uniform(1.8, 2.2), -3.1 + math.sin(a) * rng.uniform(1.2, 1.5))
+        c = (max(-2.3, min(2.3, c[0])), max(-4.8, min(-1.6, c[1])))
+        ctx.leaf((c[0], c[1], 0.02), (c[0] + rng.uniform(-.08, .08), c[1] + rng.uniform(-.08, .08), 0.02 + rng.uniform(0.1, 0.2)),
                  0.02, mat="grass", curl=0.2, droop=0.3, name="grass")
-    # pebble scatter at the base as one part
-    ctx.scatter(big[2], 60, shape="grain", size=(0.04, 0.03), align="tangent", mat="stone_dark",
-                where=lambda p, n: n[2] > 0.6 and p[2] > 0.6, name="pebbles") if False else None
