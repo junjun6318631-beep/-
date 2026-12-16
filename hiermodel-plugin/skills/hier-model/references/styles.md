@@ -450,6 +450,19 @@ rough and matte; light comes from one warm source against cold dark surroundings
 **Pitfalls.** Cute or chunky proportions; thick bevels; clean new surfaces; saturated colours
 everywhere; uniform lighting; symmetric perfect ruins (break things unevenly).
 
+**Surface (learned from the gallery chapel).** Flat single-colour stone reads as plastic here,
+however good the forms. Every big stone or iron surface needs two of these three:
+- *Tone breakup:* split masses into blocks or courses and alternate `primary` / `secondary` /
+  `dark` (soot at the base, under arches, inside openings); never one colour per wall.
+- *Relief:* `ctx.texture(part, "rock")` or `"cliff_strata"` on 2-6 hero masses (cliff, broken wall
+  end, plinth), `"rust_pitting"` / `"hammered_metal"` on iron, `"skin_wrinkle"` / `"scales"` on
+  creatures. The palette's `bump` gives the rest pores in Cycles renders (export with `--bake` to
+  keep them in the glb). Displace is heavy: keep each zone under ~150k faces (the build report warns).
+- *Growth and grime:* `ctx.texture(part, "moss_cover", where=up-facing)` on tops and ledges,
+  rubble and bones at bases, drips of wax, chains and cloth hanging under gravity.
+Lighting is dark: give the focal object (a statue, a creature's head) a warm `glow` near it or
+place it where the key light reaches; otherwise it vanishes in the Cycles render.
+
 ## animated_film
 
 **What it is.** Modern animated features: appealing simplified design, believable materials,

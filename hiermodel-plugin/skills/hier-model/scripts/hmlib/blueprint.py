@@ -25,7 +25,8 @@ from . import spec as S
 
 # proportions measured on reference models (references/style_references.md)
 REF_PROPORTIONS = {
-    "creature": [("quadruped mammal (fox, horse)", 1.76, 1.87), ("fish", 2.1, 2.3)],
+    "creature": [("quadruped mammal (fox, horse)", 1.76, 1.87), ("fish", 2.1, 2.3),
+                 ("winged dragon standing, wings half raised", 1.4, 2.0)],
     "character": [("standing human (bbox depth / height)", 0.15, 0.3)],
 }
 
@@ -82,6 +83,32 @@ def zone_proxies(spec):
             out[z["id"]] = shapes + list(z.get("proxy", []))
         else:
             out[z["id"]] = list(z.get("proxy", []))
+    return out
+
+
+def fill_samples(sh):
+    """Points used to measure how much of a proxy the built parts fill: (point, tolerance).
+    Round shapes use their sample centres; a box is sampled over its whole surface (a 5x5 grid
+    per face), so an open structure (a shelter, a yard) that puts walls, roof and floor where the
+    box is reads as filled, and one part hung at the centre does not."""
+    kind, d = next(iter(sh.items()))
+    if kind != "box":
+        return [(c, min(r) * 0.6, c) for _, c, r in _samples(sh)]
+    c = d["c"]
+    h = [s / 2 for s in d["size"]]
+    n = 5
+    out = []
+    for ax in range(3):
+        u, v = [i for i in range(3) if i != ax]
+        tol = max(0.12 * min(h[u], h[v]), 0.35 * max(h[u], h[v]) * 2 / n)
+        for sgn in (-1, 1):
+            for i in range(n):
+                for j in range(n):
+                    p = list(c)
+                    p[ax] = c[ax] + sgn * h[ax]
+                    p[u] = c[u] + h[u] * (-1 + 2 * (i + 0.5) / n)
+                    p[v] = c[v] + h[v] * (-1 + 2 * (j + 0.5) / n)
+                    out.append((p, tol, c))
     return out
 
 

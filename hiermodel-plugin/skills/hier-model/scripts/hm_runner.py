@@ -272,9 +272,12 @@ def detail_report(parts, zone=None, style=None):
                      "merge them into bigger readable forms")
     if pct["M"] < tg["M"][0] - 2:
         hints.append(f"too few medium parts (aim {tg['M'][0]}-{tg['M'][1]}%): {sub['medium']}")
-    if pct["L"] > tg["L"][1] + 3:
+    role = (zone or {}).get("role", "mass")
+    # role "props"/"scatter": a zone of loose props or debris (a camp, a yard) has few big forms by
+    # nature, so the large-form checks are skipped for it
+    if pct["L"] > tg["L"][1] + 3 and role != "props":
         hints.append(f"too many large parts (aim {tg['L'][0]}-{tg['L'][1]}%): {sub['large']}")
-    if pct["L"] < tg["L"][0] - 2 and tg["L"][0] >= 10:
+    if pct["L"] < tg["L"][0] - 2 and tg["L"][0] >= 10 and role not in ("props", "scatter"):
         hints.append(f"too few large forms for this style (aim {tg['L'][0]}-{tg['L'][1]}%): "
                      "build with fewer, bigger masses")
     if not style.get("bare_check", True) or not sub["bare_check"]:
@@ -327,20 +330,21 @@ def proxy_report(spec, zone, parts):
     if not polys:
         return {"filled_pct": 0, "outside_pct": 0}
     tree = BVHTree.FromPolygons(verts, polys)
+    fills = [x for sh in shapes for x in BP.fill_samples(sh)]
     filled = 0
-    for kind, c, r in samples:
+    for c, tol, _ in fills:
         loc, nrm, _, d = tree.find_nearest(Vector(c))
         if loc is None:
             continue
-        inside = (Vector(c) - loc).dot(nrm) < 0           # sample centre is under the surface
-        if inside or d <= min(r) * 0.6:
+        inside = (Vector(c) - loc).dot(nrm) < 0           # sample point is under the surface
+        if inside or d <= tol:
             filled += 1
     lo = Vector(spec["bounds"]["min"]); hi = Vector(spec["bounds"]["max"])
     tol = max(0.01, (hi - lo).length * 0.004)
     step = max(1, len(verts) // 4000)
     sv = verts[::step]
     out = sum(1 for v in sv if BP.depth_in(samples, list(v)) < -tol * 3)
-    return {"filled_pct": round(100 * filled / max(1, len(samples))), "outside_pct": round(100 * out / max(1, len(sv)))}
+    return {"filled_pct": round(100 * filled / max(1, len(fills))), "outside_pct": round(100 * out / max(1, len(sv)))}
 
 
 def cmd_build_zone(a):

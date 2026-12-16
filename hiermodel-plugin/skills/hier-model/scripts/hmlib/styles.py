@@ -292,8 +292,10 @@ STYLES = {
         "name_en": "Dark fantasy (realistic, grim)",
         "name_ko": "다크 판타지 (어두운 사실풍)",
         "palette": {
-            "primary": _p("#4a4844", 0.0, 0.85), "secondary": _p("#6b5d4b", 0.0, 0.8),
-            "dark": _p("#1c1a18", 0.0, 0.85), "metal": _p("#55565a", 1.0, 0.45),
+            "primary": _p("#4a4844", 0.0, 0.85, bump={"kind": "voronoi", "scale": 0.06, "strength": 0.35}),
+            "secondary": _p("#6b5d4b", 0.0, 0.8, bump={"kind": "noise", "scale": 0.03, "strength": 0.3}),
+            "dark": _p("#1c1a18", 0.0, 0.85), "metal": _p("#55565a", 1.0, 0.45,
+                                                           bump={"kind": "noise", "scale": 0.01, "strength": 0.25}),
             "accent": _p("#7a1f1a", 0.0, 0.6), "rubber": _p("#2a2320", 0.0, 0.9),
             "glass": _glass("#3a2a18"), "glow": _p("#ff9a3c", 0.0, 0.4, 12.0),
             "bone": _p("#b9ab8e", 0.0, 0.7), "gold": _p("#8a6d36", 1.0, 0.4),

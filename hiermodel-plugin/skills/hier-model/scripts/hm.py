@@ -496,6 +496,10 @@ def _print_zone_report(rep):
             print(f"    {w['part']}  by {w['outside_by_m']} m")
     else:
         print("  all parts inside the zone bbox")
+    nf, np_ = rep.get("base_faces", 0), max(1, rep.get("parts", 1))
+    if nf > 150000:
+        print(f"  WARNING {nf} faces in this zone ({nf // np_} per part): the glb and viewer get heavy. "
+              "Use ctx.displace on a few hero surfaces with a smaller max_faces, bump/texture on the rest")
     pr = rep.get("proxy")
     if pr and "filled_pct" in pr:
         warn = pr["filled_pct"] < 80 or pr["outside_pct"] > 15
@@ -523,7 +527,9 @@ def _print_zone_report(rep):
             if c["gap_mm"] > 2:
                 print("  hint: the zone floats above what it rests on - ctx.place_on(parts) drops it down")
         if c.get("stale"):
-            print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved: rebuild it, then this zone")
+            print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved (its code, shared.py, its model.json "
+                  "entry or the plugin changed). The contact numbers above use the old surface; assemble rebuilds "
+                  "it on its own. Only the orchestrator rebuilds it: a zone builder carries on")
     if rep.get("context"):
         n = sum(1 for v in rep["context"].values() if v == "built")
         print(f"  context: {len(rep['context'])} zones ({n} rebuilt, the rest from cache)")

@@ -95,6 +95,11 @@
   proxy mirrored.
 - **overlaps** (optional): ids of leaves this zone shares space with on purpose and without a
   seam (a wing membrane over its bones); silences the blueprint's unplanned-overlap warning.
+- **role** (on a leaf, optional): `mass` (default), `props` or `scatter`. A zone of loose props
+  or debris (a camp, a yard, a market stall's goods) has few big forms by nature: `props` and
+  `scatter` skip the "too few large forms" hint, and `props` also the "too many large parts" one.
+  A `box` proxy is measured over its whole surface, so give an open structure (a shelter, a
+  yard) a box where its walls, roof and floor go, not a solid lump.
 - **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in
   any language (`"label": "앞다리 1"`). Mirrors without one show their id.
 - **rests_on** (on a zone): zones it sits on, e.g. `"rests_on": ["rice"]`, `["floor", "table"]`.

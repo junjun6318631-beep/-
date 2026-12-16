@@ -60,7 +60,9 @@ say which.
 
 - the build report has no errors and **85-110% of the budget** is used
 - nothing sticks out of the bbox by more than a centimetre or two
-- the report's proxy line: >= 80% of the planned mass filled, <= 15% of vertices outside it
+- the report's proxy line: >= 80% of the planned mass filled, <= 15% of vertices outside it (fill
+  it with the real forms the brief asks for; a part placed only to touch sample points is a
+  failure, and the orchestrator checks the render)
 - every anchor has a joint/mount part on it, and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas

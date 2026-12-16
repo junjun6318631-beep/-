@@ -388,6 +388,8 @@ def validate(spec, model_dir=None, strict=False):
                 errs.append(f"{zid}.{an}: anchor must be [x,y,z]")
             elif not _inside(pos, pos, bb["min"], bb["max"], TOL):
                 warns.append(f"{zid}.{an}: anchor lies outside the zone bbox")
+        if z.get("role", "mass") not in ("mass", "props", "scatter"):
+            errs.append(f"zone '{zid}': role must be mass, props or scatter")
         m = z.get("mirror_of")
         if m:
             if m not in byid:
