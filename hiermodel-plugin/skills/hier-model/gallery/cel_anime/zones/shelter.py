@@ -10,6 +10,8 @@ WALL_Y = 1.70               # back wall board centre (boards y 1.64..1.76)
 WF = 1.64                   # inner face of the back wall
 DECK = 0.19                 # deck top
 H_POST = 2.42
+ZF = 2.40            # front beam centre z
+ZB = 2.17            # back beam centre z
 
 
 def roof_z(y):
@@ -33,14 +35,15 @@ def build(ctx):
     # posts
     for x in (X0, X1):
         for y in (YF, YB):
-            ctx.box((x, y, DECK + H_POST / 2 - 0.0), (0.1, 0.1, H_POST - 0.0), mat="wood", bevel=0.008, name="post")
+            ph = (ZF if y == YF else ZB) + 0.06 - DECK
+            ctx.box((x, y, DECK + ph / 2), (0.1, 0.1, ph), mat="wood", bevel=0.008, name="post")
             ctx.box((x, y, DECK + 0.03), (0.15, 0.15, 0.06), mat="dark", bevel=0.008, name="post_foot")
             ctx.box((x, y, DECK + 0.1), (0.125, 0.125, 0.025), mat="red", bevel=0.005, name="post_band")
     # back wall boards
     nb = 13
     bw = (W + 0.1) / nb
     for i in range(nb):
-        ctx.box((X0 - 0.05 + bw * (i + 0.5), WALL_Y, DECK + 1.1), (bw - 0.012, 0.12, 2.2), mat="wood" if i % 2 else "pole",
+        ctx.box((X0 - 0.05 + bw * (i + 0.5), WALL_Y, DECK + 1.0), (bw - 0.012, 0.12, 2.0), mat="wood" if i % 2 else "pole",
                 bevel=0.004, name="wall_board")
     # left side wall boards (full height half), right side open
     for i in range(7):
@@ -48,10 +51,11 @@ def build(ctx):
                 mat="wood" if i % 2 else "pole", bevel=0.004, name="side_board")
     ctx.box((X0, (YF + YB) / 2, DECK + 1.14), (0.1, YB - YF, 0.07), mat="red", bevel=0.006, name="side_cap")
     # beams
-    ctx.box((XC, YF, H_POST + DECK - 0.04), (W + 0.12, 0.1, 0.12), mat="wood", bevel=0.008, name="beam_front")
-    ctx.box((XC, YB, H_POST + DECK - 0.04), (W + 0.12, 0.1, 0.12), mat="wood", bevel=0.008, name="beam_back")
+    ctx.box((XC, YF, ZF), (W + 0.12, 0.1, 0.12), mat="wood", bevel=0.008, name="beam_front")
+    ctx.box((XC, YB, ZB), (W + 0.12, 0.1, 0.12), mat="wood", bevel=0.008, name="beam_back")
     for x in (X0, X1):
-        ctx.box((x, (YF + YB) / 2, H_POST + DECK - 0.04), (0.1, YB - YF, 0.1), mat="wood", bevel=0.008, name="beam_side")
+        ctx.box((x, (YF + YB) / 2, (ZF + ZB) / 2), (0.1, math.hypot(YB - YF, ZF - ZB), 0.1), mat="wood", bevel=0.008,
+                rot=(math.degrees(math.atan2(ZF - ZB, YB - YF)), 0, 0), name="beam_side")
     ctx.box((XC, WF - 0.05, DECK + 0.1), (W + 0.1, 0.1, 0.06), mat="dark", bevel=0.004, name="wall_skirt")
 
     # roof: tilted sheet, front high, sloping back
@@ -75,8 +79,8 @@ def build(ctx):
     for i in range(5):
         x = X0 + W * i / 4
         yy = (YF + YB) / 2
-        ctx.box((x, yy + 0.05, roof_z(yy) - 0.07), (0.05, YB - YF + 0.25, 0.06), mat="wood", bevel=0.004, orient=None,
-                rot=(math.degrees(ang), 0, 0), name="rafter")
+        ctx.box((x, yy + 0.05, roof_z(yy) - 0.065), (0.05, YB - YF + 0.25, 0.05), mat="wood", bevel=0.004, orient=None,
+                rot=(-math.degrees(ang), 0, 0), name="rafter")
     # gutter at the back
     ctx.cyl((XC + 0.15, 1.9, 2.22), 0.035, W + 0.3, mat="pole", dir=(1, 0, 0), verts=10, name="gutter")
     ctx.cyl((X0 - 0.08, 1.93, 1.2), 0.025, 2.0, mat="pole", dir=(0, 0, 1), verts=8, name="downpipe")
@@ -84,9 +88,9 @@ def build(ctx):
     # ------------------------------------------------------------ 2. secondary: wall dressing
     # wall rails (cel colour blocks)
     ctx.box((XC, WF - 0.01, DECK + 0.62), (W + 0.1, 0.02, 0.05), mat="red", bevel=0.004, name="wall_rail")
-    ctx.box((XC, WF - 0.01, DECK + 2.05), (W + 0.1, 0.02, 0.05), mat="red", bevel=0.004, name="wall_rail")
+    ctx.box((XC, WF - 0.01, DECK + 1.95), (W + 0.1, 0.02, 0.05), mat="red", bevel=0.004, name="wall_rail")
     for x in (X0 + 0.02, X1 - 0.02):
-        ctx.box((x, WF - 0.01, DECK + 1.1), (0.05, 0.02, 2.0), mat="red", bevel=0.004, name="wall_stile")
+        ctx.box((x, WF - 0.01, DECK + 1.0), (0.05, 0.02, 1.9), mat="red", bevel=0.004, name="wall_stile")
     # timetable board (right half of the wall, x ~ -0.55)
     tx, tz = -0.55, DECK + 1.5
     wall_panel(ctx, tx, tz, 0.62, 0.78, "dark", 0.02)
@@ -113,18 +117,18 @@ def build(ctx):
     for (px, pz, m) in [(-0.1, DECK + 1.2, "accent"), (-0.1, DECK + 1.0, "red"), (-0.9, DECK + 1.85, "accent")]:
         wall_panel(ctx, px, pz, 0.12, 0.12, m, 0.01)
     # wall clock
-    ctx.cyl((-1.5, WF - 0.03, DECK + 1.95 - 0.0), 0.11, 0.03, mat="dark", dir=(0, -1, 0), verts=24, name="clock_rim")
-    ctx.cyl((-1.5, WF - 0.05, DECK + 1.95), 0.092, 0.02, mat="primary", dir=(0, -1, 0), verts=24, name="clock_face")
-    ctx.box((-1.5, WF - 0.065, DECK + 1.99), (0.012, 0.01, 0.06), mat="dark", bevel=0, name="clock_hand")
-    ctx.box((-1.47, WF - 0.065, DECK + 1.95), (0.05, 0.01, 0.012), mat="red", bevel=0, name="clock_hand")
+    ctx.cyl((-1.5, WF - 0.03, DECK + 1.75), 0.11, 0.03, mat="dark", dir=(0, -1, 0), verts=24, name="clock_rim")
+    ctx.cyl((-1.5, WF - 0.05, DECK + 1.75), 0.092, 0.02, mat="primary", dir=(0, -1, 0), verts=24, name="clock_face")
+    ctx.box((-1.5, WF - 0.065, DECK + 1.79), (0.012, 0.01, 0.06), mat="dark", bevel=0, name="clock_hand")
+    ctx.box((-1.47, WF - 0.065, DECK + 1.75), (0.05, 0.01, 0.012), mat="red", bevel=0, name="clock_hand")
     for k in range(4):
         a = k * math.pi / 2
-        ctx.box((-1.5 + 0.075 * math.cos(a), WF - 0.065, DECK + 1.95 + 0.075 * math.sin(a)), (0.012, 0.008, 0.012), mat="dark", bevel=0, name="clock_tick")
+        ctx.box((-1.5 + 0.075 * math.cos(a), WF - 0.065, DECK + 1.75 + 0.075 * math.sin(a)), (0.012, 0.008, 0.012), mat="dark", bevel=0, name="clock_tick")
     # hanging lamp
-    ctx.cyl((-1.1, 1.2, 2.3), 0.008, 0.28, mat="dark", dir=(0, 0, 1), verts=6, name="lamp_cord")
-    ctx.sphere((-1.1, 1.2, 2.12), 0.075, mat="glow", verts=14, name="lamp_bulb")
-    ctx.cyl((-1.1, 1.2, 2.2), 0.1, 0.07, mat="red", r2=0.03, dir=(0, 0, 1), verts=14, name="lamp_shade")
-    ctx.kit.light((-1.1, 1.2, 2.06), normal=(0, 0, -1), r=0.02)
+    ctx.cyl((-1.1, 1.2, 2.2), 0.008, 0.2, mat="dark", dir=(0, 0, 1), verts=6, name="lamp_cord")
+    ctx.sphere((-1.1, 1.2, 2.04), 0.075, mat="glow", verts=14, name="lamp_bulb")
+    ctx.cyl((-1.1, 1.2, 2.12), 0.1, 0.07, mat="red", r2=0.03, dir=(0, 0, 1), verts=14, name="lamp_shade")
+    ctx.kit.light((-1.1, 1.2, 1.98), normal=(0, 0, -1), r=0.02)
 
     # ------------------------------------------------------------ 3. bench + cushion
     bz = DECK + 0.46
@@ -201,12 +205,12 @@ def build(ctx):
     # front edge fascia stripe + lamp under roof front
     for i in range(6):
         x = X0 + 0.1 + (W - 0.2) * i / 5
-        ctx.box((x, YF - 0.06, DECK + H_POST - 0.12), (0.12, 0.02, 0.08), mat="red" if i % 2 else "primary", bevel=0.004, name="valance")
+        ctx.box((x, YF - 0.06, ZF - 0.12), (0.12, 0.02, 0.08), mat="red" if i % 2 else "primary", bevel=0.004, name="valance")
     # cel highlight bars on posts
     for x in (X0, X1):
         for y in (YF,):
-            ctx.box((x - 0.03, y - 0.055, DECK + 1.2), (0.018, 0.008, 1.8), mat="line", bevel=0, name="post_shine")
-    ctx.box((XC, YF - 0.056, H_POST + DECK - 0.04), (W, 0.008, 0.02), mat="line", bevel=0, name="beam_shine")
+            ctx.box((x - 0.03, y - 0.055, DECK + 1.1), (0.018, 0.008, 1.9), mat="line", bevel=0, name="post_shine")
+    ctx.box((XC, YF - 0.056, ZF), (W, 0.008, 0.02), mat="line", bevel=0, name="beam_shine")
     # seat shine, roof shine
     ctx.box((-1.0, 1.2, bz + 0.0235), (1.4, 0.012, 0.004), mat="line", bevel=0, name="seat_shine")
     # bench plaque + wall stripe
@@ -225,13 +229,13 @@ def build(ctx):
     ctx.kit.emblem(ctx.frame((bx, by - 0.106, DECK + 0.25), dir=(0, -1, 0), w=0.07, h=0.07), mat="red")
     # bike bell hung from beam? lantern: kit lights on front beam
     for x in (X0 + 0.5, X1 - 0.5):
-        ctx.kit.light((x, YF - 0.06, DECK + H_POST - 0.25), normal=(0, -1, 0), r=0.025)
+        ctx.kit.light((x, YF - 0.06, ZF - 0.22), normal=(0, -1, 0), r=0.025)
     # grass tufts at deck edge
     for x in (-2.55, -1.6, -0.5, 0.2):
         ctx.leaf((x, 0.5, base), (x + 0.04, 0.46, base + 0.1), 0.04, mat="grass", shape="lanceolate", name="tuft")
 
     # ------------------------------------------------------------ 7. extras: bunting, map, cat, vines, lightbox
-    fz = DECK + H_POST - 0.2
+    fz = ZF - 0.2
     for i in range(12):
         x = X0 + 0.12 + (W - 0.24) * i / 11
         z = fz - 0.05 * math.sin(math.pi * i / 11) * 0 - 0.0
@@ -274,7 +278,7 @@ def build(ctx):
     ctx.box((X0 + 0.085, 0.95, DECK + 1.4), (0.01, 0.3, 0.03), mat="red", bevel=0.002, name="lightbox_text")
     # roof brackets + flowers + pebbles at the foot
     for x in (X0 + 0.3, XC, X1 - 0.3):
-        ctx.box((x, 1.6, H_POST + DECK - 0.2), (0.05, 0.12, 0.2), mat="red", bevel=0.005, rot=(0, 0, 0), name="bracket")
+        ctx.box((x, 1.62, ZB - 0.15), (0.05, 0.1, 0.2), mat="red", bevel=0.005, rot=(0, 0, 0), name="bracket")
     for i, x in enumerate((-2.4, -2.0, -0.6, -0.15, 0.3)):
         ctx.cyl((x, 0.36, base + 0.04), 0.006, 0.08, mat="grass", verts=5, bevel=0, name="stem")
         ctx.kit.emblem(ctx.frame((x, 0.36, base + 0.085), dir=(0, 0, 1), w=0.07, h=0.07), mat=("red", "accent", "primary")[i % 3])
