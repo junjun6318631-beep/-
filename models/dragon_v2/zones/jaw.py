@@ -236,6 +236,7 @@ def build(ctx):
             _plate(ctx, p, n, BACK, sz * 0.8, sz, 0.018, "bone_dark" if i % 3 == 0 else "scale3")
 
     # ------------------------------------------------------------------ scales on the outer sides
+    covered = []
     for sd in ctx.sides():
         d = 0.04
         row = 0
@@ -245,14 +246,27 @@ def build(ctx):
             for a in cols:
                 p, n = body_ride(MT, d + rng.uniform(-0.008, 0.008), a, 0.0, sd)
                 m = SCALE_MATS[rng.randrange(3)]
-                scale(ctx, p, n, BACK, size * rng.uniform(0.9, 1.1) * (0.85 if a > 20 else 1.0), mat=m, lift=0.3,
-                      name="jaw_scale")
+                sz = size * rng.uniform(0.9, 1.1) * (0.85 if a > 20 else 1.0)
+                scale(ctx, p, n, BACK, sz, mat=m, lift=0.3, name="jaw_scale")
+                covered.append((p, sz * 0.45))
             row += 1
             d += size * 0.62
     for sd in ctx.sides():
         for k, d in enumerate((0.12, 0.28, 0.44, 0.6, 0.76, 0.9)):
             p, n = body_ride(MT, d, -22 if k % 2 else 0, 0.01, sd)
             _plate(ctx, p, n, BACK, 0.13 - 0.07 * d, 0.16 - 0.08 * d, 0.03, "scale2" if k % 2 else "bone_dark")
+            covered.append((p, (0.13 - 0.07 * d) * 0.5))
+    # close the gaps over the masseter and pterygoid (scales riding a convex muscle spread apart)
+    for sd in ctx.sides():
+        for d in (0.02, 0.06, 0.1, 0.14, 0.18):
+            for a in (20, 5, -10, -25, -40, -55, -70, -85):
+                p0, n0 = body_pt(d, a, 0.0, sd)
+                p, n = ride(MT, p0, n0)
+                if (p - p0).length < 0.01 or any((p - c).length < r for c, r in covered):
+                    continue
+                scale(ctx, p, n, BACK, 0.09 * rng.uniform(0.9, 1.1), mat=SCALE_MATS[rng.randrange(3)], lift=0.3,
+                      name="jaw_scale")
+                covered.append((p, 0.04))
     # ------------------------------------------------------------------ chin: bosses, spikes, scar
     for k, (dd, s, ln) in enumerate([(0.99, 0.0, 0.11), (0.93, 0.06, 0.08), (0.93, -0.06, 0.08)]):
         p, n = body_pt(dd, -75, 0.0, 1)

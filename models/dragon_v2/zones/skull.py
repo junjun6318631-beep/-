@@ -330,6 +330,7 @@ def build(ctx):
     DENS = 0.56
     f = -0.09
     nscale = 0
+    covered = []
     while f < 1.13:
         size = 0.115 if f < 0.35 else 0.115 - (0.115 - 0.058) * min((f - 0.35) / 0.6, 1.0)
         w, top, bot = stn(f)
@@ -350,5 +351,23 @@ def build(ctx):
             p, n = ride(MT, p, n)
             m = SCALE_MATS[rng.randrange(3)]
             scale(ctx, p, n, back, size * rng.uniform(0.9, 1.1), mat=m, lift=0.3, name="head_scale")
+            covered.append((p, size * 0.45))
             nscale += 1
         f += size * 0.8 * DENS
+
+    # ------------------------------------------------------------------ close the gaps over the temporalis
+    # (scales riding a convex muscle spread apart; fill bare spots on it with a few more)
+    covered += [(c, r * 0.8) for c, r in avoid]
+    for sd in ctx.sides():
+        for f in (0.0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.24):
+            for yn in (-0.05, 0.08, 0.21, 0.34, 0.45, 0.56, 0.67, 0.78):
+                xn = 1.0 if yn <= 0.45 else 1.0 - 0.45 * (yn - 0.45) / 0.55
+                p0 = sp(f, sd * xn, yn)
+                w, top, bot = stn(f)
+                n0 = (p0 - head_pt(f, 0, (top + bot) / 2)).normalized()
+                p, n = ride(MT, p0, n0)
+                if (p - p0).length < 0.01 or any((p - c).length < r for c, r in covered):
+                    continue
+                scale(ctx, p, n, back, 0.1 * rng.uniform(0.9, 1.1), mat=SCALE_MATS[rng.randrange(3)], lift=0.3,
+                      name="head_scale")
+                covered.append((p, 0.045))
