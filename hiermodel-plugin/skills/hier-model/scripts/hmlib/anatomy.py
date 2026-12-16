@@ -56,7 +56,8 @@ def thickness_profile(shape, u, tendon=0.15):
         # thin sheet at the broad origin, thickest two thirds along, then the tendon
         if u > 1.0 - tendon:
             return 0.2
-        return 0.25 + 0.75 * math.sin(math.pi * min(1.0, 0.15 + u * 0.9)) ** 0.7
+        # ...starting as a thin aponeurosis, not a cliff
+        return (0.25 + 0.75 * math.sin(math.pi * min(1.0, 0.15 + u * 0.9)) ** 0.7) * (0.12 + 0.88 * _smooth(u / 0.14))
     if shape == "bicipital":
         return 0.3 + 0.7 * math.sin(math.pi * u) ** 0.9
     if shape == "quad":
@@ -199,10 +200,13 @@ def _groove(x, period):
     return math.exp(-(d / max(0.035, period * 0.08)) ** 2)
 
 
-def muscle_bmesh(points, ups, w0, w1, thick, shape="fusiform", tendon=0.15, sink=0.35, n_across=14):
+def muscle_bmesh(points, ups, w0, w1, thick, shape="fusiform", tendon=0.15, sink=0.35, n_across=14,
+                 drape=None):
     """One muscle as a closed mesh: stations along `points` (world, on the surface) with outward
     `ups`; the section is the flat-bottomed lens of across_profile, `sink` * thick of it below the
-    surface so the edges vanish into the body."""
+    surface so the edges vanish into the body. drape(point, up) -> surface point or None bends each
+    section across a curved or faceted surface (else only the centre line touches it and one rim
+    lifts where the body curves away)."""
     import bmesh
     from mathutils import Vector
     P = [Vector(p) for p in points]
@@ -224,9 +228,16 @@ def muscle_bmesh(points, ups, w0, w1, thick, shape="fusiform", tendon=0.15, sink
         w = width_profile(shape, u, w0, w1, tendon)
         h = thick * thickness_profile(shape, u, tendon)
         base = P[i] - up * (h * sink)
-        top = [base + side * (x * w / 2) + up * (h * (sink + across_profile(x * 0.999, shape)))
-               for x in xs]
-        bot = [base + side * (x * w / 2 * 0.92) for x in xs[::-1][1:-1]]
+        dl = [Vector((0, 0, 0))] * n_across
+        if drape is not None:
+            dl = []
+            for x in xs:
+                f = P[i] + side * (x * w / 2)
+                q = drape(f, up)
+                dl.append((q - f) if q is not None else Vector((0, 0, 0)))
+        top = [base + side * (x * w / 2) + up * (h * (sink + across_profile(x * 0.999, shape))) + d
+               for x, d in zip(xs, dl)]
+        bot = [base + side * (x * w / 2 * 0.92) + d for x, d in zip(xs[::-1][1:-1], dl[::-1][1:-1])]
         rings.append([bm.verts.new(v) for v in top + bot])
     n = len(rings[0])
     for a, b in zip(rings, rings[1:]):

@@ -113,6 +113,9 @@ ctx.sheet(points, thickness=0.03, mat="primary", keep=None, name=None)
     # along a 3 m panel. Never build a membrane from rows of strip lofts: they read as stacked
     # slats with a stepped edge (dragon_v2 wing, first try).
 ```
+  With `onto=`, each cross-section is draped over the surface (rims stay flush across curved or
+  faceted bodies), normals are the surface's interpolated outward normals, and an attachment that
+  lies on or slightly inside the bone is fine. A `fan` starts as a thin aponeurosis at its origin.
 
 ## Style part kit (`ctx.kit`)
 

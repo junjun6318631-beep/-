@@ -286,25 +286,51 @@ class ZoneContext:
         path = shapes.catmull(pts, max(2, stations // max(1, len(pts) - 1)), False) if len(pts) > 2 else \
             [tuple(Vector(pts[0]).lerp(Vector(pts[1]), k / (stations - 1))) for k in range(stations)]
         P = [Vector(p) for p in path]
+        drape = None
         if onto:
+            import bmesh
             from mathutils.bvhtree import BVHTree
-            verts, polys = [], []
+            from mathutils.interpolate import poly_3d_calc
+            sb = bmesh.new()
             for ob in onto:
-                mw = ob.matrix_world
-                o = len(verts)
-                verts += [mw @ v.co for v in ob.data.vertices]
-                polys += [[o + i for i in pl.vertices] for pl in ob.data.polygons]
-            tree = BVHTree.FromPolygons(verts, polys)
+                me = ob.data.copy()
+                me.transform(ob.matrix_world)
+                sb.from_mesh(me)
+                bpy.data.meshes.remove(me)
+            # outward, interpolated normals: a face normal alone tilts the section facet by facet,
+            # and flipping it by which side of the face the path point is on sends a muscle whose
+            # attachment lies on or in the bone into the body
+            bmesh.ops.recalc_face_normals(sb, faces=sb.faces)
+            sb.normal_update()
+            sb.faces.ensure_lookup_table()
+            tree = BVHTree.FromBMesh(sb)
+
+            def smooth_n(q, idx):
+                f = sb.faces[idx]
+                cs = [v.co for v in f.verts]
+                wts = poly_3d_calc(cs, q)
+                n = Vector((0, 0, 0))
+                for v, k in zip(f.verts, wts):
+                    n += v.normal * k
+                return n.normalized() if n.length > 1e-8 else f.normal.copy()
+
             ups, onp = [], []
             for p in P:
-                q, nrm, _, _ = tree.find_nearest(p)
+                q, _, idx, _ = tree.find_nearest(p)
                 if q is None:
-                    q, nrm = p, Vector(up or (0, 0, 1))
-                if (p - q).dot(nrm) < 0 and (p - q).length > 1e-4:
-                    nrm = -nrm
+                    onp.append(p)
+                    ups.append(Vector(up or (0, 0, 1)))
+                    continue
                 onp.append(q)
-                ups.append(nrm)
+                ups.append(smooth_n(q, idx))
             P = onp
+            reach = max(width if isinstance(width, (int, float)) else max(width), thick) * 1.5
+
+            def drape(f, u):
+                hit, _, _, d = tree.ray_cast(f + u * reach, -u, reach * 2)
+                if hit is None:
+                    hit = tree.find_nearest(f)[0]
+                return hit
         else:
             u0 = up or (0, 0, 1)
             if isinstance(u0[0], (list, tuple)):
@@ -312,7 +338,9 @@ class ZoneContext:
             else:
                 ups = [u0] * len(P)
         w0, w1 = (width, width) if isinstance(width, (int, float)) else width
-        bm = AN.muscle_bmesh(P, ups, w0, w1, thick, shape, tendon, sink)
+        bm = AN.muscle_bmesh(P, ups, w0, w1, thick, shape, tendon, sink, drape=drape)
+        if onto:
+            sb.free()
         return self._make("muscle", bm, (0, 0, 0), mat, 0, name=name)
 
     def sheet(self, points, thickness=0.03, mat="primary", keep=None, name=None):
