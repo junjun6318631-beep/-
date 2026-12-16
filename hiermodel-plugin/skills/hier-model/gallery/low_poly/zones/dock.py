@@ -62,7 +62,6 @@ def build(ctx):
     # hanging pool with the rowboat (a drop of water under the pier's side)
     PX, PY, PZ = -0.62, -1.54, -0.06
     ctx.cyl((PX, PY, PZ - 0.07), 0.25, 0.14, mat="water", verts=8, r2=0.1, name="pool")
-    ctx.cyl((PX, PY, PZ - 0.17), 0.1, 0.09, mat="rock", verts=5, r2=0.02, name="pool_drip")
     ctx.cyl((PX, PY, PZ + 0.002), 0.245, 0.014, mat="glass", verts=8, name="pool_top")
     # rim stones around the pool
     for i in range(8):
@@ -134,13 +133,13 @@ def build(ctx):
     ctx.box((0, -1.8, DECK - 0.02), (0.44, 0.04, 0.05), mat="dirt", name="end_beam")
     # the end posts are tall: lamp post at the far corner
     lx, ly = 0.2, -1.74
-    ctx.cyl((lx, ly, 0.5), 0.016, 0.3, mat="dark", verts=5, name="lamp_pole")
-    ctx.box((lx - 0.045, ly, 0.63), (0.1, 0.014, 0.014), mat="dark", name="lamp_arm")
-    ctx.between((lx - 0.01, ly, 0.58), (lx - 0.06, ly, 0.63), 0.007, mat="dark")
-    ctx.box((lx - 0.09, ly, 0.595), (0.05, 0.05, 0.07), mat="glass", taper=(0.9, 0.9), name="lamp_glass")
-    ctx.box((lx - 0.09, ly, 0.595), (0.03, 0.03, 0.05), mat="glow", name="lamp_flame")
-    ctx.cyl((lx - 0.09, ly, 0.645), 0.04, 0.03, mat="dark", verts=4, r2=0.005, name="lamp_cap")
-    ctx.cyl((lx - 0.09, ly, 0.556), 0.03, 0.01, mat="dark", verts=4, name="lamp_base")
+    ctx.cyl((lx, ly, 0.46), 0.016, 0.2, mat="dark", verts=5, name="lamp_pole")
+    ctx.box((lx - 0.045, ly, 0.555), (0.1, 0.014, 0.014), mat="dark", name="lamp_arm")
+    ctx.between((lx - 0.01, ly, 0.51), (lx - 0.06, ly, 0.555), 0.007, mat="dark")
+    ctx.box((lx - 0.09, ly, 0.52), (0.05, 0.05, 0.07), mat="glass", taper=(0.9, 0.9), name="lamp_glass")
+    ctx.box((lx - 0.09, ly, 0.52), (0.03, 0.03, 0.05), mat="glow", name="lamp_flame")
+    ctx.cyl((lx - 0.09, ly, 0.57), 0.04, 0.03, mat="dark", verts=4, r2=0.005, name="lamp_cap")
+    ctx.cyl((lx - 0.09, ly, 0.481), 0.03, 0.01, mat="dark", verts=4, name="lamp_base")
     ctx.cyl((lx, ly, 0.36), 0.025, 0.02, mat="dark", verts=6, name="lamp_foot")
 
     # fishing rod resting on the rail post, line and red bobber
@@ -248,8 +247,8 @@ def build(ctx):
     gz = land(ctx, ax, ay)
     for (dx, dy) in [(-0.2, -0.1), (0.2, -0.1), (-0.2, 0.1), (0.2, 0.1)]:
         ctx.cyl((ax + dx, ay + dy, gz + 0.17), 0.016, 0.34 + (0.04 if dy > 0 else 0), mat="wood", verts=5, name="awn_pole")
-    ctx.wedge((ax, ay, gz + 0.38), (0.5, 0.3, 0.1), mat="canvas", rot=(0, 0, 0), name="awn_roof")
-    ctx.box((ax, ay, gz + 0.335), (0.5, 0.26, 0.012), mat="red", name="awn_edge")
+    ctx.wedge((ax, ay, gz + 0.36), (0.5, 0.3, 0.08), mat="canvas", rot=(0, 0, 0), name="awn_roof")
+    ctx.box((ax, ay, gz + 0.32), (0.5, 0.26, 0.012), mat="red", name="awn_edge")
     ctx.box((ax, ay + 0.12, gz + 0.19), (0.38, 0.015, 0.3), mat="canvas", name="awn_back")
     # boulders at the pier root, big facets
     for (x, y, r, rz) in [(-0.36, -1.2, 0.1, 10), (0.36, -1.22, 0.09, 50), (-0.5, -1.06, 0.07, 80),
@@ -268,12 +267,12 @@ def build(ctx):
     ctx.cyl((ax + 0.2, ay - 0.1, gz + 0.335), 0.025, 0.02, mat="dark", verts=4, r2=0.005, name="awn_lantern_cap")
 
     # ---- large forms: shore ledges, big rocks, floating chunk, entry boards ----
-    for (x, y, w, d, rz) in [(-0.95, -1.15, 0.42, 0.3, 15), (0.95, -1.2, 0.36, 0.28, -25)]:
+    for (x, y, w, d, rz) in [(-0.9, -1.22, 0.4, 0.28, 15), (0.8, -1.38, 0.3, 0.24, -25)]:
         g = land(ctx, x, y)
         ctx.box((x, y, g + 0.05), (w, d, 0.12), mat="rock", taper=(0.6, 0.55), rot=(0, 0, rz), name="shore_ledge")
         ctx.box((x + 0.03, y - 0.02, g + 0.11), (w * 0.6, d * 0.55, 0.08), mat="grass2", taper=(0.7, 0.7),
                 rot=(0, 0, rz + 20), name="shore_cap")
-    for (x, y, r) in [(-1.08, -1.3, 0.14), (0.88, -1.38, 0.12)]:
+    for (x, y, r) in [(-1.08, -1.3, 0.14), (0.98, -1.28, 0.08)]:
         g = land(ctx, x, y)
         ctx.sphere((x, y, g + r * 0.35), r, mat="rock", verts=5, rot=(0, 0, x * 100), name="big_rock")
     ctx.cyl((0.05, -1.7, -0.16), 0.0, 0.2, mat="rock", verts=5, name="under_pier_rock") if False else None
@@ -284,4 +283,17 @@ def build(ctx):
     for i, dx in enumerate((-0.2, -0.1, 0.0, 0.1, 0.2)):
         ctx.box((dx, -1.11, 0.172), (0.09, 0.14, 0.03), mat=("wood", "dirt")[i % 2], rot=(0, 0, 3 * (i - 2)),
                 name="entry_board")
+    # buoy and rope loops hung on the pier posts, floats in the pool
+    ctx.sphere((-0.215, -1.74, 0.0), 0.04, mat="red", verts=6, name="buoy")
+    ctx.cyl((-0.215, -1.74, 0.045), 0.02, 0.03, mat="canvas", verts=5, r2=0.008, name="buoy_top")
+    ctx.between((-0.2, -1.74, 0.2), (-0.215, -1.74, 0.04), 0.006, mat="canvas")
+    for (x, y) in [(PX + 0.05, PY + 0.1), (PX - 0.1, PY - 0.2)]:
+        ctx.cyl((x, y, PZ + 0.012), 0.035, 0.01, mat="leaf", verts=7, spin=25, name="lily")
+    for (x, y) in [(0.95, -1.12), (-1.05, -1.0), (0.6, -1.3), (-0.7, -1.3)]:
+        if x * x + y * y < 1.45 ** 2:
+            ctx.cyl((x, y, land(ctx, x, y) + 0.04), 0.035, 0.08, mat="leaf", verts=4, r2=0.0, name="tuft")
+    ctx.box((0.1, -1.7, DECK + 0.012), (0.09, 0.03, 0.025), mat="accent", taper=(0.5, 0.8), rot=(0, 0, 30), name="deck_fish")
+    ctx.box((-0.1, -1.68, DECK + 0.02), (0.03, 0.03, 0.03), mat="metal", name="tackle")
+    ctx.sphere((0.14, -1.28, DECK + 0.04), 0.035, mat="canvas", verts=6, name="sack")
+    ctx.cyl((0.14, -1.28, DECK + 0.085), 0.015, 0.02, mat="dark", verts=5, name="sack_tie")
     print("parts", ctx.count, "remaining", ctx.remaining)
