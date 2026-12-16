@@ -99,6 +99,10 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
   adding detail.
 - Weight budgets by attention, not volume: faces, hands, entrances and control areas ~1.5-2x
   per volume, front over back (detailing.md U3, U10).
+- On a scale- or tile-covered subject (creature, roof, armour) the part count follows the covered
+  surface: budget those zones by area (rows per metre x plates per row), then add the attention
+  bonus. Continuous skins (wing membranes, cloth, sails) are few large `ctx.sheet` parts: give
+  them a small budget (veins, scars, hems) instead of expecting hundreds of parts.
 
 Then `HM validate <model_dir>` until there are no errors, and `HM tree <model_dir>` to show
 the user the plan (zones, budgets) in a few lines before spending tokens on building.
@@ -233,7 +237,9 @@ on its own. Give the user the paths, the final part count per zone, the render a
 
 For web delivery add `--max-faces 150000 --bake`:
 - `--max-faces N` decimates the export (not the .blend or renders) to N triangles, taking faces
-  from the meshes with the most faces per visible area; shared meshes stay shared.
+  from the meshes with the most faces per visible area; shared meshes stay shared. On a
+  many-part model (thousands of scales) it first drops the bevels of small parts (< 0.6 m),
+  which are most of their triangles, then lets decimation reach small meshes.
 - `--bake` bakes shader-only bump and noise colour into per-part normal/colour maps so the glb and
   viewer show them (largest parts first, 512 px per 10 cm, at most `--tex-budget` 8 MB).
 - The viewer stores the glb gzip-compressed and uses AgX like the Cycles render.

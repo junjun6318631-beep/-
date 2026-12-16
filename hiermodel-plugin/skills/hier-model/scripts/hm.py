@@ -668,7 +668,7 @@ def cmd_assemble(a):
     if rep.get("faces"):
         fc = rep["faces"]
         print(f"faces: {fc['before_tris']} -> {fc['after_tris']} triangles in the export (budget {fc['max_tris']}, "
-              f"{fc['decimated']} meshes decimated)")
+              f"{fc['decimated']} meshes decimated, bevels dropped on {fc.get('bevels_dropped', 0)} small parts)")
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
