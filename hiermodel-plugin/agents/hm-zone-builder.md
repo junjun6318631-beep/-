@@ -88,6 +88,9 @@ say which.
 - Build only your side if the contract has `mirrored_by`; the mirror is generated.
 - No `import bpy`, no `bpy.ops`, no file I/O, no randomness except `ctx.rng` (builds must be
   repeatable).
+- Continuous skins (wing membrane, cloth, banner, sail) are one `ctx.sheet` per panel, not rows
+  of strips; their detail parts are the veins, scars, hems and flaps on top. A sheet zone may end
+  under budget: report it rather than slicing the skin to raise the count.
 - If the brief cannot fit in the budget or the box (e.g. "a full hand with 5 articulated
   fingers" in 40 parts), don't cram it. Reply with a SPLIT REQUEST: proposed subzone ids,
   bboxes, budgets, briefs and anchors, and build nothing more.

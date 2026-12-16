@@ -98,6 +98,12 @@ ctx.leaf(base, tip, width, mat="primary", up=(0,0,1), curl=0.25, droop=0.15, twi
     # a leaf / petal / fin / feather vane as one thin lofted part, cupped (curl), bent (droop),
     # toothed (serration), with a vein groove (midrib). shape: ovate | lanceolate | round | heart.
     # Mitsuba = 3 heart leaves radial; basil, lettuce, maple, rose petals, fish fins, scales.
+ctx.sheet(points, thickness=0.03, mat="primary", keep=None, name=None)
+    # ONE continuous thin surface from a grid of world points points[i][j] (i along, j across):
+    # wing membranes, cloth, banners, sails, tarps, skin flaps. keep[i][j] (per cell, ns x nt)
+    # cuts holes and tears; jitter the threshold per cell for ragged rims. Use ~30-45 cells
+    # along a 3 m panel. Never build a membrane from rows of strip lofts: they read as stacked
+    # slats with a stepped edge (dragon_v2 wing, first try).
 ```
 
 ## Style part kit (`ctx.kit`)

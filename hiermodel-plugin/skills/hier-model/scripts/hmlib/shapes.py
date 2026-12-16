@@ -454,3 +454,60 @@ def loft(path, profile, scales, up=(0.0, 0.0, 1.0), cap=True, twist=0.0, closed=
             uu = i if vi == i else i + 1
             loop[uv].uv = (uu / n, lens[rr] / total)
     return bm
+
+
+def sheet(points, thickness=0.03, keep=None):
+    """A continuous thin surface from a grid of world points points[i][j] (i along s, j along t),
+    solidified to `thickness`. keep[i][j] (one per cell, ns x nt) removes cells for holes/tears;
+    the open rims of removed cells get side walls. Smooth shaded, UVs (i/ns, j/nt)."""
+    from mathutils import Vector
+    ns, nt = len(points) - 1, len(points[0]) - 1
+    P = [[Vector(points[i][j]) for j in range(nt + 1)] for i in range(ns + 1)]
+    if keep is None:
+        keep = [[True] * nt for _ in range(ns)]
+
+    def nrm(i, j):
+        a = P[min(i + 1, ns)][j] - P[max(i - 1, 0)][j]
+        b = P[i][min(j + 1, nt)] - P[i][max(j - 1, 0)]
+        n = a.cross(b)
+        return n.normalized() if n.length > 1e-12 else Vector((0, 0, 1))
+
+    used = set()
+    for i in range(ns):
+        for j in range(nt):
+            if keep[i][j]:
+                used.update({(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)})
+    bm = bmesh.new()
+    top, bot = {}, {}
+    h = thickness * 0.5
+    for (i, j) in used:
+        n = nrm(i, j)
+        top[i, j] = bm.verts.new(P[i][j] + n * h)
+        bot[i, j] = bm.verts.new(P[i][j] - n * h)
+    uv = bm.loops.layers.uv.new("UVMap")
+
+    def face(vs, ij):
+        try:
+            f = bm.faces.new(vs)
+        except ValueError:
+            return
+        f.smooth = True
+        for lp, (a, b) in zip(f.loops, ij):
+            lp[uv].uv = (a / ns, b / nt)
+
+    for i in range(ns):
+        for j in range(nt):
+            if not keep[i][j]:
+                continue
+            c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            face([top[k] for k in c], c)
+            face([bot[k] for k in c[::-1]], c[::-1])
+            # side walls on edges whose neighbour cell is missing
+            for (a, b), (di, dj) in zip(((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], c[0])),
+                                        ((0, -1), (1, 0), (0, 1), (-1, 0))):
+                ni, nj = i + di, j + dj
+                if 0 <= ni < ns and 0 <= nj < nt and keep[ni][nj]:
+                    continue
+                face([top[b], top[a], bot[a], bot[b]], [b, a, a, b])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm

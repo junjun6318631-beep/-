@@ -92,6 +92,22 @@ def fill_samples(sh):
     per face), so an open structure (a shelter, a yard) that puts walls, roof and floor where the
     box is reads as filled, and one part hung at the centre does not."""
     kind, d = next(iter(sh.items()))
+    if kind == "plane":
+        # a membrane/sail/banner: it sags, follows curved bones and has a scalloped or torn rim,
+        # so judge the interior of the outline (not its rim) with a tolerance that grows with size
+        pts = d["points"]
+        c = _mul([sum(p[i] for p in pts) for i in range(3)], 1 / len(pts))
+        diam = max(math.dist(p, q) for p in pts for q in pts)
+        tol = max(d.get("t", 0.02), 0.015 * diam)
+        out = []
+        for p, q in zip(pts, pts[1:] + pts[:1]):
+            for i in range(6):
+                for j in range(6 - i):
+                    u, v = i / 6, j / 6
+                    if u + v > 0.84:
+                        continue
+                    out.append((_add(c, _add(_mul(_sub(p, c), u), _mul(_sub(q, c), v))), tol, c))
+        return out
     if kind != "box":
         return [(c, min(r) * 0.6, c) for _, c, r in _samples(sh)]
     c = d["c"]

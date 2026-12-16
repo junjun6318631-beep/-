@@ -272,6 +272,12 @@ class ZoneContext:
                          smooth_profile=smooth_profile)
         return self._make("loft", bm, (0, 0, 0), mat, 0, name=name)
 
+    def sheet(self, points, thickness=0.03, mat="primary", keep=None, name=None):
+        """One continuous thin surface (wing membrane, cloth, sail, banner, skin flap) from a grid of
+        world points points[i][j]; keep[i][j] per cell (ns x nt) cuts holes and tears (their rims get
+        walls). Use this, not rows of strips: strips read as stacked slats with stepped edges."""
+        return self._make("sheet", shapes.sheet(points, thickness, keep), (0, 0, 0), mat, 0, name=name)
+
     def leaf(self, base, tip, width, mat="primary", up=(0, 0, 1), curl=0.25, droop=0.15, twist=0.0,
              serration=0, serr_depth=0.12, midrib=0.4, thickness=None, shape="ovate", segments=10,
              name="leaf"):
