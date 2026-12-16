@@ -87,29 +87,29 @@ def build(ctx):
     # ---- the mace tip: bony knob + jagged blades
     tg, side, up = frame(S1 - 0.2)
     base = spine(S1 - 0.28)
-    knob_c = spine(S1 - 0.12)
+    knob_c = spine(S1 - 0.26)
     ctx.sphere(tuple(knob_c), 0.095, mat="bone", name="tip_knob")
-    ctx.sphere(tuple(spine(S1 - 0.02)), 0.07, mat="bone_dark", name="tip_knob_end")
+    ctx.sphere(tuple(spine(S1 - 0.17)), 0.07, mat="bone_dark", name="tip_knob_end")
     for k in range(3):
         f = 0.12 + 0.07 * k
-        p = spine(S1 - 0.38 + f)
+        p = spine(S1 - 0.5 + f)
         ctx.torus(tuple(p), 0.085 + 0.01 * k, 0.014, mat="bone_dark", dir=tuple(tg), minor=6, name="tip_collar")
     # collar scales gripping the knob
     for j in range(8):
         a = 360 * j / 8
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
         n = side * ca + up * sa
-        spike(ctx, tuple(spine(S1 - 0.36) + n * 0.07), tuple(n * 0.5 + tg), 0.1, 0.02, mat="bone_dark",
+        spike(ctx, tuple(spine(S1 - 0.48) + n * 0.07), tuple(n * 0.5 + tg), 0.1, 0.02, mat="bone_dark",
               bend=0.2, back=tuple(tg), flat=0.5, segments=3, name="tip_collar_spike")
     # blades: (dir offsets in tail frame: fwd, side, up), length, broken?
     blades = [
-        ((1.0, 0.0, 0.25), 0.45, False),
-        ((0.55, 0.85, 0.5), 0.38, False),
-        ((0.55, -0.85, 0.5), 0.36, False),
-        ((0.3, 0.45, 1.0), 0.42, True),
-        ((0.3, -0.5, 1.0), 0.30, True),
-        ((0.6, 0.0, 1.0), 0.28, False),
-        ((-0.1, 0.95, 0.5), 0.22, False),
+        ((0.45, 0.0, 0.6), 0.42, False),
+        ((-0.1, 0.8, 0.6), 0.38, False),
+        ((-0.2, -0.7, 0.6), 0.34, False),
+        ((-0.1, 0.45, 1.0), 0.42, True),
+        ((-0.1, -0.5, 1.0), 0.30, True),
+        ((0.2, 0.0, 1.0), 0.28, False),
+        ((-0.6, 0.9, 0.4), 0.22, False),
     ]
     for i, (d, L, broken) in enumerate(blades):
         dv = (tg * d[0] + side * d[1] + up * d[2]).normalized()
