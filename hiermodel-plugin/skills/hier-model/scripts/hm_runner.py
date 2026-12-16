@@ -344,12 +344,22 @@ def proxy_report(spec, zone, parts):
     tree = BVHTree.FromPolygons(verts, polys)
     fills = [x for sh in shapes for x in BP.fill_samples(sh)]
     filled = 0
+    dirs = [Vector(v).normalized() for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
+                                             (1, 1, 1), (1, 1, -1), (1, -1, 1), (1, -1, -1),
+                                             (-1, 1, 1), (-1, 1, -1), (-1, -1, 1), (-1, -1, -1))]
     for c, tol, _ in fills:
-        loc, nrm, _, d = tree.find_nearest(Vector(c))
+        cv = Vector(c)
+        loc, nrm, _, d = tree.find_nearest(cv)
         if loc is None:
             continue
-        inside = (Vector(c) - loc).dot(nrm) < 0           # sample point is under the surface
-        if inside or d <= tol:
+        if d <= tol:
+            filled += 1
+            continue
+        # inside a shell? Face normals are not trusted (lofts may face inward): count the
+        # directions in which a ray hits a surface; a point enclosed by skin hits in most of them
+        # (an open-ended tube lets only the two along its axis escape)
+        hits = sum(1 for v in dirs if tree.ray_cast(cv, v)[0] is not None)
+        if hits >= 11:
             filled += 1
     lo = Vector(spec["bounds"]["min"]); hi = Vector(spec["bounds"]["max"])
     tol = max(0.01, (hi - lo).length * 0.004)
