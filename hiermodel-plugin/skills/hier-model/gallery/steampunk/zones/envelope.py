@@ -69,11 +69,11 @@ def build(ctx):
         phi = (g + 0.5) * math.pi / 4
         if g % 2 == 0:
             pts = [pt(y, phi, 1.0) for y in ys]
-            ctx.lay_curve([hull], pts, 0.62, height=0.012, profile="flat",
+            ctx.lay_curve([hull], pts, 0.7, height=0.02, profile="flat",
                           mat="canvas2", taper=(0.1, 0.1), fade=0.05, name="gore")
     for g in range(8):
         phi = g * math.pi / 4
-        w = 0.13 if g else 0.2
+        w = 0.2 if g else 0.3
         pts = [pt(y, phi, 1.0) for y in ys]
         ctx.lay_curve([hull], pts, w, height=0.05, profile="round",
                       mat="brass" if g else "copper", taper=(0.3, 0.3), fade=0.05, name="girder")
@@ -150,17 +150,18 @@ def build(ctx):
             ctx.kit.joint(a, axis=(0, 1, 0), r=0.06)
     # pennant at the nose
     px, py = 0.0, -6.7
-    ctx.cyl((px, py, CZ + 1.7), 0.03, 0.5 + 0.3, mat="iron", dir=(0, 0, 1), name="pennant_pole")
-    ctx.kit.joint((px, py, CZ + 1.85), axis=(0, 1, 0), r=0.06)
-    ctx.sphere((px, py, CZ + 2.1), 0.05, mat="brass", name="pole_finial")
+    ztop = CZ + R(py) - 0.05
+    ctx.cyl((px, py, ztop + 0.55), 0.035, 1.1, mat="iron", dir=(0, 0, 1), name="pennant_pole")
+    ctx.kit.joint((px, py, ztop + 0.1), axis=(0, 1, 0), r=0.09)
+    ctx.sphere((px, py, ztop + 1.12), 0.06, mat="brass", name="pole_finial")
     grid = []
-    for i in range(7):
-        t = i / 6
+    for i in range(9):
+        t = i / 8
         row = []
         for j in range(3):
             v = j / 2
-            w = (1 - t) * 0.25 * (1 if j == 0 else -1 if j == 2 else 0)
-            row.append((px + w * 0.0 + 0.0, py + 0.05 + t * 1.5, CZ + 1.95 + (v - 0.5) * 0.28 * (1 - t) + 0.05 * math.sin(t * 6)))
+            row.append((px + 0.12 * math.sin(t * 7), py + 0.04 + t * 1.9,
+                        ztop + 0.85 - 0.2 * t + (v - 0.5) * 0.7 * (1 - t) + 0.05 * math.sin(t * 6)))
         grid.append(row)
-    ctx.sheet(grid, thickness=0.01, mat="accent", name="pennant")
+    ctx.sheet(grid, thickness=0.015, mat="accent", name="pennant")
     S.free()

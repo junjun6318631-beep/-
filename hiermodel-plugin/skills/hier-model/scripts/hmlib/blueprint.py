@@ -56,6 +56,9 @@ def _len(a):
 def _mirror_shape(sh):
     out = {}
     for kind, d in sh.items():
+        if not isinstance(d, dict):     # an option such as "fill": false
+            out[kind] = d
+            continue
         d2 = {}
         for k, v in d.items():
             if k in ("c", "a", "b"):
@@ -86,12 +89,24 @@ def zone_proxies(spec):
     return out
 
 
+SHAPE_KINDS = ("ellipsoid", "box", "capsule", "tube", "plane")
+
+
+def shape_kind(sh):
+    """(kind, params) of a proxy shape; other keys ("fill": false) are options."""
+    for k in SHAPE_KINDS:
+        if k in sh:
+            return k, sh[k]
+    k = next((k for k in sh if k != "fill"), None)
+    raise ValueError(f"unknown proxy shape '{k}' (ellipsoid, box, capsule, tube, plane)")
+
+
 def fill_samples(sh):
     """Points used to measure how much of a proxy the built parts fill: (point, tolerance).
     Round shapes use their sample centres; a box is sampled over its whole surface (a 5x5 grid
     per face), so an open structure (a shelter, a yard) that puts walls, roof and floor where the
     box is reads as filled, and one part hung at the centre does not."""
-    kind, d = next(iter(sh.items()))
+    kind, d = shape_kind(sh)
     if kind == "plane":
         # a membrane/sail/banner: it sags, follows curved bones and has a scalloped or torn rim,
         # so judge the interior of the outline (not its rim) with a tolerance that grows with size
@@ -130,7 +145,7 @@ def fill_samples(sh):
 
 def _samples(sh):
     """A shape as a list of spheres/ellipsoids (c, (rx, ry, rz)) or boxes ("box", c, half)."""
-    kind, d = next(iter(sh.items()))
+    kind, d = shape_kind(sh)
     if kind == "ellipsoid":
         return [("ell", d["c"], d["r"])]
     if kind == "box":

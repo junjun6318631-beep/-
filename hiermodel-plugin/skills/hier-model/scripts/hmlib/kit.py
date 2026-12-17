@@ -127,7 +127,9 @@ class Kit:
     # ------------------------------------------------------------------ dress (whole surface)
     def dress(self, f, mat=None, inset=None, edge=None, split=None, fasteners=True):
         """The style's full treatment of a surface: plates split along the style's seam grid, the
-        edge treatment, one inset detail and fasteners. Use it on every large face so a big part
+        edge treatment, one inset detail and fasteners. Costs cells x (plate + edge + fasteners)
+        + inset parts, often 15-40; fasteners=False also drops a bolted/riveted edge, and
+        split=(1, 1), inset="none" make it a single plate. Use it on every large face so a big part
         is never bare and every zone shares one vocabulary."""
         out = []
         cols, rows = split or tuple(self.p.get("split", (1, 1)))
@@ -154,6 +156,8 @@ class Kit:
         else:
             top = [cl.offset(t) for cl in cells]
         e = edge or self.p.get("edge", "none")
+        if not fasteners and e in ("bolts", "rivets") and not edge:
+            e = "none"      # fasteners=False means no fasteners at all, the bolted edge included
         for cl, base in zip(top, cells):
             # fasteners sit on the plate; trims and seams wrap its foot on the surface below
             out += self.edge(cl if e in ("bolts", "rivets") else base, e)
@@ -171,8 +175,9 @@ class Kit:
         c, out = self.ctx, []
         s = _short(f)
         if kind in ("bolts", "rivets"):
-            n_u = max(2, int(f.w / max(s * 0.18, 1e-4)))
-            n_v = max(2, int(f.h / max(s * 0.18, 1e-4)))
+            # at most 8 per side: a long thin plate otherwise grows 30-60 bolts and eats the budget
+            n_u = min(8, max(2, int(f.w / max(s * 0.18, 1e-4))))
+            n_v = min(8, max(2, int(f.h / max(s * 0.18, 1e-4))))
             for i in range(n_u):
                 for j in range(n_v):
                     if 0 < i < n_u - 1 and 0 < j < n_v - 1:

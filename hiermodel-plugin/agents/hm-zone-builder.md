@@ -67,7 +67,12 @@ say which.
 - nothing sticks out of the bbox by more than a centimetre or two
 - the report's proxy line: >= 80% of the planned mass filled, <= 15% of vertices outside it (fill
   it with the real forms the brief asks for; a part placed only to touch sample points is a
-  failure, and the orchestrator checks the render)
+  failure, and the orchestrator checks the render). If the brief asks for something the proxy
+  does not cover (a horn, a rifle, a fin), build it and say so under issues: the orchestrator
+  adds a `"fill": false` envelope for it; never shrink a requested feature to pass the number
+- `ctx.kit.dress` is the most expensive call: per face it makes split cells x (plate + edge +
+  4 fasteners) plus an inset, often 30-60 parts. On small faces or a tight budget pass
+  `fasteners=False`, `split=(1, 1)` or `inset="none"` rather than skipping the kit
 - every anchor has a joint/mount part on it (on a creature: the muscle mass or bone the limb grows from), and it reads as the thing in the brief
 - surfaces are broken up: no bare large part in view (the report lists them), except
   deliberate calm areas

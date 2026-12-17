@@ -503,8 +503,13 @@ def _print_zone_report(rep):
               "Use ctx.displace on a few hero surfaces with a smaller max_faces, bump/texture on the rest")
     pr = rep.get("proxy")
     if pr and "filled_pct" in pr:
-        warn = pr["filled_pct"] < 80 or pr["outside_pct"] > 15
-        print(f"  proxy: {pr['filled_pct']}% of the planned mass filled, {pr['outside_pct']}% of vertices outside it"
+        fp = pr["filled_pct"]
+        fill_ok = fp is None or "fill_target" in pr or fp >= 80
+        warn = not fill_ok or pr["outside_pct"] > 15
+        ftxt = ("no mass to fill (envelope only)" if fp is None else
+                f"{fp}% of the planned mass filled" + (" (loose load/scatter: no fill target)"
+                                                       if "fill_target" in pr else ""))
+        print(f"  proxy: {ftxt}, {pr['outside_pct']}% of vertices outside it"
               + ("  <- follow the blueprint: fill the proxy, stay near it" if warn else ""))
     d = rep.get("detail") or {}
     if d:

@@ -144,6 +144,10 @@ Look at the sheet and fix the spec until it has no errors and only warnings you 
 - **unplanned overlaps**: two leaves sharing space with no connection; connect them, or list
   one in the other's `"overlaps"` if they interpenetrate on purpose (membrane over its bones)
 - ground contact for standing subjects
+- **appendages and loads**: every horn, fin, wing blade, weapon or loose load the brief asks for
+  gets its own `"fill": false` envelope shape, and a deck load or a yard of props gets
+  `"role": "props"`; otherwise builders report 20-35% "outside" (or 25% "filled") for exactly the
+  features you asked for, and the numbers stop telling you anything
 
 Show the user the blueprint PNG with the zone tree: it is the cheapest point to change
 proportions (a spec edit, no tokens spent on building). Each builder gets its proxy in the

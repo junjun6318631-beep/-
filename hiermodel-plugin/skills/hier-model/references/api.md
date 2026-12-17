@@ -165,6 +165,8 @@ ctx.kit.dress(f, mat=None, inset=None, edge=None, split=None, fasteners=True)
     # THE main call: a full panel on frame f in the style - plate(s) in the style's form, seam
     # split, edge trim (bolts | rivets | rolled | glow | chrome | wire | weld), inset (greeble |
     # vent | decal | flute | zimmerit | hatch | grime) and fasteners. Returns the parts.
+    # Cost: cells x (plate + edge + 4 fasteners) + inset, often 15-40 parts. On small faces or a
+    # tight budget: fasteners=False (also drops a bolted edge), split=(1, 1), inset="none".
 ctx.kit.panel(f, mat=None, form=None, thick=None)   # one plate only: chamfer | round | pillow |
     # lump | slab | stepped | facet | sheet | box
 ctx.kit.thick(f)                       # plate thickness the style uses on f (to stack on top)

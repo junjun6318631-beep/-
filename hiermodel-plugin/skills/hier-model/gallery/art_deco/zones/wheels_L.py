@@ -4,11 +4,11 @@ from mathutils import Vector
 from hmlib import detail as D
 
 X = 1.2            # wheel centre line (rail centre)
-TREAD = 0.346      # rail head top
+TREAD = 0.343      # rail head top, 4 mm sunk for contact
 AX = (1, 0, 0)
 
 
-def wheel(ctx, y, r, spokes, w=0.2, crank=None, counter=False, hubcap=False, tag="drv"):
+def wheel(ctx, y, r, spokes, w=0.15, crank=None, counter=False, big=False, tag="drv"):
     """One spoked wheel with its centre on the rail; returns nothing (parts collected by caller)."""
     cz = TREAD + r
     c = (X, y, cz)
@@ -16,12 +16,12 @@ def wheel(ctx, y, r, spokes, w=0.2, crank=None, counter=False, hubcap=False, tag
     ctx.tube(c, r, r - 0.07, w, mat="dark", dir=AX, verts=48, name=tag + "_tyre")
     ctx.tube((X + w * 0.28, y, cz), r - 0.01, r - 0.09, w * 0.46, mat="chrome", dir=AX,
              verts=48, name=tag + "_rim")
-    ctx.tube((X - w * 0.5, y, cz), r, r - 0.045, 0.025, mat="accent", dir=AX, verts=48,
-             name=tag + "_flange")
-    ctx.cyl((X, y, cz), r - 0.08, 0.04, mat="body2", dir=AX, verts=40, name=tag + "_web")
+    if big:
+        ctx.cyl((X, y, cz), r - 0.08, 0.04, mat="body2", dir=AX, verts=40, name=tag + "_web")
     hub = ctx.cyl((X, y, cz), r * 0.27, w * 0.9, mat="metal", dir=AX, verts=24, name=tag + "_hub")
-    ctx.cyl((X + w * 0.5, y, cz), r * 0.17, 0.03, mat="chrome", dir=AX, verts=24,
-            name=tag + "_cap")
+    if big:
+        ctx.cyl((X + w * 0.5, y, cz), r * 0.17, 0.03, mat="chrome", dir=AX, verts=24,
+                name=tag + "_cap")
     # spokes: tapered gold blades
     with ctx.group() as sp:
         L = r - 0.09 - r * 0.2
@@ -48,38 +48,36 @@ def build(ctx):
 
     # --- 1. primary: driving wheels (built once, copied)
     with ctx.group() as dw:
-        wheel(ctx, drv_y[0], DRV_R, 12, crank=ang, counter=True)
+        wheel(ctx, drv_y[0], DRV_R, 10, crank=ang, counter=True, big=True)
     ctx.copy(dw, move=(0, drv_y[1] - drv_y[0], 0))
     ctx.copy(dw, move=(0, drv_y[2] - drv_y[0], 0))
     # pony truck and trailing wheels
     with ctx.group() as pw:
-        wheel(ctx, pony_y[0], PONY_R, 6, w=0.16, tag="pony")
+        wheel(ctx, pony_y[0], PONY_R, 6, w=0.13, tag="pony")
     ctx.copy(pw, move=(0, pony_y[1] - pony_y[0], 0))
     with ctx.group() as tw:
-        wheel(ctx, trl_y[0], TRL_R, 8, w=0.17, tag="trail")
+        wheel(ctx, trl_y[0], TRL_R, 8, w=0.13, tag="trail")
     ctx.copy(tw, move=(0, trl_y[1] - trl_y[0], 0))
 
     # axle stubs toward the frame
-    for y, r in [(y, DRV_R) for y in drv_y] + [(y, PONY_R) for y in pony_y] + \
-                [(y, TRL_R) for y in trl_y]:
-        ctx.cyl((0.85, y, TREAD + r), 0.06 if r > 0.5 else 0.045, 0.3, mat="metal",
-                dir=AX, name="axle")
+    for y in drv_y:
+        ctx.cyl((0.85, y, TREAD + DRV_R), 0.06, 0.3, mat="metal", dir=AX, name="axle")
 
-    import sys; sys.stderr.write("CNT wheels %d\n" % ctx.count)
-    # --- 2. frame plates (stepped, kit dressed) behind the wheels
-    fr = ctx.box((1.0, 0.0, 1.0), (0.1, 9.4, 0.3), mat="body2", name="frame_bar")
-    f = ctx.face(fr, "+X")
-    ctx.kit.dress(f.sub(-0.5, -0.5, 0.5, 0.5).offset(0.0))
-
-    # pony truck frame and trailing frame
+    # --- 2. frame bars behind the wheels, chrome speed line along the frame
+    ctx.box((1.0, 0.0, 1.0), (0.1, 9.4, 0.3), mat="body2", name="frame_bar")
+    ctx.box((1.055, 0.0, 1.1), (0.012, 9.4, 0.025), mat="chrome", name="frame_line")
+    ctx.box((1.055, 0.0, 0.93), (0.012, 9.4, 0.02), mat="accent", name="frame_line_gold")
     for y0, y1, z in [(pony_y[0], pony_y[1], TREAD + PONY_R), (trl_y[0], trl_y[1], TREAD + TRL_R)]:
-        b = ctx.box((1.0, (y0 + y1) / 2, z + 0.08), (0.08, abs(y1 - y0) + 0.5, 0.16),
-                    mat="body2", name="truck_frame")
-        ctx.kit.dress(ctx.face(b, "+X"))
-        ctx.between((0.9, y0, z), (1.0, y0, z + 0.08), 0.03, mat="chrome")
-        ctx.between((0.9, y1, z), (1.0, y1, z + 0.08), 0.03, mat="chrome")
+        ym = (y0 + y1) / 2
+        ctx.box((1.0, ym, z + 0.12), (0.08, abs(y1 - y0) + 0.6, 0.12), mat="body2", name="truck_frame")
+        ctx.box((1.045, ym, z + 0.12), (0.012, abs(y1 - y0) + 0.6, 0.02), mat="chrome", name="truck_line")
+        for y in (y0, y1):
+            ctx.between((0.9, y, z), (1.0, y, z + 0.12), 0.03, mat="chrome", name="spring_hanger")
+    # dressed cheek plates in the gaps between the drivers, stepped with flutes in the kit
+    for yc in ((drv_y[0] + drv_y[1]) / 2, (drv_y[1] + drv_y[2]) / 2):
+        pl = ctx.frame((1.06, yc, 1.0), dir=(1, 0, 0), w=0.45, h=0.34)
+        ctx.kit.dress(pl, inset="none")
 
-    import sys; sys.stderr.write("CNT frames %d\n" % ctx.count)
     # --- crank pins, side rods, main rod
     a = math.radians(ang)
     pins = []
@@ -113,6 +111,8 @@ def build(ctx):
             dir=(pm - Vector((1.46, -2.55, cz))), name="main_rod")
     ctx.cyl((1.48, pm.y, pm.z), 0.045, 0.05, mat="accent", dir=AX, name="main_rod_boss")
 
+    ctx.kit.dress(ctx.frame((1.4, cy - 0.15, cz + 0.28 - 0.0), dir=(1, 0, 0), w=0.5, h=0.18))
+    ctx.kit.emblem(ctx.frame((X + 0.09, drv_y[1], cz), dir=(1, 0, 0), w=0.3, h=0.3))
     # valve gear: eccentric crank, radius rod, combination lever
     ecc = Vector((1.46, drv_y[1] + 0.08, cz - 0.2))
     ctx.cyl(ecc, 0.05, 0.03, mat="accent", dir=AX, name="eccentric")

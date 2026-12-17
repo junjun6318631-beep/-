@@ -92,12 +92,18 @@
   `{"tube": {"points": [[...], ...], "r": [r0, r1, ...]}}` (one radius per point, or one number),
   `{"plane": {"points": [[...], ...], "t": 0.02}}` (a flat polygon: membranes, fins, sails).
   Keep it to 1-4 shapes: the silhouette, not the detail. Mirrored zones get their source's
-  proxy mirrored.
+  proxy mirrored. Add `"fill": false` to a shape that is only an envelope: brief-required
+  appendages that stick out of the main mass (horns, crest fins, a rifle on a rack, wing
+  blades, a loose load on a deck). Parts may sit inside it without counting as "outside", but it
+  is not mass the builder must fill. Without it, builders of mechs and creatures report 20-35%
+  of vertices outside the proxy for exactly the things the brief asked for.
 - **overlaps** (optional): ids of leaves this zone shares space with on purpose and without a
   seam (a wing membrane over its bones); silences the blueprint's unplanned-overlap warning.
 - **role** (on a leaf, optional): `mass` (default), `props` or `scatter`. A zone of loose props
   or debris (a camp, a yard, a market stall's goods) has few big forms by nature: `props` and
   `scatter` skip the "too few large forms" hint, and `props` also the "too many large parts" one.
+  Their proxy has no fill target (a load of crates on a deck never fills its box), only the
+  "stay inside it" check.
   A `box` proxy is measured over its whole surface, so give an open structure (a shelter, a
   yard) a box where its walls, roof and floor go, not a solid lump.
 - **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in

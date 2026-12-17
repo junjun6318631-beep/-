@@ -343,7 +343,11 @@ def proxy_report(spec, zone, parts):
     if not polys:
         return {"filled_pct": 0, "outside_pct": 0}
     tree = BVHTree.FromPolygons(verts, polys)
-    fills = [x for sh in shapes for x in BP.fill_samples(sh)]
+    # a shape with "fill": false is an envelope for appendages (fins, horns, a rifle, a loose
+    # load): parts may sit in it, but it is not counted as mass to fill
+    fills = [x for sh in shapes if sh.get("fill", True) for x in BP.fill_samples(sh)]
+    if not fills:
+        fills = []
     filled = 0
     dirs = [Vector(v).normalized() for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
                                              (1, 1, 1), (1, 1, -1), (1, -1, 1), (1, -1, -1),
@@ -367,7 +371,12 @@ def proxy_report(spec, zone, parts):
     step = max(1, len(verts) // 4000)
     sv = verts[::step]
     out = sum(1 for v in sv if BP.depth_in(samples, list(v)) < -tol * 3)
-    return {"filled_pct": round(100 * filled / max(1, len(fills))), "outside_pct": round(100 * out / max(1, len(sv)))}
+    role = zone.get("role", "mass")
+    res = {"filled_pct": round(100 * filled / max(1, len(fills))) if fills else None,
+           "outside_pct": round(100 * out / max(1, len(sv)))}
+    if role in ("props", "scatter"):
+        res["fill_target"] = None   # a loose load or a scatter does not fill its box by nature
+    return res
 
 
 def cmd_build_zone(a):

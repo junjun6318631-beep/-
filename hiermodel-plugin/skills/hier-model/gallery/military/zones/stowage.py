@@ -7,7 +7,7 @@ from hmlib import detail as D
 def build(ctx):
     kit = ctx.kit
     hit = ctx.surface_top(0.0, 2.0)
-    Z0 = hit[0][2] if hit else 1.875         # deck top
+    Z0 = max(hit[0][2] if hit else 1.875, 1.935)         # deck top
     Z = 1.95                                 # stowage floor: skid beams lift everything onto the zone floor
     for bx in (0.82, 0.22, -0.14, -0.87):
         ctx.box((bx, 2.2, Z0 + (Z - Z0) / 2), (0.08, 2.1, Z - Z0), mat="dark", bevel=0.005, name="skid_beam")
@@ -29,18 +29,18 @@ def build(ctx):
     for i, yy in enumerate((1.4, 1.78, 2.16)):
         make_can(rx, yy, "olive" if i != 1 else "secondary")
     # rack frame: floor rails, end posts, two retaining bars, strap
-    for yy in (1.17, 2.39):
+    for yy in (1.17, 2.36):
         ctx.box((rx, yy, Z + 0.25), (0.22, 0.04, 0.5), mat="olive2", name="rack_post")
         kit.fastener((rx + 0.115, yy, Z + 0.4), (1, 0, 0))
         kit.fastener((rx + 0.115, yy, Z + 0.1), (1, 0, 0))
     for xx in (rx - 0.1, rx + 0.1):
-        ctx.box((xx, 1.78, Z + 0.025), (0.03, 1.24, 0.05), mat="dark", name="rack_rail")
+        ctx.box((xx, 1.77, Z + 0.025), (0.03, 1.2, 0.05), mat="dark", name="rack_rail")
     for zz in (Z + 0.12, Z + 0.4):
-        ctx.between((rx + 0.1, 1.17, zz), (rx + 0.1, 2.39, zz), 0.012, mat="steel")
-    ctx.box((rx, 1.78, Z + 0.5), (0.2, 1.26, 0.025), mat="olive2", name="rack_top")
+        ctx.between((rx + 0.1, 1.17, zz), (rx + 0.1, 2.36, zz), 0.012, mat="steel")
+    ctx.box((rx, 1.77, Z + 0.5), (0.2, 1.22, 0.025), mat="olive2", name="rack_top")
     kit.joint((rx + 0.1, 1.17, Z + 0.46), axis=(0, 1, 0), r=0.014, length=0.09)
     # spare road wheel standing on the deck, held by chocks and a strap
-    wy = 2.64
+    wy = 2.72
     D.wheel(ctx, (rx, wy, Z + 0.34), (1, 0, 0), 0.34, 0.18, spokes=6)
     ctx.cyl((rx + 0.1, wy, Z + 0.34), 0.08, 0.03, mat="steel", dir=(1, 0, 0), name="wheel_nut")
     for s_ in (1, -1):
@@ -75,21 +75,20 @@ def build(ctx):
     for yy in (1.18, 2.08):
         for sg in (1, -1):
             ctx.between((ax_ + sg * 0.23, yy, zt), (ax_ + sg * 0.26, yy, Z + 0.02), 0.007, mat="dark")
-            ctx.torus((ax_ + sg * 0.26, yy, Z + 0.015), 0.025, 0.007, mat="steel", minor=5, name="net_ring")
 
     # ---------------------------------------------------------------- tools on clips (centre strip)
     tx = -0.2
     # shovel: long handle + D grip + blade
-    ctx.between((tx, 1.25, Z + 0.07), (tx, 2.3, Z + 0.07), 0.016, mat="secondary", name="shovel_handle")
+    ctx.between((tx, 1.25, Z + 0.07), (tx, 2.15, Z + 0.07), 0.016, mat="secondary", name="shovel_handle")
     ctx.torus((tx, 1.23, Z + 0.09), 0.04, 0.01, mat="steel", rot=(90, 0, 0), minor=5, name="shovel_grip")
-    ctx.prism((tx, 2.47, Z + 0.07), [(-0.1, -0.16), (0.1, -0.16), (0.11, 0.08), (0, 0.16), (-0.11, 0.08)], 0.012, mat="steel", rot=(0, 0, 0), name="shovel_blade")
-    ctx.box((tx, 2.31, Z + 0.07), (0.05, 0.05, 0.04), mat="steel", name="shovel_socket")
+    ctx.prism((tx, 2.33, Z + 0.07), [(-0.1, -0.16), (0.1, -0.16), (0.11, 0.08), (0, 0.16), (-0.11, 0.08)], 0.012, mat="steel", rot=(0, 0, 0), name="shovel_blade")
+    ctx.box((tx, 2.17, Z + 0.07), (0.05, 0.05, 0.04), mat="steel", name="shovel_socket")
     # pickaxe: handle + double-pointed head
     px = tx + 0.14
-    ctx.between((px, 1.35, Z + 0.07), (px, 2.4, Z + 0.07), 0.016, mat="secondary", name="pick_handle")
-    ctx.box((px, 2.4, Z + 0.07), (0.05, 0.06, 0.05), mat="steel", name="pick_eye")
-    ctx.cyl((px - 0.13, 2.4, Z + 0.07), 0.02, 0.2, mat="steel", r2=0.004, dir=(-1, 0, 0), name="pick_point")
-    ctx.cyl((px + 0.13, 2.4, Z + 0.07), 0.02, 0.2, mat="steel", r2=0.004, dir=(1, 0, 0), name="pick_point")
+    ctx.between((px, 1.35, Z + 0.07), (px, 2.3, Z + 0.07), 0.016, mat="secondary", name="pick_handle")
+    ctx.box((px, 2.3, Z + 0.07), (0.05, 0.06, 0.05), mat="steel", name="pick_eye")
+    ctx.cyl((px - 0.13, 2.3, Z + 0.07), 0.02, 0.2, mat="steel", r2=0.004, dir=(-1, 0, 0), name="pick_point")
+    ctx.cyl((px + 0.13, 2.3, Z + 0.07), 0.02, 0.2, mat="steel", r2=0.004, dir=(1, 0, 0), name="pick_point")
     for yy in (1.6, 2.1):
         for xx in (tx, px):
             ctx.box((xx, yy, Z + 0.035), (0.05, 0.05, 0.07), mat="dark", name="tool_clip_base")
@@ -105,14 +104,14 @@ def build(ctx):
     ctx.array(link, 7, move=(0.155, 0, 0))
     ctx.box((-0.55, ty, Z + 0.025), (0.08, 0.3, 0.05), mat="dark", name="track_chock")
     ctx.box((0.45, ty, Z + 0.025), (0.08, 0.3, 0.05), mat="dark", name="track_chock")
-    ctx.torus((-0.05, ty, Z + 0.075), 0.12, 0.009, mat="dark", rot=(0, 90, 0), minor=5, name="track_strap")
+    ctx.box((-0.05, ty, Z + 0.09), (0.03, 0.27, 0.012), mat="dark", bevel=0, name="track_strap")
 
     # ---------------------------------------------------------------- tarp roll across the rear
     tyy, tr = 3.1, 0.23
-    ctx.cyl((0.0, tyy, Z + tr + 0.015), tr, 1.8, mat="secondary", dir=(1, 0, 0), verts=14, name="tarp_roll")
+    ctx.cyl((0.0, tyy, Z + tr + 0.015), tr, 1.4, mat="secondary", dir=(1, 0, 0), verts=14, name="tarp_roll")
     for s_ in (1, -1):
-        ctx.cyl((s_ * 0.905, tyy, Z + tr + 0.015), tr * 0.75, 0.02, mat="olive2", dir=(1, 0, 0), name="tarp_end")
-    for xx in (-0.65, -0.22, 0.22, 0.65):
+        ctx.cyl((s_ * 0.705, tyy, Z + tr + 0.015), tr * 0.75, 0.02, mat="olive2", dir=(1, 0, 0), name="tarp_end")
+    for xx in (-0.5, -0.17, 0.17, 0.5):
         ctx.torus((xx, tyy, Z + tr + 0.015), tr + 0.006, 0.011, mat="dark", rot=(0, 90, 0), minor=5, name="tarp_strap")
         ctx.box((xx, tyy - tr - 0.005, Z + tr + 0.015), (0.04, 0.02, 0.05), mat="steel", name="strap_buckle")
     # second, smaller rolled camo net lashed on top
