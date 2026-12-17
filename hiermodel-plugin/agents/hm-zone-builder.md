@@ -92,6 +92,9 @@ say which.
   `LimbSegment` with `Muscle`s, or `ctx.muscle(...)` (references/anatomy.md): flat-bottomed
   bellies from origin to insertion, edges flush, tendons at the ends; scales placed on that skin.
 - A limb meets the body through `hmlib.anatomy.limb_fillet` skin (no tube plugged into the body).
+- Detail that lies ON another surface (veins, straps, seams, trim, cables, scars, plates,
+  decals, studs) is `ctx.lay_curve` / `ctx.lay_patch` on `ctx.surface([those parts])`, never a
+  loft or sheet through a few points offset from it: those dip under curved skin and float off it.
 - Liquid (blood, oil, water, slime) is `ctx.liquid(...)` (references/liquids.md), poured from its
   source so it runs, beads and drips by its viscosity; never a flattened coloured sphere.
 - Props must fit the style and the subject's story. If a story prop (a banner, a sign, a toy)

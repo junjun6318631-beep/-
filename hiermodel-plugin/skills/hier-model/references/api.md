@@ -113,6 +113,30 @@ ctx.liquid(onto, at, size, kind="blood", viscosity=None, amount=1.0, gravity=(0,
     # runny, a long rope with a bulb when thick), spatter. kind: water | blood | blood_dried |
     # oil | syrup | honey | slime | tar, or viscosity= Pa.s. Shape follows viscosity
     # (references/liquids.md). Returns the parts.
+S = ctx.surface(parts)          # reusable surface for lay_* / drape_points / liquid; S.free() after
+ctx.lay_curve(onto, pts, width, height=None, profile="ridge", mat="primary", taper=(1.0, 1.0),
+              fade=0.15, step=None, up=None, sink=None, cross=5, name="lay")
+    # A band laid ON the surface of `onto` (parts or a ctx.surface) along pts: vein, seam, weld
+    # bead, strap, trim line, cable, scar ridge, piping. The path is resampled every `step`
+    # (default 1.5 x width) and every vertex across the width is dropped onto the real faces
+    # along the local normal, so it follows curved or billowing skin exactly; a loft through a
+    # few points cuts the chords instead and dips under the skin (a vein that vanishes into a
+    # wing membrane) or floats off it. height above the surface (default 0.35 x width); profile
+    # ridge | round | flat | peak or f(x), x -1..1; taper (start, end) factors; fade: fraction
+    # of the length over which each end runs into the surface (0 = blunt, for a closed loop
+    # such as a strap round a ball); sink: base below the surface (default 0.35 x height);
+    # up: a direction choosing the side of a thin sheet (default: the outward side of the face
+    # nearest pts[0]). Points may be rough (on, above or a little inside the surface).
+ctx.lay_patch(onto, at, size, shape="circle", height=0.005, profile="flat", mat="primary",
+              rot=0.0, dir=None, up=None, sink=None, scale=(1.0, 1.0), rings=6, name="patch")
+    # A shape laid ON the surface at `at`, bent to the faces under it: plate, badge, decal,
+    # hatch, emblem, scar, blister, wart, boss, stud, rivet head. size: radius (m); shape circle
+    # | square | hex | oct | tri | diamond | star or a list of (u, v) outline points; scale
+    # (u, v) stretches (ellipse, long plate); rot degrees about the normal; dir: in-surface +u.
+    # profile flat | dome | cone | lens or f(r), r 0 centre .. 1 rim.
+ctx.drape_points(onto, pts, step=0.05, up=None) -> [(point, normal)]
+    # pts resampled and dropped onto the surface: place spikes, rivets, scales or studs along a
+    # line on curved skin (lay_patch at each for studs).
 # hmlib.anatomy.limb_fillet(limb, body, t_max=0.6, reach=0.25, angles=48, rows=8, out=0.0,
 #                           root_out=None) -> (grid, rings)
     # The skin where a limb (LimbSegment) leaves the body: ctx.sheet(grid) and scales on

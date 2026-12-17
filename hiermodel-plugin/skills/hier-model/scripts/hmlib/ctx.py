@@ -356,6 +356,62 @@ class ZoneContext:
         from . import liquid as LQ
         return LQ.pour(self, onto, at, size, kind, viscosity, amount, gravity, mat, runs, spatter, name)
 
+    # ---------------------------------------------------------------- shapes laid on a surface
+    def surface(self, parts):
+        """A reusable surface (hmlib.surface.Surface) over `parts` for lay_curve / lay_patch /
+        drape_points / liquid; build once for many calls and .free() it after."""
+        from .surface import Surface
+        return Surface(list(parts))
+
+    def drape_points(self, onto, pts, step=0.05, up=None):
+        """[(point, normal)] along pts resampled every `step` m and dropped onto the surface of
+        `onto` (parts or ctx.surface): to place rivets, spikes or scales along a line on skin."""
+        from . import surface as SF
+        S, own = SF._resolve(onto)
+        try:
+            return [(q.copy(), n.copy()) for q, n in SF.drape_path(S, pts, step, up)]
+        finally:
+            if own:
+                S.free()
+
+    def lay_curve(self, onto, pts, width, height=None, profile="ridge", mat="primary", taper=(1.0, 1.0),
+                  fade=0.15, step=None, up=None, sink=None, cross=5, name="lay"):
+        """A band laid ON the surface of `onto` (parts or ctx.surface) along pts: vein, seam, weld
+        bead, strap, trim line, cable, scar ridge. The path is resampled and every vertex across
+        the width is dropped onto the real faces, so it never dips under curved skin or floats
+        over it. width (m) across; height (m) above the surface (default 0.35 x width); profile
+        ridge | round | flat | peak or f(x) for x -1..1; taper (start, end) width/height factors;
+        fade: fraction of the length over which each end runs into the surface (0 = blunt ends);
+        sink: how far the base goes below the surface (default 0.35 x height); up: a direction
+        that picks the side of a thin sheet (default: the outward side of the face nearest
+        pts[0]). Returns the part."""
+        from . import surface as SF
+        h = width * 0.35 if height is None else height
+        S, own = SF._resolve(onto)
+        try:
+            bm = SF.lay_curve_bmesh(S, pts, width, h, profile, taper, fade, step, up, sink, cross)
+        finally:
+            if own:
+                S.free()
+        return self._make("lay", bm, (0, 0, 0), mat, 0, name=name)
+
+    def lay_patch(self, onto, at, size, shape="circle", height=0.005, profile="flat", mat="primary",
+                  rot=0.0, dir=None, up=None, sink=None, scale=(1.0, 1.0), rings=6, name="patch"):
+        """A shape laid ON the surface of `onto` at `at`, bent to the faces under it: plate,
+        badge, decal, scar, blister, wart, boss, rivet head, hatch, emblem. size: radius (m);
+        shape circle | square | hex | oct | tri | diamond | star or a list of (u, v) outline
+        points (unit size, around the centre); scale (u, v) stretches it (ellipse, long plate);
+        rot degrees about the normal; dir: the in-surface direction of +u. profile flat | dome |
+        cone | lens or f(r) for r 0..1. Returns the part."""
+        from . import surface as SF
+        S, own = SF._resolve(onto)
+        try:
+            bm = SF.lay_patch_bmesh(S, at, size, shape, height, profile, rot, dir, up, sink, rings, scale)
+        finally:
+            if own:
+                S.free()
+        return self._make("patch", bm, (0, 0, 0), mat, 0, name=name)
+
     def _liquid_material(self, mat, lib):
         role = mat or lib
         if role in self.mats:

@@ -107,6 +107,10 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
 - **Limbs join the body with a skin fillet** (`hmlib.anatomy.limb_fillet`): a limb tube plugged
   into a body shows a crease and its round end cap. The fillet carries the body skin into the
   limb (pectoral/deltoid at the shoulder, gluteal at the hip); scales go on it too.
+- **Anything that lies on another surface** (veins on a membrane, straps, seams, trim lines,
+  cables, scars, plates, badges, decals, studs) is laid with `ctx.lay_curve` / `ctx.lay_patch`
+  on that surface (`ctx.surface(parts)`), not lofted through a few points: a loft cuts the chords
+  of a curved or billowing surface, so it sinks into it in places and floats off it in others.
 - **Liquids (blood, water, oil, honey, slime, tar):** read `references/liquids.md`. Pour them with
   `ctx.liquid` in a finish pass from where they come from (wound, weapon, leak); the shape
   follows the viscosity. Never a flattened red sphere for blood.

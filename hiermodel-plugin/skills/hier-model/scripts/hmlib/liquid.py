@@ -44,76 +44,9 @@ def look_v(viscosity):
     return min(1.0, max(0.0, (math.log10(max(viscosity, 1e-4)) + 3.0) / 7.0))
 
 
-class Surface:
-    """Nearest point / ray hits on a set of parts, with interpolated outward normals. Build one
-    and pass it as `onto` to many ctx.liquid calls over the same body (call .free() after)."""
-
-    def __init__(self, parts, smooth_deg=35.0):
-        import bpy
-        sb = bmesh.new()
-        dg = bpy.context.evaluated_depsgraph_get()       # once: each call re-evaluates the scene
-        for ob in parts:
-            if ob.type != "MESH":
-                continue
-            ev = ob.evaluated_get(dg)
-            me = ev.to_mesh()
-            n0 = len(sb.verts)
-            sb.from_mesh(me)
-            ev.to_mesh_clear()
-            sb.verts.ensure_lookup_table()
-            mw = ob.matrix_world
-            for v in sb.verts[n0:]:
-                v.co = mw @ v.co
-        bmesh.ops.recalc_face_normals(sb, faces=sb.faces)
-        sb.normal_update()
-        sb.faces.ensure_lookup_table()
-        self.bm = sb
-        self.tree = BVHTree.FromBMesh(sb)
-        # corner normals with auto smooth: average only the faces round a vertex that are within
-        # `smooth_deg` of this face, so curved skin reads smooth and a box's faces stay flat
-        # (a plain vertex normal tilts a box face by 45 degrees toward its edges). Computed
-        # lazily for the faces a pour touches: a creature's scales are 100k+ faces.
-        self.cs = math.cos(math.radians(smooth_deg))
-        self.corner = {}
-
-    def _corners(self, idx):
-        cn = self.corner.get(idx)
-        if cn is None:
-            f = self.bm.faces[idx]
-            fn = f.normal
-            cn = []
-            for v in f.verts:
-                acc = Vector((0, 0, 0))
-                for lf in v.link_faces:
-                    if lf.normal.dot(fn) >= self.cs:
-                        acc += lf.normal * lf.calc_area()
-                cn.append(acc.normalized() if acc.length > 1e-12 else fn.copy())
-            self.corner[idx] = cn
-        return cn
-
-    def _n(self, q, idx):
-        f = self.bm.faces[idx]
-        w = poly_3d_calc([v.co for v in f.verts], q)
-        n = Vector((0, 0, 0))
-        for c, k in zip(self._corners(idx), w):
-            n += c * k
-        return n.normalized() if n.length > 1e-8 else f.normal.copy()
-
-    def nearest(self, p):
-        q, _, idx, d = self.tree.find_nearest(Vector(p))
-        if q is None:
-            return None, None
-        return q, self._n(q, idx)
-
-    def drape(self, p, n, reach):
-        """The surface under p seen along -n (falls back to the nearest point)."""
-        hit, _, idx, _ = self.tree.ray_cast(p + n * reach, -n, reach * 2)
-        if hit is None:
-            return self.nearest(p)
-        return hit, self._n(hit, idx)
-
-    def free(self):
-        self.bm.free()
+# Surface (nearest point / drape with smooth normals) lives in hmlib.surface and is shared with
+# ctx.lay_curve / ctx.lay_patch; imported here so `from hmlib.liquid import Surface` keeps working.
+from .surface import Surface  # noqa: E402
 
 
 def _basis(n):

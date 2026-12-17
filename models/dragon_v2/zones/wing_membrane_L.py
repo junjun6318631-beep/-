@@ -212,6 +212,7 @@ def build(ctx):
         return [(-1, -1), (-0.2, -1 + j[0] * 0.5), (0.5, -1), (1, -0.4 + j[1] * 0.5), (1, 0.5),
                 (0.4, 1 - j[2] * 0.6), (-0.4, 1), (-1, 0.3 - j[3] * 0.3)]
 
+    skins = {}
     # ------------------------------------------------------------------ skin: one sheet per panel
     # (rebuilt by the orchestrator: rows of strip cells read as stacked slats with stepped edges)
     for pn in panels:
@@ -219,7 +220,7 @@ def build(ctx):
         pts = [[tuple(pn.P(i / NS, j / NT)) for j in range(NT + 1)] for i in range(NS + 1)]
         keep = [[pn.tear_d((i + 0.5) / NS, (j + 0.5) / NT) >= rng.uniform(0.8, 1.25) for j in range(NT)]
                 for i in range(NS)]
-        ctx.sheet(pts, TH, mat="membrane", keep=keep, name="skin_" + pn.name)
+        skins[pn.name] = ctx.sheet(pts, TH, mat="membrane", keep=keep, name="skin_" + pn.name)
         # frayed flaps hanging from the rims of the tears
         rims = [(i, j) for i in range(NS) for j in range(NT) if keep[i][j] and any(
             0 <= i + di < NS and 0 <= j + dj < NT and not keep[i + di][j + dj]
@@ -249,9 +250,13 @@ def build(ctx):
                 if pn.tear_d(s0 + 0.06, t0_ + 0.08) < 1.6:
                     continue
                 ds, dt = rng.uniform(0.08, 0.16), rng.uniform(0.1, 0.2)
-                patch = [[tuple(pn.P(s0 + ds * a / 4, t0_ + dt * c / 4) + pn.nrm(s0, t0_) * (TH * 0.45))
-                          for c in range(5)] for a in range(5)]
-                ctx.sheet(patch, TH * 0.4, mat="belly", name="scar_" + pn.name)
+                c0 = pn.P(s0 + ds / 2, t0_ + dt / 2)
+                along = pn.P(s0 + ds, t0_ + dt / 2) - pn.P(s0, t0_ + dt / 2)
+                across = (pn.P(s0 + ds / 2, t0_ + dt) - pn.P(s0 + ds / 2, t0_)).length
+                ctx.lay_patch([skins[pn.name]], tuple(c0), across * 0.5, shape="ellipse",
+                              scale=(along.length / max(across, 1e-3), 1.0), dir=tuple(along),
+                              height=TH * 0.25, profile="lens", mat="belly",
+                              up=tuple(pn.nrm(s0, t0_)), name="scar_" + pn.name)
 
     # ------------------------------------------------------------------ rolled trailing edges
     for pn in panels:
@@ -268,13 +273,10 @@ def build(ctx):
     # ------------------------------------------------------------------ veins
     # Veins are low ridges sunk into the skin, a shade darker than the membrane (how a bat wing's
     # vessels read through the skin), not tubes on top of it. They branch like a tree from the bones
-    # and taper; a vein never crosses another one (checked in the panel's (s, t) space).
-    prof = []
-    for k in range(10):
-        a_ = 2 * math.pi * k / 10
-        y = math.sin(a_)
-        prof.append((math.cos(a_), 0.38 * y if y > 0 else 0.2 * y))     # low dome over a sunk base
+    # and taper; a vein never crosses another one (checked in the panel's (s, t) space). They are
+    # laid with ctx.lay_curve so their base follows the real skin faces between the control points.
     drawn = {}                                                          # panel -> [(s, t) polylines]
+    surf = {k: ctx.surface([v]) for k, v in skins.items()}
 
     def _cross(p1, p2, q1, q2):
         def o(a, b, c):
@@ -294,17 +296,12 @@ def build(ctx):
         if len(keep) < 3:
             return None
         lines.append(keep)
-        n = len(keep)
+        # laid ON the skin sheet: the path is resampled and every vertex dropped onto the real
+        # faces, so the vein follows the billow instead of cutting the chords under it
         path = [tuple(pn.P(s, t) + pn.nrm(s, t) * (TH * 0.5)) for s, t in keep]
-        sc_ = []
-        for i in range(n):
-            f = i / (n - 1)
-            r = r0 + (r1 - r0) * f
-            if f > 0.75:                                   # fade out into the skin at the tip
-                r *= 1.0 - 0.8 * (f - 0.75) / 0.25
-            sc_.append((r, r))
-        ctx.loft(path, prof, sc_, mat="membrane_vein", up=tuple(pn.nrm(*keep[n // 2])), samples=3,
-                 name=name)
+        ctx.lay_curve(surf[pn.name], path, width=2 * r0, height=0.4 * r0, profile="ridge",
+                      taper=(1.0, max(r1 / r0, 0.2)), fade=0.25, up=tuple(pn.nrm(*keep[0])),
+                      mat="membrane_vein", name=name)
         return keep
 
     def branch(pn, par, f0, t_end, s_end, r0, name, m=5):
@@ -347,6 +344,9 @@ def build(ctx):
     for tt in (0.35, 0.7):
         vein(pro, [(0.1 + 0.8 * m / 5, tt * math.sin(math.pi * (0.1 + 0.8 * m / 5)) ** 0.5) for m in range(6)],
              0.013, 0.004, "vein_pro")
+
+    for S_ in surf.values():
+        S_.free()
 
     # ------------------------------------------------------------------ scales hugging the bones
     for pn, t, ss in ((panels[1], 0.07, (0.12, 0.3, 0.5, 0.7)), (panels[2], 0.07, (0.14, 0.34, 0.54, 0.74)),
