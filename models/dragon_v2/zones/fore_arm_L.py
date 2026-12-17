@@ -26,7 +26,7 @@ def r_fore(t):
     return 0.183 + 0.017 * (k * k * (3 - 2 * k))
 
 
-from hmlib.anatomy import Muscle, LimbSegment, MuscleField
+from hmlib.anatomy import Muscle, LimbSegment, MuscleField, limb_fillet
 
 
 class Seg(LimbSegment):
@@ -184,6 +184,21 @@ def build(ctx):
 
     # ---------------- 1. primary forms: upper arm, a bent joint skin round the elbow, forearm
     up.build(ctx, mat="primary", t1=0.91, name="upper_arm")
+
+    # shoulder: the chest skin flows into the arm (pectoral/deltoid web), no plugged-in tube
+    def body(p):
+        return body_point(*s_a_of(p))
+    grid, rings = limb_fillet(up, body, t_max=0.55, reach=0.30, angles=48, rows=8, root_out=-0.02)
+    ctx.sheet(grid, thickness=0.035, mat="primary", name="shoulder_skin")
+    nsh, placed = 0, []
+    for i in range(1, 9):
+        for j, (p, n, along) in enumerate(rings[i]):
+            if inside(p + n * 0.01, [up], margin=0.06) or any((p - q).length < 0.105 for q in placed):
+                continue
+            placed.append(p)
+            scale(ctx, tuple(p), tuple(n), tuple(along), 0.15 * ctx.rng.uniform(0.9, 1.08),
+                  mat=SCALE_MATS[ctx.rng.randrange(3)], name="scale_shoulder")
+            nsh += 1
     fo.build(ctx, mat="primary", t0=0.08, t1=1.0, name="forearm")
     back = (up.d - fo.d).normalized()                  # convex back of the bend
     lat = up.d.cross(fo.d).normalized()
@@ -272,4 +287,4 @@ def build(ctx):
                 ctx.between(tuple(pa), tuple(pb), 0.012, mat="bone_dark", name="scar")
     weals(fo, 0.30, 25, 0.62, -5, (-1, 0, 1))
     weals(up, 0.40, 70, 0.78, 100, (-1, 1))
-    print("scales", n1, n2, n3, "count", ctx.count)
+    print("scales", n1, n2, n3, "shoulder", nsh, "count", ctx.count)

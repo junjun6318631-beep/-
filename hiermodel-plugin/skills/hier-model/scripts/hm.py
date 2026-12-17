@@ -14,7 +14,7 @@
   hm.py build <dir> [all] [-j 2] [--force]      every out-of-date zone, wave by wave (rests_on order)
   hm.py build <dir> <group> --children          the leaves of a group zone
   hm.py build <dir> <finish_id>                 one finish pass over the (cached) assembled zones
-  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b] [--preset id]
+  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b] [--exclude ids,globs --tag t] [--preset id]
                        [--no-cache]             reuses cached zones (out/zones/*.parts.blend) whose hash matches
   hm.py selftest [--quick] [--keep]             build the examples and check the pipeline end to end
   hm.py viewer <dir> [--out file.html] [--preset id] [--no-build]   self-contained 3D viewer with a style panel
@@ -604,6 +604,12 @@ def cmd_assemble(a):
         args += ["--export", a.export]
     if a.only:
         args += ["--only", a.only]
+    if a.exclude:
+        args += ["--exclude", a.exclude]
+    if a.tag:
+        if not all(ch.isalnum() or ch in "-_" for ch in a.tag):
+            sys.exit("--tag: letters, digits, - and _ only")
+        args += ["--tag", a.tag]
     if a.preset:
         args += ["--preset", a.preset]
     if a.engine != "workbench":
@@ -678,12 +684,19 @@ def cmd_assemble(a):
         print(f"size tiers (per zone, summed): large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim})")
         for h in d["hints"]:
             print(f"hint: {h}")
+    if rep.get("excluded") is not None:
+        print(f"excluded: {rep['excluded']} parts ({a.exclude})")
     if rep.get("render"):
         print(f"render: {rep['render']} (views: {rep['render_views']})")
     for e in rep.get("exports", []):
         print(f"exported: {e}")
     if want_html and not rep["errors"]:
-        print(f"exported: {write_viewer(a.dir, preset=a.preset or None)}")
+        if a.tag:
+            nm = _load(a.dir).get("name", "model")
+            g = os.path.join(a.dir, "out", f"{nm}_{a.tag}.glb")
+            print(f"exported: {write_viewer(a.dir, preset=a.preset or None, glb=g, out=os.path.join(a.dir, 'out', f'{nm}_{a.tag}_viewer.html'))}")
+        else:
+            print(f"exported: {write_viewer(a.dir, preset=a.preset or None)}")
     return 0 if not rep["errors"] else 1
 
 
@@ -1432,6 +1445,8 @@ def main():
     s = sub.add_parser("assemble"); s.add_argument("dir"); s.add_argument("--render", action="store_true")
     s.add_argument("--views", default="front,left,iso,iso_back"); s.add_argument("--res", type=int, default=640)
     s.add_argument("--export", default=""); s.add_argument("--only", default=""); s.add_argument("--preset", default="")
+    s.add_argument("--exclude", default="", help="leave out zones/finish passes or parts by name glob: relics,*.wound*")
+    s.add_argument("--tag", default="", help="suffix for the exported files of this variant (model_<tag>.glb ...)")
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"]); s.add_argument("--samples", type=int, default=48)
     s.add_argument("--max-faces", type=int, default=0, help="triangle budget for exported files (decimates where least visible)")

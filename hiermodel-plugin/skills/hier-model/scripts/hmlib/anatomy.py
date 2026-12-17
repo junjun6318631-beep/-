@@ -312,3 +312,98 @@ class LimbSegment:
                 ring.append((v.dot(side), v.dot(nrm)))
             profs.append(ring)
         return ctx.loft(path, profs, 1.0, mat=mat, up=tuple(self.e2), cap=True, name=name)
+
+
+def limb_fillet(limb, body, t_max=0.6, reach=0.25, angles=48, rows=8, out=0.0, root_out=None):
+    """The skin where a limb leaves the body (shoulder, hip, wing root, neck base): without it the
+    limb is a tube plugged into the body, with a crease and its round end showing. Returns
+    (grid, rings): grid[i][j] world points for ctx.sheet (i from the body, 0, to the limb, rows;
+    j round the limb, the last column repeats the first), and rings[i][j] = (point, normal, along)
+    for placing scales on it.
+
+    limb: a LimbSegment (point(t, ang), A, d, L). body(p) -> (surface point, outward normal) of
+    the body nearest p (e.g. a parametric body, or surface_fn(parts)). Round the limb, the skin
+    starts on the body `reach` metres out from where the limb surface leaves it, tangent to the
+    body, and joins the limb surface tangent to the limb, so pectoral/deltoid/gluteal masses
+    read as flowing from torso into limb. root_out: lift (m) over the body at the start."""
+    from mathutils import Vector
+    ro = out if root_out is None else root_out
+    cols = []
+    for j in range(angles):
+        ang = 360.0 * j / angles
+        te = t_max
+        for k in range(int(t_max / 0.01) + 1):
+            t = k * 0.01
+            p, _ = limb.point(t, ang)
+            q, n = body(p)
+            if (p - q).dot(n) > 0.005:
+                te = t
+                break
+        B, _ = limb.point(te, ang)
+        q, nb = body(B)
+        c = limb.A + limb.d * (limb.L * te)
+        v = B - c
+        v = v - nb * v.dot(nb)
+        if v.length < 1e-4:
+            v = limb.dirn(ang) - nb * limb.dirn(ang).dot(nb)
+        v.normalize()
+        Pb, nb = body(q + v * reach)
+        Pb = Pb + nb * ro
+        tl = min(1.0, te + reach * 0.8 / limb.L)
+        Pl, nl = limb.point(tl, ang, out)
+        k = (Pl - Pb).length * 1.1
+        m0 = (-v - nb * (-v).dot(nb)).normalized() * k       # along the body toward the limb
+        m1 = limb.d * k                                       # along the limb, away from the body
+        col = []
+        for i in range(rows + 1):
+            u = i / rows
+            h00, h10 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u
+            h01, h11 = -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+            col.append((Pb * h00 + m0 * h10 + Pl * h01 + m1 * h11, nb.lerp(nl, u).normalized()))
+        cols.append(col)
+    grid = [[cols[j % angles][i][0] for j in range(angles + 1)] for i in range(rows + 1)]
+    rings = []
+    for i in range(rows + 1):
+        ring = []
+        for j in range(angles):
+            p, ref = cols[j][i]
+            a = cols[(j + 1) % angles][i][0] - cols[j - 1][i][0]
+            b = cols[j][min(i + 1, rows)][0] - cols[j][max(i - 1, 0)][0]
+            n = a.cross(b)
+            n = n.normalized() if n.length > 1e-9 else ref
+            if n.dot(ref) < 0:
+                n = -n
+            ring.append((p, n, b.normalized() if b.length > 1e-9 else limb.d))
+        rings.append(ring)
+    return grid, rings
+
+
+def surface_fn(parts):
+    """body(p) -> (nearest surface point, outward normal) over the given parts (interpolated,
+    outward normals), for limb_fillet when the body is not parametric."""
+    import bmesh
+    import bpy
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    sb = bmesh.new()
+    for ob in parts:
+        me = ob.data.copy()
+        me.transform(ob.matrix_world)
+        sb.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    bmesh.ops.recalc_face_normals(sb, faces=sb.faces)
+    sb.normal_update()
+    sb.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(sb)
+
+    def body(p):
+        q, _, idx, _ = tree.find_nearest(Vector(p))
+        f = sb.faces[idx]
+        w = poly_3d_calc([v.co for v in f.verts], q)
+        n = Vector((0, 0, 0))
+        for v, k in zip(f.verts, w):
+            n += v.normal * k
+        return q, (n.normalized() if n.length > 1e-8 else f.normal.copy())
+    body.bm = sb
+    return body

@@ -2,7 +2,7 @@
 (python hm_runner.py ...). Called by hm.py; not meant to be run by hand.
 
   build-zone <model_dir> <zone_or_finish_id> [--render] [--views a,b] [--res N] [--blend] [--preset id]
-  assemble   <model_dir> [--render] [--views ...] [--res N] [--export glb,blend] [--only z1,z2] [--preset id]
+  assemble   <model_dir> [--render] [--views ...] [--res N] [--export glb,blend] [--only z1,z2] [--exclude ids/globs] [--tag t] [--preset id]
              [--no-cache]
 
 Built zones are cached in out/zones/<id>.parts.blend (+ .cache.json hash, .proxy.npz surface);
@@ -576,6 +576,21 @@ def cmd_assemble(a):
                                           "items": sum(int(p.get("hm_items", 1)) for p in fparts)}
             except Exception as e:
                 rep["errors"]["finish " + f["id"]] = user_error(e, a.model_dir)
+    if getattr(a, "exclude", ""):
+        # a variant without some parts (no blood, no weapons, no props): zone/finish ids or
+        # name globs ('*.wound*'); the cache and the full model are untouched
+        import fnmatch
+        pats = [x for x in a.exclude.split(",") if x]
+        keep, gone = [], 0
+        for ob in all_parts:
+            z = ob.get("hm_zone", "")
+            if any(z == pt or fnmatch.fnmatch(ob.name, pt) for pt in pats):
+                bpy.data.objects.remove(ob, do_unlink=True)
+                gone += 1
+            else:
+                keep.append(ob)
+        all_parts = keep
+        rep["excluded"] = gone
     rep["total_parts"] = len(all_parts)
     rep.update({k: v for k, v in stats(all_parts).items() if k != "parts"})
     n = max(1, sum(tier_tot.values()))
@@ -583,7 +598,7 @@ def cmd_assemble(a):
                      "tier_targets": spec["style"].get("tiers"), "hints": [], "bare_large": []}
     rep["preset"] = spec["style"].get("preset")
     if a.render and all_parts:
-        png = os.path.join(out_dir, "assembled.png")
+        png = os.path.join(out_dir, f"assembled{'_' + a.tag if getattr(a, 'tag', '') else ''}.png")
         render.render_sheet(all_parts, png, views=a.views.split(","), res=a.res,
                             cols=2 if len(a.views.split(",")) == 4 else None, look=spec["style"].get("render"),
                             engine=a.engine, samples=a.samples)
@@ -605,7 +620,8 @@ def cmd_assemble(a):
         if ob is not None:
             bpy.data.objects.remove(ob, do_unlink=True)
     for fmt in [x for x in (a.export or "").split(",") if x]:
-        p = os.path.abspath(os.path.join(out_dir, f"{spec.get('name', 'model')}.{fmt}"))
+        tag = f"_{a.tag}" if getattr(a, "tag", "") else ""
+        p = os.path.abspath(os.path.join(out_dir, f"{spec.get('name', 'model')}{tag}.{fmt}"))
         if fmt == "blend":
             bpy.ops.wm.save_as_mainfile(filepath=p)
         elif fmt in ("glb", "gltf"):
@@ -867,6 +883,8 @@ def main():
     s.add_argument("--res", type=int, default=640)
     s.add_argument("--export", default="")
     s.add_argument("--only", default="")
+    s.add_argument("--exclude", default="")
+    s.add_argument("--tag", default="")
     s.add_argument("--preset", default="")
     s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"])
     s.add_argument("--samples", type=int, default=48)
