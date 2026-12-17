@@ -266,56 +266,87 @@ def build(ctx):
                      name="edge_" + pn.name)
 
     # ------------------------------------------------------------------ veins
-    def vein(pn, pts, r0, r1, name):
+    # Veins are low ridges sunk into the skin, a shade darker than the membrane (how a bat wing's
+    # vessels read through the skin), not tubes on top of it. They branch like a tree from the bones
+    # and taper; a vein never crosses another one (checked in the panel's (s, t) space).
+    prof = []
+    for k in range(10):
+        a_ = 2 * math.pi * k / 10
+        y = math.sin(a_)
+        prof.append((math.cos(a_), 0.38 * y if y > 0 else 0.2 * y))     # low dome over a sunk base
+    drawn = {}                                                          # panel -> [(s, t) polylines]
+
+    def _cross(p1, p2, q1, q2):
+        def o(a, b, c):
+            return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        return (o(p1, p2, q1) * o(p1, p2, q2) < 0) and (o(q1, q2, p1) * o(q1, q2, p2) < 0)
+
+    def vein(pn, pts, r0, r1, name, parent=None):
         keep = []
-        for (s, t) in pts:
+        lines = drawn.setdefault(pn.name, [])
+        for i, (s, t) in enumerate(pts):
             if pn.tear_d(s, t) < 1.12:
+                break
+            if keep and any(_cross(keep[-1], (s, t), q[j], q[j + 1])
+                            for q in lines if q is not parent for j in range(len(q) - 1)):
                 break
             keep.append((s, t))
         if len(keep) < 3:
-            return
+            return None
+        lines.append(keep)
         n = len(keep)
-        path = [tuple(pn.P(s, t) + pn.nrm(s, t) * (TH * 0.5 + r0 * 0.55)) for s, t in keep]
-        prof = [(math.cos(2 * math.pi * k / 6), math.sin(2 * math.pi * k / 6)) for k in range(6)]
-        sc_ = [(r0 + (r1 - r0) * i / (n - 1),) * 2 for i in range(n)]
-        ctx.loft(path, prof, sc_, mat="scale2", up=tuple(pn.nrm(*keep[n // 2])), samples=2, name=name)
+        path = [tuple(pn.P(s, t) + pn.nrm(s, t) * (TH * 0.5)) for s, t in keep]
+        sc_ = []
+        for i in range(n):
+            f = i / (n - 1)
+            r = r0 + (r1 - r0) * f
+            if f > 0.75:                                   # fade out into the skin at the tip
+                r *= 1.0 - 0.8 * (f - 0.75) / 0.25
+            sc_.append((r, r))
+        ctx.loft(path, prof, sc_, mat="membrane_vein", up=tuple(pn.nrm(*keep[n // 2])), samples=3,
+                 name=name)
+        return keep
 
+    def branch(pn, par, f0, t_end, s_end, r0, name, m=5):
+        i0 = int(round(f0 * (len(par) - 1)))
+        sm, tm = par[i0]
+        pts = [(sm + (s_end - sm) * (k / m), tm + (t_end - tm) * (1 - (1 - k / m) ** 2)) for k in range(m + 1)]
+        return vein(pn, pts, r0, r0 * 0.3, name, parent=par)
+
+    # main veins leave the bone and fan towards the trailing edge; the one that leaves nearest the
+    # wrist reaches furthest into the panel, so the fan never crosses itself
+    fan = [(0.12, 0.40), (0.32, 0.29), (0.52, 0.19), (0.72, 0.10)]
     for pn in panels:
         if pn.name == "pro":
             continue
-        starts = [0.14, 0.34, 0.54, 0.74]
         for side in (0, 1):
-            for k, s0 in enumerate(starts):
-                tend = (0.14 + 0.12 * k + rng.uniform(-0.03, 0.03))
-                if side:
-                    tend = 1 - tend
-                    # B-side vein runs from t=1 back towards the interior
+            mains = []
+            for k, (s0, tend) in enumerate(fan):
+                tend += rng.uniform(-0.02, 0.02)
                 pts = []
-                for m in range(7):
-                    f = m / 6
-                    s = s0 + (0.96 - s0) * f ** 0.9
-                    t = (1.0 if side else 0.0) + (tend - (1.0 if side else 0.0)) * f ** 1.25
-                    pts.append((s, t))
-                vein(pn, pts, 0.014 - 0.002 * k, 0.005, "vein_" + pn.name)
-                # a branch from the middle of the vein
-                (sm, tm) = pts[3]
-                tb = tend + (0.14 if tend < 0.5 else -0.14)
-                bp = [(sm + (0.95 - sm) * m / 4, tm + (tb - tm) * (m / 4) ** 1.2) for m in range(5)]
-                vein(pn, bp, 0.008, 0.004, "vein_branch_" + pn.name)
-
-    # fine capillaries crossing between the main veins
-    for pn in panels[1:]:
-        for k in range(4):
-            s0 = rng.uniform(0.2, 0.7)
-            t0v = rng.uniform(0.15, 0.7)
-            pts = [(s0 + 0.2 * m / 3, t0v + 0.16 * math.sin(m * 1.2 + k) * (1 if k % 2 else -1) + 0.05 * m / 3) for m in range(4)]
-            vein(pn, pts, 0.006, 0.0035, "capillary_" + pn.name)
+                for m in range(9):
+                    f = m / 8
+                    s = s0 + (0.97 - s0) * f
+                    t = tend * (1 - (1 - f) ** 2)
+                    pts.append((s, 1 - t if side else t))
+                mains.append((vein(pn, pts, 0.016 - 0.002 * k, 0.005, "vein_" + pn.name), tend))
+            # each main vein sends one branch into the gap towards its outer neighbour, and the
+            # branch one short twig back towards the bone side
+            for k, (par, tend) in enumerate(mains):
+                if not par:
+                    continue
+                outer = mains[k - 1][1] if k else 0.48
+                tb = (tend + outer) / 2
+                b = branch(pn, par, 0.45, 1 - tb if side else tb, 0.95, 0.009 - 0.001 * k, "vein_branch_" + pn.name)
+                if b:
+                    tw = tend + (tb - tend) * 0.35
+                    branch(pn, b, 0.4, 1 - tw if side else tw, 0.9, 0.005, "vein_twig_" + pn.name, m=3)
 
     # the leading panel: two veins from the elbow
     pro = panels[0]
     for tt in (0.35, 0.7):
         vein(pro, [(0.1 + 0.8 * m / 5, tt * math.sin(math.pi * (0.1 + 0.8 * m / 5)) ** 0.5) for m in range(6)],
-             0.011, 0.005, "vein_pro")
+             0.013, 0.004, "vein_pro")
 
     # ------------------------------------------------------------------ scales hugging the bones
     for pn, t, ss in ((panels[1], 0.07, (0.12, 0.3, 0.5, 0.7)), (panels[2], 0.07, (0.14, 0.34, 0.54, 0.74)),

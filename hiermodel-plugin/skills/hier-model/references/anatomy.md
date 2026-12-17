@@ -103,6 +103,17 @@ Body angles: 0 = side, 90 = back, 270 = belly. Limb angles: 0 = outside, 90 = fr
 - **Tail.** Epaxials on top, hypaxials low on the sides (`strap`, segmented), tapering
   to the tip.
 
+### Vessels on thin skin (wing membranes, ears, frills)
+
+How bat-wing and ear vessels read through skin: a few large vessels leave the bones and run
+towards the free edge, each splits two or three times and tapers to nothing; vessels of one
+tree never cross each other or a neighbouring tree, and they are a shade darker than the skin,
+not black. Build them as **low ridges sunk into the skin** (a flat-bottomed dome profile about
+0.4 x width high, its base below the skin surface), coloured one step darker than the skin,
+fading out at the tip. Never as round tubes laid on top in a dark colour: on screen those read as
+wires or hairs. Lay the tree out in the panel's own (s, t) space and refuse a segment that crosses
+one already drawn (`models/dragon_v2/zones/wing_membrane_L.py`, the veins block).
+
 ## 3. How to build it
 
 ```python

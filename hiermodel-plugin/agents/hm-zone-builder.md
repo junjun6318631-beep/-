@@ -94,8 +94,12 @@ say which.
 - A limb meets the body through `hmlib.anatomy.limb_fillet` skin (no tube plugged into the body).
 - Liquid (blood, oil, water, slime) is `ctx.liquid(...)` (references/liquids.md), poured from its
   source so it runs, beads and drips by its viscosity; never a flattened coloured sphere.
+- Props must fit the style and the subject's story. If a story prop (a banner, a sign, a toy)
+  reads as a flat coloured board at the model's scale, leave it out rather than ship it.
 - Continuous skins (wing membrane, cloth, banner, sail) are one `ctx.sheet` per panel, not rows
-  of strips; their detail parts are the veins, scars, hems and flaps on top. A sheet zone may end
+  of strips; their detail parts are the veins, scars, hems and flaps on top. Veins are low
+  ridges sunk into the skin, one shade darker, branching and tapering without crossing
+  (references/anatomy.md), never dark tubes laid on top. A sheet zone may end
   under budget: report it rather than slicing the skin to raise the count.
 - If the brief cannot fit in the budget or the box (e.g. "a full hand with 5 articulated
   fingers" in 40 parts), don't cram it. Reply with a SPLIT REQUEST: proposed subzone ids,

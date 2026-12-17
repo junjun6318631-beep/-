@@ -77,6 +77,11 @@
       "grass": {
         "color": "#5b5238",
         "rough": 0.9
+      },
+      "membrane_vein": {
+        "color": "#3b100d",
+        "rough": 0.55,
+        "sss": 0.2
       }
     },
     "language": "Ancient, battle-scarred western dragon in grim realistic dark fantasy: near-black faceted armour scales with worn grey-brown edges, a dark crimson belly and wing membranes, pale bone horns, crest blades and spikes, black hooked talons, small ember-glowing eyes and fire in the throat. Heavy, menacing, believable anatomy (head-unit proportions in shared.py): wide wedge head with swept-back horns and a spiked frill, long arched neck, barrel chest, huge forelimbs, raised torn bat wings, long spiked tail. Decay and damage are the detail: chipped scales, a broken horn tip, torn membranes, scars. No cute rounding, no saturated colours except the embers."
