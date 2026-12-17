@@ -83,7 +83,7 @@ def build(ctx):
 
     # scar and chipped scales
     p, n = body_point(7.3, 120, 0.012)
-    ctx.sphere(tuple(p), 0.12, mat="belly", dir=tuple(n), hemi=True, name="wound").scale = (1.0, 0.9, 0.12)
+    ctx.sphere(tuple(p), 0.12, mat="dark", dir=tuple(n), hemi=True, name="wound").scale = (1.0, 0.55, 0.08)
     for k in range(3):
         q, nn = body_point(7.3 + rng.uniform(-0.08, 0.08), 120 + rng.uniform(-8, 8), 0.015)
         ctx.box(tuple(q), (0.09, 0.012, 0.012), mat="bone_dark", rot=(0, 0, rng.uniform(0, 180)), name="scar")

@@ -152,7 +152,7 @@ def build(ctx):
     # ------------------------------------------------ battle damage
     for (s, a, w) in [(3.4, 55, 0.2), (4.05, 140, 0.17), (3.9, 15, 0.14), (4.3, 100, 0.15), (3.05, 130, 0.13)]:
         p, n = body_point(s, a, 0.012)
-        ctx.sphere(tuple(p), w, mat="belly", dir=tuple(n), hemi=True, name="wound").scale = (1.0, 0.9, 0.12)
+        ctx.sphere(tuple(p), w, mat="dark", dir=tuple(n), hemi=True, name="wound").scale = (1.0, 0.55, 0.08)
         for k in range(3):
             q, nn = body_point(s + rng.uniform(-0.1, 0.1), a + rng.uniform(-9, 9), 0.015)
             ctx.box(tuple(q), (0.1, 0.012, 0.012), mat="bone_dark", rot=(0, 0, rng.uniform(0, 180)), name="scar")

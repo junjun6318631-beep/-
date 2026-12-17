@@ -450,9 +450,11 @@ def validate(spec, model_dir=None, strict=False):
             errs.append(f"finish '{fid}': id clashes with a zone")
         if not isinstance(f.get("budget"), int) or f["budget"] <= 0:
             errs.append(f"finish '{fid}': needs an integer 'budget' > 0")
+        earlier = [g.get("id") for g in spec.get("finish", [])]
+        earlier = earlier[:earlier.index(fid)] if fid in earlier else []
         for t in f.get("targets", []):
-            if t not in byid:
-                errs.append(f"finish '{fid}': target '{t}' is not a zone")
+            if t not in byid and t not in earlier:
+                errs.append(f"finish '{fid}': target '{t}' is not a zone or an earlier finish pass")
         if strict and model_dir and not os.path.exists(os.path.join(model_dir, "finish", f"{fid}.py")):
             errs.append(f"finish '{fid}': finish/{fid}.py does not exist yet")
     return errs, warns

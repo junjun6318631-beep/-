@@ -104,6 +104,12 @@ Then edit `<model_dir>/model.json`. Read `references/spec.md` for the format. Th
   ON the body, never ellipsoids. Put the muscle map in shared.py (`hmlib.anatomy.MuscleField` for
   the trunk, `LimbSegment` per limb bone) so every zone's skin and scales ride over the same
   muscles.
+- **Limbs join the body with a skin fillet** (`hmlib.anatomy.limb_fillet`): a limb tube plugged
+  into a body shows a crease and its round end cap. The fillet carries the body skin into the
+  limb (pectoral/deltoid at the shoulder, gluteal at the hip); scales go on it too.
+- **Liquids (blood, water, oil, honey, slime, tar):** read `references/liquids.md`. Pour them with
+  `ctx.liquid` in a finish pass from where they come from (wound, weapon, leak); the shape
+  follows the viscosity. Never a flattened red sphere for blood.
 - On a scale- or tile-covered subject (creature, roof, armour) the part count follows the covered
   surface: budget those zones by area (rows per metre x plates per row), then add the attention
   bonus. Continuous skins (wing membranes, cloth, sails) are few large `ctx.sheet` parts: give
@@ -274,6 +280,8 @@ Give zones a `"label"` in model.json (any language) to name the viewer's zone bu
   `materials` (physical library)
 - `references/api.md` - the zone-module API; builders read it, you need it only to fix code
 - `references/spec.md` - model.json format and planning rules
+- `references/anatomy.md` - muscle shapes and maps for creatures; `references/liquids.md` -
+  liquids whose shape follows viscosity (blood, water, oil, honey, slime, tar)
 - `references/detailing.md` - how to add form and detail to any subject: 10 universal principles,
   subject notes (characters, arthropods, vehicles, architecture, props, nature, machines), a
   checklist, the 12 hard-surface rules from 33 famous models, and the size-tier metrics

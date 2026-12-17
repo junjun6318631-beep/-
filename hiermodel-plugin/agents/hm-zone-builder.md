@@ -91,6 +91,9 @@ say which.
 - Muscles: never a sphere or ellipsoid. Use the model's muscle map from shared.py, a
   `LimbSegment` with `Muscle`s, or `ctx.muscle(...)` (references/anatomy.md): flat-bottomed
   bellies from origin to insertion, edges flush, tendons at the ends; scales placed on that skin.
+- A limb meets the body through `hmlib.anatomy.limb_fillet` skin (no tube plugged into the body).
+- Liquid (blood, oil, water, slime) is `ctx.liquid(...)` (references/liquids.md), poured from its
+  source so it runs, beads and drips by its viscosity; never a flattened coloured sphere.
 - Continuous skins (wing membrane, cloth, banner, sail) are one `ctx.sheet` per panel, not rows
   of strips; their detail parts are the veins, scars, hems and flaps on top. A sheet zone may end
   under budget: report it rather than slicing the skin to raise the count.

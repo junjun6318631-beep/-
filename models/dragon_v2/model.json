@@ -1817,6 +1817,28 @@
       ],
       "brief": "Relics of old battles on the dragon (read-only targets, add new parts on top): 3-4 broken spears and 2 swords stuck in its back and flank at shallow angles (shafts 'secondary' wood, blades and heads 'metal', some snapped), a dozen arrows in the neck and chest, a length of rusted chain ('metal', ~25 links) wrapped once around the left foreleg and trailing onto the rock, a torn banner rag ('accent') caught on a crest blade. Use ctx.find / zone_parts and surface points (ray casts) so every weapon enters the surface. Keep it sparse: tells a story, does not cover the scales.",
       "label": "박힌 무기·사슬"
+    },
+    {
+      "id": "blood",
+      "label": "피",
+      "budget": 220,
+      "targets": [
+        "neck_upper",
+        "neck_lower",
+        "chest",
+        "torso_rear",
+        "tail_base",
+        "tail_mid",
+        "tail_tip",
+        "fore_L",
+        "fore_R",
+        "hind_L",
+        "hind_R",
+        "rocks",
+        "scale_fill",
+        "relics"
+      ],
+      "brief": "Fresh blood poured from the wounds and the weapon entry points with ctx.liquid; runs over the scales and drips."
     }
   ]
 }

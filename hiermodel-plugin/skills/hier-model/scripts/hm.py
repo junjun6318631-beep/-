@@ -63,7 +63,7 @@ def find_blender():
     return None, None
 
 
-def run_blender(args, timeout=1800, fatal=True):
+def run_blender(args, timeout=None, fatal=True):
     kind, path = find_blender()
     if not kind:
         sys.exit("Blender not found. Run `hm.py doctor` for install options.")
@@ -72,6 +72,7 @@ def run_blender(args, timeout=1800, fatal=True):
         cmd = [path, "-b", "--factory-startup", "-noaudio", "--python-exit-code", "1", "-P", runner, "--"] + args
     else:
         cmd = [path, runner] + args
+    timeout = timeout or int(os.environ.get("HM_TIMEOUT", "3600"))     # big models: raise HM_TIMEOUT
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     rep = None
     for line in r.stdout.splitlines():

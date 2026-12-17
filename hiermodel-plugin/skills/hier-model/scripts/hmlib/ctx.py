@@ -343,6 +343,29 @@ class ZoneContext:
             sb.free()
         return self._make("muscle", bm, (0, 0, 0), mat, 0, name=name)
 
+    def liquid(self, onto, at, size, kind="blood", viscosity=None, amount=1.0, gravity=(0, 0, -1),
+               mat=None, runs=None, spatter=None, name="liquid"):
+        """Liquid poured at `at` over the surfaces of `onto` (parts): a pool, runs that follow
+        gravity over the surface, a bead or tongue at each run's front, hanging drips where a run
+        reaches an overhang or edge, falling droplets, optional spatter. The SHAPE follows the
+        viscosity (references/liquids.md): kind = water | blood | blood_dried | oil | syrup |
+        honey | slime | tar, or viscosity= in Pa.s for anything between. size: pool radius scale
+        (m); amount: more liquid = wider, longer, more runs. onto: parts, or one
+        hmlib.liquid.Surface built once and reused for many pours. mat: palette role (default: the
+        liquid's library material, added to the palette if missing). Returns the parts."""
+        from . import liquid as LQ
+        return LQ.pour(self, onto, at, size, kind, viscosity, amount, gravity, mat, runs, spatter, name)
+
+    def _liquid_material(self, mat, lib):
+        role = mat or lib
+        if role in self.mats:
+            return role
+        if not lib:
+            raise KeyError(f"liquid(): material '{role}' is not in the palette; give mat= a palette role")
+        from . import spec as SP
+        self.mats.update(shapes.make_materials({role: SP._mat_entry({"material": lib})}))
+        return role
+
     def sheet(self, points, thickness=0.03, mat="primary", keep=None, name=None):
         """One continuous thin surface (wing membrane, cloth, sail, banner, skin flap) from a grid of
         world points points[i][j]; keep[i][j] per cell (ns x nt) cuts holes and tears (their rims get

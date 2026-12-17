@@ -71,8 +71,8 @@ def build(ctx):
     ws, wa = 0.8, 25
     wp, wn = body_point(ws, wa, 0.008)
     gaps = [(wp, 0.11)]
-    g = ctx.sphere(tuple(wp), 0.1, mat="belly", dir=tuple(wn), hemi=True, name="wound")
-    g.scale = (0.7, 1.0, 0.12)
+    g = ctx.sphere(tuple(wp), 0.1, mat="dark", dir=tuple(wn), hemi=True, name="wound")
+    g.scale = (0.45, 1.0, 0.08)
     for k in range(3):
         q, nn = body_point(ws + rng.uniform(-0.1, 0.1), wa + rng.uniform(-12, 12), 0.014)
         ctx.box(tuple(q), (0.11, 0.012, 0.012), mat="bone_dark", rot=(0, 0, rng.uniform(30, 150)), name="scar")

@@ -106,6 +106,18 @@ ctx.muscle(origin, insertion, width, thick, shape="fusiform", via=(), onto=None,
 ctx.bare_spots(parts, spacing, is_cover=None, occluders=None, min_size=0.0)   # finish passes
     # [(point, normal, part)] on the outside of `parts` with no scale/plate/spike near: cover
     # the bare seams between zones (dragon_v2 finish/scale_fill.py).
+ctx.liquid(onto, at, size, kind="blood", viscosity=None, amount=1.0, gravity=(0, 0, -1),
+           mat=None, runs=None, spatter=None, name="liquid")
+    # A liquid poured at `at` over the parts `onto`: pool, gravity runs that follow the surface,
+    # beads/tongues at their fronts, drips off overhangs and edges (teardrop + falling drops when
+    # runny, a long rope with a bulb when thick), spatter. kind: water | blood | blood_dried |
+    # oil | syrup | honey | slime | tar, or viscosity= Pa.s. Shape follows viscosity
+    # (references/liquids.md). Returns the parts.
+# hmlib.anatomy.limb_fillet(limb, body, t_max=0.6, reach=0.25, angles=48, rows=8, out=0.0,
+#                           root_out=None) -> (grid, rings)
+    # The skin where a limb (LimbSegment) leaves the body: ctx.sheet(grid) and scales on
+    # rings[i][j] = (point, normal, along). body(p) -> (surface point, outward normal), e.g.
+    # anatomy.surface_fn(parts) or a parametric body (dragon_v2 fore_arm_L.py).
 ctx.sheet(points, thickness=0.03, mat="primary", keep=None, name=None)
     # ONE continuous thin surface from a grid of world points points[i][j] (i along, j across):
     # wing membranes, cloth, banners, sails, tarps, skin flaps. keep[i][j] (per cell, ns x nt)
