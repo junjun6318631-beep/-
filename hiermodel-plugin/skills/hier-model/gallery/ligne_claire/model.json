@@ -1,0 +1,211 @@
+{
+  "name": "desert_lookout",
+  "units": "m",
+  "seed": 27,
+  "part_budget": 1080,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for ligne_claire: a desert lookout station from an adventure comic: a round tower with a dome observatory, a parked scooter, 6 m across.",
+  "bounds": {
+    "min": [
+      -3.1,
+      -3.1,
+      0
+    ],
+    "max": [
+      3.1,
+      3.1,
+      8.0
+    ]
+  },
+  "style": {
+    "preset": "ligne_claire",
+    "palette": {
+      "sand": "#e8cf98",
+      "rock": "#c98b5e",
+      "wall": "#f1e6cf",
+      "dome": "#6fa6c9",
+      "red": "#d1553d",
+      "metal": "#9aa3a8",
+      "canvas": "#e9c46a",
+      "green": "#7fae6b"
+    },
+    "language": "Ligne claire adventure comic (Herge/Moebius school): clean simple readable shapes, every part a clear flat colour block, gentle rounded forms, no texture noise, tidy outlines, small number of large clear parts plus neat small props."
+  },
+  "zones": [
+    {
+      "id": "ground",
+      "label": "사막 바닥",
+      "bbox": {
+        "min": [
+          -3.1,
+          -3.1,
+          0
+        ],
+        "max": [
+          3.1,
+          3.1,
+          0.9
+        ]
+      },
+      "budget": 220,
+      "brief": "a sandy mesa top: smooth sand dunes, a few flat-topped rocks with simple strata, a stone path to the door, a cactus or two, a low stone wall segment",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.2
+            ],
+            "size": [
+              6.1,
+              6.1,
+              0.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tower",
+      "label": "탑",
+      "bbox": {
+        "min": [
+          -1.6,
+          -1.8,
+          0.2
+        ],
+        "max": [
+          1.6,
+          1.6,
+          5.8
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "round whitewashed tower: a slightly tapering cylinder with a door with a little awning, round windows, an outside spiral stair with a railing, a water tank on legs beside it, a red band near the top",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              3.0
+            ],
+            "size": [
+              2.5,
+              2.5,
+              5.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dome",
+      "label": "돔·안테나",
+      "bbox": {
+        "min": [
+          -1.8,
+          -1.8,
+          5.2
+        ],
+        "max": [
+          1.8,
+          1.8,
+          8.0
+        ]
+      },
+      "budget": 230,
+      "rests_on": [
+        "tower"
+      ],
+      "brief": "observatory top: a balcony ring with a railing, a blue dome with an open slot and a telescope poking out, a weather vane, a radio mast with guy wires, a wind sock",
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0,
+              6.3
+            ],
+            "r": [
+              1.4,
+              1.4,
+              1.0
+            ]
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              0,
+              0.9,
+              6.5
+            ],
+            "b": [
+              0,
+              0.9,
+              7.9
+            ],
+            "r": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "props",
+      "label": "스쿠터·소품",
+      "bbox": {
+        "min": [
+          -3.0,
+          -3.0,
+          0.2
+        ],
+        "max": [
+          3.0,
+          0.2,
+          2.2
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "in front: a rounded retro scooter with a sidecar and luggage, a canvas sunshade on poles with a folding table and two chairs, crates, a fuel drum, a signpost with arrows, a bicycle leaning on the wall, a dog bowl",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -1.6,
+              -2.0,
+              0.7
+            ],
+            "size": [
+              2.4,
+              1.6,
+              1.0
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              1.6,
+              -2.0,
+              1.0
+            ],
+            "size": [
+              2.4,
+              1.8,
+              1.6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

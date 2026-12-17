@@ -1,0 +1,239 @@
+{
+  "name": "castle_gate",
+  "units": "m",
+  "seed": 31,
+  "part_budget": 1140,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for voxel: a voxel castle gatehouse with a drawbridge over a moat, 10 m across.",
+  "bounds": {
+    "min": [
+      -5.1,
+      -4.1,
+      -1.0
+    ],
+    "max": [
+      5.1,
+      4.1,
+      8.0
+    ]
+  },
+  "style": {
+    "preset": "voxel",
+    "palette": {
+      "grass": "#5fae4a",
+      "dirt": "#8a6142",
+      "stone": "#9a9a95",
+      "stone2": "#7d7d79",
+      "water": "#3f8fd6",
+      "wood": "#8b5a2b",
+      "roof": "#3e5ea8",
+      "banner": "#c8372d",
+      "gold": "#e4b43a",
+      "leaf": "#3f8f3c"
+    }
+  },
+  "zones": [
+    {
+      "id": "ground",
+      "label": "지형·해자",
+      "bbox": {
+        "min": [
+          -5.1,
+          -4.1,
+          -1.0
+        ],
+        "max": [
+          5.1,
+          4.1,
+          0.6
+        ]
+      },
+      "budget": 280,
+      "brief": "voxel terrain: grass top over dirt layers, a moat of water in front of the walls, stone banks, a path leading to the bridge, flowers and tufts",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              -0.2
+            ],
+            "size": [
+              10.1,
+              8.1,
+              1.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "walls",
+      "label": "성벽·탑",
+      "bbox": {
+        "min": [
+          -5.0,
+          -0.5,
+          0.0
+        ],
+        "max": [
+          5.0,
+          4.0,
+          8.0
+        ]
+      },
+      "budget": 350,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "two square towers with blue pointed voxel roofs flanking a wall with crenellations, arrow slits, torches, a wall walk, ivy, stone colour variation",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -3.6,
+              1.6,
+              3.5
+            ],
+            "size": [
+              2.4,
+              2.4,
+              7.0
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              3.6,
+              1.6,
+              3.5
+            ],
+            "size": [
+              2.4,
+              2.4,
+              7.0
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              1.6,
+              2.5
+            ],
+            "size": [
+              4.8,
+              1.4,
+              5.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "성문·다리",
+      "bbox": {
+        "min": [
+          -2.0,
+          -4.1,
+          0.0
+        ],
+        "max": [
+          2.0,
+          1.2,
+          5.5
+        ]
+      },
+      "budget": 260,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "the gatehouse arch with a raised portcullis, a wooden drawbridge lowered over the moat with chains, a coat-of-arms shield above the arch, lanterns",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.6,
+              2.5
+            ],
+            "size": [
+              3.6,
+              1.2,
+              5.0
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              -1.8,
+              0.4
+            ],
+            "size": [
+              2.4,
+              3.6,
+              0.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "props",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -5.0,
+          -4.1,
+          0.0
+        ],
+        "max": [
+          5.0,
+          -0.5,
+          4.5
+        ]
+      },
+      "budget": 250,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "in front: two blocky trees, banners on poles, a guard post with a spear rack, barrels and crates, a cart, a well",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -3.5,
+              -2.5,
+              1.8
+            ],
+            "size": [
+              2.6,
+              2.6,
+              3.6
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              3.5,
+              -2.5,
+              1.8
+            ],
+            "size": [
+              2.6,
+              2.6,
+              3.6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

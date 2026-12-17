@@ -1,0 +1,215 @@
+{
+  "name": "lighthouse",
+  "units": "m",
+  "seed": 32,
+  "part_budget": 1150,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for clay: a stop-motion plasticine seaside lighthouse diorama, 8 m across.",
+  "bounds": {
+    "min": [
+      -4.1,
+      -4.1,
+      -0.6
+    ],
+    "max": [
+      4.1,
+      4.1,
+      9.0
+    ]
+  },
+  "style": {
+    "preset": "clay",
+    "palette": {
+      "sea": "#4f9fc4",
+      "foam": "#eef3f2",
+      "rock": "#8d8478",
+      "grass": "#7ab55c",
+      "white": "#f2eee4",
+      "red": "#d24b3f",
+      "wood": "#a0703f",
+      "roof": "#3c5c8a",
+      "lamp": {
+        "color": "#ffe9a8",
+        "emit": 4.0
+      },
+      "sand": "#e3cf9e"
+    }
+  },
+  "zones": [
+    {
+      "id": "base",
+      "label": "바위섬·바다",
+      "bbox": {
+        "min": [
+          -4.1,
+          -4.1,
+          -0.6
+        ],
+        "max": [
+          4.1,
+          4.1,
+          1.6
+        ]
+      },
+      "budget": 300,
+      "brief": "a lumpy rock island rising out of a round slab of wavy sea with foam rolls at the shore, a little sandy beach, grass on top, a pier of planks on posts",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              -0.2
+            ],
+            "size": [
+              8.1,
+              8.1,
+              0.6
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0.6,
+              0.6
+            ],
+            "r": [
+              3.0,
+              2.8,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tower",
+      "label": "등대",
+      "bbox": {
+        "min": [
+          -1.4,
+          -0.4,
+          1.0
+        ],
+        "max": [
+          1.4,
+          2.4,
+          9.0
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "a chubby tapering lighthouse with red and white bands, round windows, a door, a balcony with railing, a lamp room with glowing light and a domed red cap, slightly wobbly",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0,
+              1.0,
+              1.5
+            ],
+            "b": [
+              0,
+              1.0,
+              7.0
+            ],
+            "r": 1.0
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              1.0,
+              7.8
+            ],
+            "r": [
+              0.9,
+              0.9,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "hut",
+      "label": "등대지기 집",
+      "bbox": {
+        "min": [
+          -3.6,
+          -1.2,
+          0.8
+        ],
+        "max": [
+          -0.8,
+          2.4,
+          4.0
+        ]
+      },
+      "budget": 250,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "keeper's cottage: a squashy little house with a blue roof, a crooked chimney, a round door, windows with flower boxes, a washing line with clothes",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -2.2,
+              0.6,
+              2.0
+            ],
+            "size": [
+              2.6,
+              3.2,
+              2.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "props",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -4.0,
+          -4.1,
+          -0.2
+        ],
+        "max": [
+          4.0,
+          -0.3,
+          3.2
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "a rowboat at the pier, a fisherman figure with a rod, seagulls on posts, crates and a lobster pot, a life ring, a mailbox, a bench, little waves",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -2.4,
+              0.8
+            ],
+            "size": [
+              6.0,
+              3.0,
+              1.6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

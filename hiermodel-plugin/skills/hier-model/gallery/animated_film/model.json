@@ -1,0 +1,202 @@
+{
+  "name": "cottage_bakery",
+  "units": "m",
+  "seed": 28,
+  "part_budget": 1170,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for animated_film: a crooked little village bakery cottage like a feature-animation set, 6 m across.",
+  "bounds": {
+    "min": [
+      -3.1,
+      -3.1,
+      0
+    ],
+    "max": [
+      3.1,
+      3.1,
+      7.0
+    ]
+  },
+  "style": {
+    "preset": "animated_film",
+    "palette": {
+      "grass": "#7cbd57",
+      "path": "#c9b18a",
+      "wall": "#f3dcb8",
+      "timber": "#7a4b2f",
+      "roof": "#c4553c",
+      "door": "#3e7fb5",
+      "window": {
+        "color": "#ffd88a",
+        "emit": 2.0
+      },
+      "flower": "#f07ba0",
+      "stone": "#a39a8f",
+      "bread": "#d4924a"
+    },
+    "language": "Feature-animation set dressing: appealing simple shapes with big soft bevels, exaggerated proportions (fat chimney, saggy roof, leaning walls), friendly curves, warm saturated colours, every prop readable from a distance, no sharp edges or noise."
+  },
+  "zones": [
+    {
+      "id": "garden",
+      "label": "정원",
+      "bbox": {
+        "min": [
+          -3.1,
+          -3.1,
+          0
+        ],
+        "max": [
+          3.1,
+          3.1,
+          1.4
+        ]
+      },
+      "budget": 260,
+      "brief": "soft rounded grassy plot with a winding stone path to the door, a picket fence with a gate, round bushes, flower beds, a little pond with a frog stone, stepping stones",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.15
+            ],
+            "size": [
+              6.1,
+              6.1,
+              0.3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "label": "집",
+      "bbox": {
+        "min": [
+          -2.1,
+          -1.5,
+          0.2
+        ],
+        "max": [
+          2.1,
+          2.2,
+          3.6
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "garden"
+      ],
+      "brief": "a slightly leaning, bulging timber-framed cottage: curvy walls, a round-topped blue door with a big knocker, bay window full of bread loaves, crooked shutters, a bakery sign with a pretzel shape, window boxes with flowers, a bench by the door",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.35,
+              1.8
+            ],
+            "size": [
+              3.9,
+              3.3,
+              3.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "label": "지붕·굴뚝",
+      "bbox": {
+        "min": [
+          -2.6,
+          -2.0,
+          3.0
+        ],
+        "max": [
+          2.6,
+          2.7,
+          7.0
+        ]
+      },
+      "budget": 280,
+      "rests_on": [
+        "house"
+      ],
+      "brief": "a soft saggy roof with chunky rounded tiles overhanging the walls, a round dormer window, a fat crooked brick chimney with puffs of smoke balls, a weather vane with a rooster, a bird's nest",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.35,
+              4.3
+            ],
+            "size": [
+              4.8,
+              4.2,
+              2.4
+            ]
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              1.3,
+              1.2,
+              5.0
+            ],
+            "b": [
+              1.4,
+              1.2,
+              6.6
+            ],
+            "r": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "props",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -3.0,
+          -3.0,
+          0.2
+        ],
+        "max": [
+          3.0,
+          -1.0,
+          2.6
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "garden"
+      ],
+      "brief": "front yard props: a delivery bicycle with a bread basket, a mailbox, a lamp post, a wheelbarrow with flour sacks, a cat on a barrel, a chalkboard menu stand, potted plants",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -2.0,
+              0.9
+            ],
+            "size": [
+              5.6,
+              1.8,
+              1.4
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

@@ -1,0 +1,164 @@
+{
+  "name": "holo_table",
+  "units": "m",
+  "seed": 36,
+  "part_budget": 1020,
+  "subject": "prop",
+  "notes": "Z up, faces -Y. Showcase for hologram: a holographic tactical table projecting a starship, 3 m across.",
+  "bounds": {
+    "min": [
+      -1.6,
+      -1.6,
+      0
+    ],
+    "max": [
+      1.6,
+      1.6,
+      3.2
+    ]
+  },
+  "style": {
+    "preset": "hologram",
+    "palette": {
+      "table": "#20242b",
+      "holo": {
+        "color": "#47c8ff",
+        "emit": 8.0
+      },
+      "holo2": {
+        "color": "#9fe9ff",
+        "emit": 10.0
+      },
+      "warn": {
+        "color": "#ff9b3d",
+        "emit": 8.0
+      }
+    },
+    "language": "Hologram display: everything rendered as glowing cyan edges, scan lines and faint translucent faces, readable wireframe silhouettes, technical UI graphics, almost no solid surfaces except the table."
+  },
+  "zones": [
+    {
+      "id": "table",
+      "label": "투영 테이블",
+      "bbox": {
+        "min": [
+          -1.5,
+          -1.5,
+          0
+        ],
+        "max": [
+          1.5,
+          1.5,
+          1.2
+        ]
+      },
+      "budget": 300,
+      "brief": "a round command table: a pedestal with panels, a glass projector top with an emitter grid, a ring of control consoles with buttons and small screens around the edge, cable trunks on the floor",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.55
+            ],
+            "size": [
+              2.6,
+              2.6,
+              1.1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "label": "우주선 홀로그램",
+      "bbox": {
+        "min": [
+          -1.2,
+          -1.4,
+          1.3
+        ],
+        "max": [
+          1.2,
+          1.4,
+          2.6
+        ]
+      },
+      "budget": 420,
+      "rests_on": [
+        "table"
+      ],
+      "brief": "a floating hologram of a long warship: an angular hull with layered decks, a bridge tower, engine block with nozzles, turrets, antennas and hangar bays, drawn as glowing edges and faint panels",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              1.9
+            ],
+            "size": [
+              1.0,
+              2.6,
+              0.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "label": "홀로 UI",
+      "bbox": {
+        "min": [
+          -1.6,
+          -1.6,
+          1.0
+        ],
+        "max": [
+          1.6,
+          1.6,
+          3.2
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "table"
+      ],
+      "brief": "hologram interface around the ship: rotating rings with tick marks, a scan plane, floating label panels with lines pointing to parts, a small rotating planet with orbit lines, target brackets, a projector light cone",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              1.95
+            ],
+            "size": [
+              2.8,
+              2.8,
+              0.1
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              1.1,
+              1.0,
+              2.7
+            ],
+            "r": [
+              0.3,
+              0.3,
+              0.3
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

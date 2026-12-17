@@ -1,0 +1,215 @@
+{
+  "name": "gas_station",
+  "units": "m",
+  "seed": 30,
+  "part_budget": 1180,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for ps1: an abandoned roadside gas station at night in a late-90s survival-horror game, 13 m wide.",
+  "bounds": {
+    "min": [
+      -6.6,
+      -6.1,
+      0
+    ],
+    "max": [
+      6.6,
+      6.1,
+      7.0
+    ]
+  },
+  "style": {
+    "preset": "ps1",
+    "palette": {
+      "asphalt": "#2b2c2e",
+      "concrete": "#77746d",
+      "wall": "#8f8a7c",
+      "red": "#8b2a25",
+      "rust": "#6d3b22",
+      "white": "#c9c6bb",
+      "glass": "#2b3b3a",
+      "light": {
+        "color": "#e9ffd0",
+        "emit": 6.0
+      },
+      "car": "#3b4a5a",
+      "grass": "#4b5235"
+    },
+    "language": "Late-90s console survival horror: very low polygon counts with chunky faceted shapes, few sides on cylinders, simple boxy props, muddy desaturated colours, harsh small light sources in the dark; the low detail is the point."
+  },
+  "zones": [
+    {
+      "id": "lot",
+      "label": "주차장",
+      "bbox": {
+        "min": [
+          -6.6,
+          -6.1,
+          0
+        ],
+        "max": [
+          6.6,
+          6.1,
+          0.6
+        ]
+      },
+      "budget": 230,
+      "brief": "cracked asphalt forecourt and a strip of road with faded lines, weeds in cracks, a concrete island under the canopy, kerbs, a dead grass verge, puddles, litter",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.1
+            ],
+            "size": [
+              13.2,
+              12.2,
+              0.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "label": "매점 건물",
+      "bbox": {
+        "min": [
+          -3.5,
+          2.2,
+          0.1
+        ],
+        "max": [
+          5.5,
+          6.0,
+          4.2
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "lot"
+      ],
+      "brief": "a low concrete shop building: boarded and broken windows, a door with a CLOSED sign, an ice chest, a payphone, toilets door on the side, a flickering wall lamp, rooftop sign frame and AC unit, gutters, graffiti blocks",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              1.0,
+              4.1,
+              1.9
+            ],
+            "size": [
+              9.0,
+              3.8,
+              3.8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "canopy",
+      "label": "주유 캐노피",
+      "bbox": {
+        "min": [
+          -5.0,
+          -2.8,
+          0.1
+        ],
+        "max": [
+          3.0,
+          2.2,
+          5.3
+        ]
+      },
+      "budget": 320,
+      "rests_on": [
+        "lot"
+      ],
+      "brief": "a flat canopy on four square columns with a red band and dead strip lights underneath (one still on), two fuel pumps on the island with hoses and price displays, a trash can, an oil rack, a tyre air post",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -1.0,
+              -0.3,
+              4.7
+            ],
+            "size": [
+              7.8,
+              4.8,
+              0.8
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -1.0,
+              -0.3,
+              1.0
+            ],
+            "size": [
+              3.0,
+              1.0,
+              1.8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "props",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -6.6,
+          -6.1,
+          0.1
+        ],
+        "max": [
+          6.6,
+          -2.0,
+          6.9
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "lot"
+      ],
+      "brief": "a tall price sign on a pole by the road with missing numbers, an abandoned car with an open door and flat tyres, a chain-link fence section, a dumpster, a broken streetlight, oil drums, a stray shopping cart",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -4.5,
+              -4.5,
+              1.0
+            ],
+            "size": [
+              4.4,
+              2.2,
+              1.6
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              5.0,
+              -5.0,
+              3.5
+            ],
+            "size": [
+              1.2,
+              1.2,
+              6.8
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

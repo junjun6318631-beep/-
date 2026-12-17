@@ -1,0 +1,226 @@
+{
+  "name": "astro_bear",
+  "units": "m",
+  "seed": 33,
+  "part_budget": 1100,
+  "subject": "character",
+  "notes": "Z up, faces -Y, +X = left (_L). Showcase for vinyl_toy: a 45 cm designer vinyl figure of a bear astronaut on a round display base.",
+  "bounds": {
+    "min": [
+      -0.26,
+      -0.22,
+      0
+    ],
+    "max": [
+      0.26,
+      0.22,
+      0.5
+    ]
+  },
+  "style": {
+    "preset": "vinyl_toy",
+    "palette": {
+      "body": "#f3f0ea",
+      "pink": "#f4a8b8",
+      "mint": "#9fe0cf",
+      "visor": {
+        "color": "#2a3550",
+        "rough": 0.1
+      },
+      "orange": "#f59a4a",
+      "gold": "#e9c46a",
+      "base": "#3a3f4a"
+    },
+    "language": "Designer vinyl toy: big soft round masses, a huge head on a tiny body, seamless smooth matte plastic, pastel colour blocks with a few printed graphic details, no small mechanical parts, everything readable as a collectable figure."
+  },
+  "zones": [
+    {
+      "id": "base",
+      "label": "받침대",
+      "bbox": {
+        "min": [
+          -0.2,
+          -0.2,
+          0
+        ],
+        "max": [
+          0.2,
+          0.2,
+          0.06
+        ]
+      },
+      "budget": 140,
+      "brief": "round two-tier display base with a printed ring of tiny stars, a small moon rock, a little flag",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.025
+            ],
+            "size": [
+              0.38,
+              0.38,
+              0.05
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "label": "몸·팔다리",
+      "bbox": {
+        "min": [
+          -0.2,
+          -0.13,
+          0.04
+        ],
+        "max": [
+          0.2,
+          0.13,
+          0.25
+        ]
+      },
+      "budget": 380,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "short pear-shaped spacesuit body with chunky stubby arms and legs, big round boots, mitten hands, a chest control box with round buttons, a belt, a little oxygen backpack with tubes, collar ring",
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0,
+              0.15
+            ],
+            "r": [
+              0.11,
+              0.09,
+              0.1
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              0.07,
+              0,
+              0.08
+            ],
+            "r": [
+              0.045,
+              0.05,
+              0.04
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              -0.07,
+              0,
+              0.08
+            ],
+            "r": [
+              0.045,
+              0.05,
+              0.04
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "label": "머리",
+      "bbox": {
+        "min": [
+          -0.2,
+          -0.17,
+          0.22
+        ],
+        "max": [
+          0.2,
+          0.17,
+          0.5
+        ]
+      },
+      "budget": 380,
+      "rests_on": [
+        "body"
+      ],
+      "brief": "oversized round bear head (half the figure) inside a clear-rimmed helmet ring, round ears with pink insides poking through helmet holes, a big glossy visor band across the eyes, a small snout and nose, blush dots, an antenna on top with a star",
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0,
+              0.35
+            ],
+            "r": [
+              0.14,
+              0.13,
+              0.13
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "accessory",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -0.26,
+          -0.2,
+          0.04
+        ],
+        "max": [
+          0.26,
+          0.2,
+          0.35
+        ]
+      },
+      "budget": 200,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "a tiny toy rocket held in one hand, a floating star on a clear stick, a small planet with a ring beside the feet, a name tag",
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0.17,
+              -0.05,
+              0.18
+            ],
+            "r": [
+              0.04,
+              0.04,
+              0.07
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              -0.18,
+              0.05,
+              0.12
+            ],
+            "r": [
+              0.05,
+              0.05,
+              0.05
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

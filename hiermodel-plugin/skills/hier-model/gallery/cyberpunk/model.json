@@ -1,0 +1,224 @@
+{
+  "name": "neon_stall",
+  "units": "m",
+  "seed": 29,
+  "part_budget": 1180,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for cyberpunk: a neon noodle stall in a rainy back alley, 7 m wide.",
+  "bounds": {
+    "min": [
+      -3.6,
+      -3.1,
+      0
+    ],
+    "max": [
+      3.6,
+      3.1,
+      5.8
+    ]
+  },
+  "style": {
+    "preset": "cyberpunk",
+    "palette": {
+      "asphalt": "#1b1d22",
+      "wall": "#2a2d35",
+      "metal": "#4a4f59",
+      "cyan": {
+        "color": "#18e8ff",
+        "emit": 12.0
+      },
+      "magenta": {
+        "color": "#ff2bd6",
+        "emit": 12.0
+      },
+      "amber": {
+        "color": "#ffb02e",
+        "emit": 8.0
+      },
+      "red": "#b3262e",
+      "wood": "#5b3b26",
+      "puddle": {
+        "color": "#0d1218",
+        "metal": 0.6,
+        "rough": 0.05
+      }
+    },
+    "language": "Cyberpunk alley: black and dark-grey shells, dense layered signage, glowing cyan and magenta neon tube lines, wet reflective ground, cables and pipes everywhere, high-tech low-life clutter, the light comes from the neon."
+  },
+  "zones": [
+    {
+      "id": "alley",
+      "label": "골목 바닥",
+      "bbox": {
+        "min": [
+          -3.6,
+          -3.1,
+          0
+        ],
+        "max": [
+          3.6,
+          3.1,
+          0.6
+        ]
+      },
+      "budget": 230,
+      "brief": "wet asphalt alley floor with puddles, a drain grate, cable bundles on the ground, cracked kerb, stacked crates and trash bags, a manhole cover, stray cans",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.1
+            ],
+            "size": [
+              7.2,
+              6.2,
+              0.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "backwall",
+      "label": "뒷벽",
+      "bbox": {
+        "min": [
+          -3.6,
+          1.2,
+          0.0
+        ],
+        "max": [
+          3.6,
+          3.1,
+          5.8
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "alley"
+      ],
+      "brief": "the alley wall behind: dark concrete with a shuttered door, AC units, pipes and conduit runs, a fire escape ladder, exhaust fans, posters, a vending machine with glowing panel, hanging cables",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              2.3,
+              2.9
+            ],
+            "size": [
+              7.2,
+              1.5,
+              5.7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "stall",
+      "label": "포장마차",
+      "bbox": {
+        "min": [
+          -2.3,
+          -2.2,
+          0.1
+        ],
+        "max": [
+          2.3,
+          1.3,
+          3.2
+        ]
+      },
+      "budget": 350,
+      "rests_on": [
+        "alley"
+      ],
+      "brief": "the noodle stall: a counter with stools, a kitchen block with steaming pots and a stove, a noren curtain strip, a tin canopy roof on poles, a menu screen, bowls and chopsticks, plastic stools and a cooler",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -0.4,
+              1.0
+            ],
+            "size": [
+              4.4,
+              2.6,
+              1.9
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              -0.4,
+              2.8
+            ],
+            "size": [
+              4.6,
+              3.2,
+              0.3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "signs",
+      "label": "네온 간판",
+      "bbox": {
+        "min": [
+          -3.6,
+          -3.1,
+          2.4
+        ],
+        "max": [
+          3.6,
+          3.1,
+          5.8
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "stall"
+      ],
+      "brief": "neon: vertical and horizontal signboards with glowing tube letters and kanji-like glyph shapes, a holographic noodle bowl sign, strings of lanterns across the alley, cables, a drone parked on the canopy, antennas",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              1.2,
+              4.0
+            ],
+            "size": [
+              5.0,
+              1.0,
+              2.0
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -2.6,
+              -0.5,
+              4.0
+            ],
+            "size": [
+              0.5,
+              2.5,
+              2.5
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

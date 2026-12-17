@@ -1,0 +1,287 @@
+{
+  "name": "airship",
+  "units": "m",
+  "seed": 26,
+  "part_budget": 1150,
+  "subject": "machine",
+  "notes": "Z up, faces -Y, +X = left (_L). Showcase for steampunk: a Victorian steam airship hovering, 15 m long, gondola under a ribbed envelope.",
+  "bounds": {
+    "min": [
+      -5.2,
+      -8.2,
+      0
+    ],
+    "max": [
+      5.2,
+      8.2,
+      8.2
+    ]
+  },
+  "style": {
+    "preset": "steampunk",
+    "palette": {
+      "brass": {
+        "color": "#b5893a",
+        "metal": 1.0,
+        "rough": 0.3
+      },
+      "copper": {
+        "color": "#b06a43",
+        "metal": 1.0,
+        "rough": 0.35
+      },
+      "iron": "#3c3a37",
+      "canvas": "#c9b48a",
+      "canvas2": "#a98f62",
+      "wood": "#6b4628",
+      "leather": "#5a3522",
+      "glass": "#3e5660",
+      "lamp": {
+        "color": "#ffcf7a",
+        "emit": 5.0
+      }
+    }
+  },
+  "zones": [
+    {
+      "id": "envelope",
+      "label": "기낭",
+      "bbox": {
+        "min": [
+          -3.2,
+          -8.2,
+          4.0
+        ],
+        "max": [
+          3.2,
+          8.2,
+          8.2
+        ]
+      },
+      "budget": 300,
+      "brief": "elongated cigar envelope of stitched canvas gores between brass ribs and longitudinal girders, rope netting over the top, a brass nose cap with a spike, riveted belly keel walkway, rigging lines down to the gondola, a pennant on the nose",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0,
+              -6.8,
+              6.1
+            ],
+            "b": [
+              0,
+              6.6,
+              6.1
+            ],
+            "r": 2.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "gondola",
+      "label": "곤돌라",
+      "bbox": {
+        "min": [
+          -1.7,
+          -4.5,
+          0.5
+        ],
+        "max": [
+          1.7,
+          4.8,
+          4.3
+        ]
+      },
+      "budget": 330,
+      "brief": "riveted wooden-and-brass gondola hanging under the keel on struts: a bow bridge with big round brass-framed windows, a deck rail, a boiler with a tall smokestack and pressure gauges, pipes and valves, hanging lanterns, a ship's wheel, an anchor on a chain, cargo crates",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.1,
+              1.8
+            ],
+            "size": [
+              2.9,
+              8.8,
+              2.2
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              3.6
+            ],
+            "size": [
+              1.6,
+              6.0,
+              1.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "engine_L",
+      "label": "왼쪽 엔진",
+      "bbox": {
+        "min": [
+          1.5,
+          -1.5,
+          1.2
+        ],
+        "max": [
+          5.2,
+          3.0,
+          4.6
+        ]
+      },
+      "budget": 180,
+      "brief": "left engine pod on an outrigger truss arm: a brass steam engine nacelle with rivet bands, a big wooden four-blade propeller facing aft with a brass hub, exhaust pipes, a cooling coil, pistons on the side",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              2.4,
+              0.5,
+              2.9
+            ],
+            "size": [
+              1.6,
+              0.6,
+              0.4
+            ]
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              4.0,
+              -0.8,
+              2.9
+            ],
+            "b": [
+              4.0,
+              2.0,
+              2.9
+            ],
+            "r": 0.55
+          }
+        },
+        {
+          "box": {
+            "c": [
+              4.0,
+              2.5,
+              2.9
+            ],
+            "size": [
+              0.25,
+              0.25,
+              2.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "engine_R",
+      "label": "오른쪽 엔진",
+      "mirror_of": "engine_L",
+      "bbox": {
+        "min": [
+          -5.2,
+          -1.5,
+          1.2
+        ],
+        "max": [
+          -1.5,
+          3.0,
+          4.6
+        ]
+      }
+    },
+    {
+      "id": "tail",
+      "label": "꼬리날개",
+      "bbox": {
+        "min": [
+          -3.4,
+          4.8,
+          3.2
+        ],
+        "max": [
+          3.4,
+          8.2,
+          8.2
+        ]
+      },
+      "budget": 160,
+      "brief": "tail: four canvas-covered fins in brass frames (top, bottom and two sides) with rudder hinges and control wires, a stern lamp",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              7.0,
+              7.4
+            ],
+            "size": [
+              0.2,
+              2.0,
+              1.6
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              2.4,
+              7.0,
+              6.1
+            ],
+            "size": [
+              1.8,
+              2.0,
+              0.2
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -2.4,
+              7.0,
+              6.1
+            ],
+            "size": [
+              1.8,
+              2.0,
+              0.2
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              7.0,
+              4.4
+            ],
+            "size": [
+              0.2,
+              2.0,
+              1.2
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

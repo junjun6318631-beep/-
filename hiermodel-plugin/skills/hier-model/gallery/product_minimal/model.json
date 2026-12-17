@@ -1,0 +1,227 @@
+{
+  "name": "desk_set",
+  "units": "m",
+  "seed": 35,
+  "part_budget": 1060,
+  "subject": "prop",
+  "notes": "Z up, faces -Y. Showcase for product_minimal: a desk with a set of minimal products (radio, speaker, lamp, clock, headphones), 1.4 m wide desk.",
+  "bounds": {
+    "min": [
+      -0.75,
+      -0.45,
+      0
+    ],
+    "max": [
+      0.75,
+      0.45,
+      1.35
+    ]
+  },
+  "style": {
+    "preset": "product_minimal",
+    "palette": {
+      "white": "#ecebe6",
+      "grey": "#9c9d9a",
+      "dark": "#2f3031",
+      "orange": "#e0662b",
+      "wood": "#b58a5e",
+      "alu": {
+        "color": "#c4c7ca",
+        "metal": 1.0,
+        "rough": 0.25
+      },
+      "glass": "#d7e3e6"
+    },
+    "language": "Minimal industrial product design (Rams/Braun school): few exact masses, precise radii, flush joints, perforated grids and round controls as the only detail, white and grey with one orange accent, everything aligned on a grid."
+  },
+  "zones": [
+    {
+      "id": "desk",
+      "label": "책상",
+      "bbox": {
+        "min": [
+          -0.75,
+          -0.45,
+          0
+        ],
+        "max": [
+          0.75,
+          0.45,
+          0.78
+        ]
+      },
+      "budget": 160,
+      "brief": "a simple oak desk with thin square legs, a slim drawer with a flush pull, a felt desk pad, a pencil tray",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.75
+            ],
+            "size": [
+              1.4,
+              0.8,
+              0.05
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.37
+            ],
+            "size": [
+              1.3,
+              0.7,
+              0.7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "radio",
+      "label": "라디오",
+      "bbox": {
+        "min": [
+          -0.7,
+          -0.4,
+          0.75
+        ],
+        "max": [
+          -0.15,
+          0.4,
+          1.0
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "desk"
+      ],
+      "brief": "a Rams-school radio: a white rectangular box with a perforated speaker grid of many small holes, a tuning scale window with a red needle, round knobs, a toggle switch, a little orange power button",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -0.42,
+              0.05,
+              0.86
+            ],
+            "size": [
+              0.4,
+              0.18,
+              0.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "lamp",
+      "label": "조명·시계",
+      "bbox": {
+        "min": [
+          -0.15,
+          -0.4,
+          0.75
+        ],
+        "max": [
+          0.7,
+          0.4,
+          1.35
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "desk"
+      ],
+      "brief": "an aluminium task lamp with a round base, a thin arm and a hemispherical shade, a cube alarm clock with a clean dial and stick hands, a small calculator with round keys in a grid",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.4,
+              0.2,
+              1.0
+            ],
+            "size": [
+              0.3,
+              0.3,
+              0.5
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0.05,
+              -0.1,
+              0.8
+            ],
+            "size": [
+              0.12,
+              0.12,
+              0.1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "label": "스피커·헤드폰",
+      "bbox": {
+        "min": [
+          -0.7,
+          -0.4,
+          0.75
+        ],
+        "max": [
+          0.7,
+          0.4,
+          1.0
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "desk"
+      ],
+      "brief": "a pair of small cube speakers with grille faces, headphones lying on the pad, a turntable with a dust cover and a tonearm, a stack of two records",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.25,
+              -0.2,
+              0.85
+            ],
+            "size": [
+              0.35,
+              0.3,
+              0.15
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -0.6,
+              -0.25,
+              0.85
+            ],
+            "size": [
+              0.12,
+              0.12,
+              0.15
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

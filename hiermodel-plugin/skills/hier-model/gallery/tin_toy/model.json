@@ -1,0 +1,259 @@
+{
+  "name": "tin_rocket",
+  "units": "m",
+  "seed": 34,
+  "part_budget": 1140,
+  "subject": "prop",
+  "notes": "Z up, faces -Y. Showcase for tin_toy: a 1950s wind-up tin toy rocket on its launch stand, 1 m tall (toy scale).",
+  "bounds": {
+    "min": [
+      -0.36,
+      -0.36,
+      0
+    ],
+    "max": [
+      0.36,
+      0.36,
+      1.05
+    ]
+  },
+  "style": {
+    "preset": "tin_toy",
+    "palette": {
+      "red": "#c8352f",
+      "cream": "#efe3c4",
+      "blue": "#2f5f9e",
+      "yellow": "#e8b830",
+      "tin": {
+        "color": "#c9ccd0",
+        "metal": 1.0,
+        "rough": 0.3
+      },
+      "black": "#222",
+      "window": {
+        "color": "#bfe6ff",
+        "emit": 1.0
+      }
+    },
+    "language": "1950s lithographed tin toy: rounded pressed sheet-metal shells, rolled seams and crimped edges, bent tabs holding parts together, bright printed graphics (stripes, dials, faces) instead of modelled detail, slightly naive proportions, glossy enamel colours."
+  },
+  "zones": [
+    {
+      "id": "stand",
+      "label": "발사대",
+      "bbox": {
+        "min": [
+          -0.36,
+          -0.36,
+          0
+        ],
+        "max": [
+          0.36,
+          0.36,
+          0.25
+        ]
+      },
+      "budget": 300,
+      "brief": "lithographed tin launch base: a round stepped platform printed with dials and stripes, a gantry tower with crimped edges and tabs, little lamps, a wind-up key on the side, folded tin tabs holding parts together",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.08
+            ],
+            "size": [
+              0.7,
+              0.7,
+              0.16
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0.26,
+              0,
+              0.18
+            ],
+            "size": [
+              0.08,
+              0.08,
+              0.15
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rocket",
+      "label": "로켓 몸체",
+      "bbox": {
+        "min": [
+          -0.17,
+          -0.17,
+          0.12
+        ],
+        "max": [
+          0.17,
+          0.17,
+          1.05
+        ]
+      },
+      "budget": 380,
+      "rests_on": [
+        "stand"
+      ],
+      "brief": "rounded tin rocket body with rolled seams and crimped rims, red and cream bands, porthole windows with printed astronauts, a pointed nose cone with a ball tip, rivet dots and printed numbers, a stripe pattern",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0,
+              0,
+              0.3
+            ],
+            "b": [
+              0,
+              0,
+              0.8
+            ],
+            "r": 0.13
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0,
+              0.9
+            ],
+            "r": [
+              0.1,
+              0.1,
+              0.15
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fins",
+      "label": "날개·노즐",
+      "bbox": {
+        "min": [
+          -0.33,
+          -0.33,
+          0.1
+        ],
+        "max": [
+          0.33,
+          0.33,
+          0.55
+        ]
+      },
+      "budget": 260,
+      "rests_on": [
+        "stand"
+      ],
+      "brief": "three or four swept tin fins with rolled edges and tabs, tail nozzle with sparks made of tin flames, little side boosters",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.2,
+              0,
+              0.3
+            ],
+            "size": [
+              0.2,
+              0.02,
+              0.3
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -0.2,
+              0,
+              0.3
+            ],
+            "size": [
+              0.2,
+              0.02,
+              0.3
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0.2,
+              0.3
+            ],
+            "size": [
+              0.02,
+              0.2,
+              0.3
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              -0.2,
+              0.3
+            ],
+            "size": [
+              0.02,
+              0.2,
+              0.3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "extras",
+      "label": "소품",
+      "bbox": {
+        "min": [
+          -0.36,
+          -0.36,
+          0.12
+        ],
+        "max": [
+          0.36,
+          0.36,
+          0.7
+        ]
+      },
+      "budget": 200,
+      "rests_on": [
+        "stand"
+      ],
+      "brief": "a tiny tin astronaut figure waving on the gantry, a ladder, a flag, sparkler wheel, the box-art style star decals",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.26,
+              0.0,
+              0.45
+            ],
+            "size": [
+              0.1,
+              0.1,
+              0.4
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

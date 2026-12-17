@@ -1,0 +1,273 @@
+{
+  "name": "streamliner",
+  "units": "m",
+  "seed": 25,
+  "part_budget": 1210,
+  "subject": "machine",
+  "notes": "Z up, faces -Y, +X = left (_L). Showcase for art_deco: a 1930s streamline steam locomotive on a short stretch of track, 14 m long.",
+  "bounds": {
+    "min": [
+      -1.9,
+      -7.8,
+      0
+    ],
+    "max": [
+      1.9,
+      7.2,
+      4.6
+    ]
+  },
+  "style": {
+    "preset": "art_deco",
+    "palette": {
+      "body": "#2c3e5c",
+      "body2": "#1d2a40",
+      "chrome": {
+        "color": "#d8dde2",
+        "metal": 1.0,
+        "rough": 0.15
+      },
+      "cream": "#e9dfc6",
+      "red": "#a8322c",
+      "rail": "#5b544c",
+      "wood": "#5a4330",
+      "lamp": {
+        "color": "#fff1c4",
+        "emit": 6.0
+      }
+    }
+  },
+  "zones": [
+    {
+      "id": "track",
+      "label": "선로",
+      "bbox": {
+        "min": [
+          -1.9,
+          -7.8,
+          0
+        ],
+        "max": [
+          1.9,
+          7.2,
+          0.35
+        ]
+      },
+      "budget": 100,
+      "brief": "straight track: ballast bed, wooden sleepers, two steel rails with tie plates and spikes",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -0.3,
+              0.15
+            ],
+            "size": [
+              3.6,
+              14.8,
+              0.3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "wheels_L",
+      "label": "왼쪽 바퀴",
+      "bbox": {
+        "min": [
+          0.7,
+          -6.2,
+          0.0
+        ],
+        "max": [
+          1.7,
+          5.4,
+          1.9
+        ]
+      },
+      "budget": 180,
+      "rests_on": [
+        "track"
+      ],
+      "brief": "left running gear: three large spoked driving wheels with chrome rims linked by polished side rods and a main rod to a crosshead and cylinder, front pony truck wheels and rear trailing wheels, brake shoes, all partly behind a skirt line",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              1.2,
+              -2.0,
+              1.0
+            ],
+            "b": [
+              1.2,
+              2.5,
+              1.0
+            ],
+            "r": 0.85
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              1.2,
+              -5.0,
+              0.5
+            ],
+            "b": [
+              1.2,
+              -3.8,
+              0.5
+            ],
+            "r": 0.45
+          }
+        }
+      ]
+    },
+    {
+      "id": "wheels_R",
+      "label": "오른쪽 바퀴",
+      "mirror_of": "wheels_L",
+      "bbox": {
+        "min": [
+          -1.7,
+          -6.2,
+          0.0
+        ],
+        "max": [
+          -0.7,
+          5.4,
+          1.9
+        ]
+      }
+    },
+    {
+      "id": "body",
+      "label": "유선형 차체",
+      "bbox": {
+        "min": [
+          -1.6,
+          -5.0,
+          1.1
+        ],
+        "max": [
+          1.6,
+          3.2,
+          4.2
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "track"
+      ],
+      "brief": "streamlined boiler shroud: one long teardrop-section body with horizontal chrome speed lines running its length, a valanced skirt over the wheels, a smokestack faired into the top, sand domes as a smooth stepped hump, side number plates",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0,
+              -4.5,
+              2.6
+            ],
+            "b": [
+              0,
+              2.8,
+              2.7
+            ],
+            "r": 1.45
+          }
+        }
+      ]
+    },
+    {
+      "id": "nose",
+      "label": "앞부분",
+      "bbox": {
+        "min": [
+          -1.6,
+          -7.8,
+          0.3
+        ],
+        "max": [
+          1.6,
+          -4.4,
+          4.0
+        ]
+      },
+      "budget": 200,
+      "rests_on": [
+        "track"
+      ],
+      "brief": "bullet nose: a rounded prow with a vertical chrome fin, a stepped sunburst grille, a big round headlight with a deco bezel, marker lamps, a chromed cowcatcher pilot with horizontal bars, coupler",
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              -5.9,
+              2.4
+            ],
+            "r": [
+              1.4,
+              1.5,
+              1.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cab",
+      "label": "운전실·탄수차",
+      "bbox": {
+        "min": [
+          -1.6,
+          2.8,
+          0.3
+        ],
+        "max": [
+          1.6,
+          7.2,
+          4.4
+        ]
+      },
+      "budget": 220,
+      "rests_on": [
+        "track"
+      ],
+      "brief": "cab with rounded roof and porthole-style windows, deco handrails, then a short streamlined tender with matching speed lines, coal bunker top, rear lamps, its own small wheels under a skirt",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              3.6,
+              2.7
+            ],
+            "size": [
+              2.9,
+              1.6,
+              2.6
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              5.6,
+              2.2
+            ],
+            "size": [
+              2.9,
+              2.8,
+              2.4
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

@@ -1,0 +1,448 @@
+{
+  "name": "hero_robot",
+  "units": "m",
+  "seed": 22,
+  "part_budget": 1320,
+  "subject": "machine",
+  "notes": "Z up, faces -Y, +X = left (_L). Showcase for super_robot: a 6.5 m heroic 70s-anime super robot in a power stance, fists clenched, wings spread on the back.",
+  "bounds": {
+    "min": [
+      -2.4,
+      -1.8,
+      0
+    ],
+    "max": [
+      2.4,
+      1.8,
+      6.6
+    ]
+  },
+  "style": {
+    "preset": "super_robot",
+    "palette": {
+      "red": "#d6262b",
+      "blue": "#1f3fa8",
+      "yellow": "#f2c21b",
+      "white": "#efefe9",
+      "black": "#202024",
+      "chrome": {
+        "color": "#c8ccd2",
+        "metal": 1.0,
+        "rough": 0.2
+      },
+      "eye": {
+        "color": "#fff3a0",
+        "emit": 8.0
+      }
+    },
+    "language": "Heroic 70s super robot: huge simple masses in primary colour blocks (red chest, blue limbs, yellow accents), a chest emblem, oversized fists and boots, broad shoulders, small head with a crest and fins, few big panel lines, rounded thick bevels, no greebles or inner frame."
+  },
+  "zones": [
+    {
+      "id": "legs_L",
+      "label": "왼다리",
+      "bbox": {
+        "min": [
+          0.12,
+          -0.95,
+          0
+        ],
+        "max": [
+          1.15,
+          0.85,
+          3.0
+        ]
+      },
+      "budget": 190,
+      "brief": "left leg: chunky blue thigh, big round knee guard in yellow, very wide red boot taking half the leg with a flared top rim, a fin on the outer side, thick sole",
+      "anchors": {
+        "hip_L": [
+          0.48,
+          0.0,
+          2.85
+        ]
+      },
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0.5,
+              0.0,
+              2.8
+            ],
+            "b": [
+              0.55,
+              -0.05,
+              1.7
+            ],
+            "r": 0.34
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              0.55,
+              -0.05,
+              1.6
+            ],
+            "b": [
+              0.6,
+              0.0,
+              0.45
+            ],
+            "r": 0.45
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0.6,
+              -0.2,
+              0.2
+            ],
+            "size": [
+              0.75,
+              1.5,
+              0.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "legs_R",
+      "label": "오른다리",
+      "mirror_of": "legs_L",
+      "bbox": {
+        "min": [
+          -1.15,
+          -0.95,
+          0
+        ],
+        "max": [
+          -0.12,
+          0.85,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "torso",
+      "label": "몸통",
+      "bbox": {
+        "min": [
+          -1.15,
+          -0.95,
+          2.55
+        ],
+        "max": [
+          1.15,
+          0.95,
+          4.95
+        ]
+      },
+      "budget": 320,
+      "brief": "barrel chest in red with a big V-shaped yellow chest plate and a round chest emblem, broad collar, narrow blue waist, pelvis with a yellow belt buckle and short hip skirts, shoulder sockets",
+      "anchors": {
+        "hip_L": [
+          0.48,
+          0.0,
+          2.85
+        ],
+        "shoulder_L": [
+          1.05,
+          0.0,
+          4.35
+        ],
+        "neck": [
+          0.0,
+          0.0,
+          4.85
+        ],
+        "back": [
+          0.0,
+          0.55,
+          4.1
+        ]
+      },
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0.05,
+              4.2
+            ],
+            "r": [
+              1.12,
+              0.68,
+              0.72
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              3.35
+            ],
+            "size": [
+              0.85,
+              0.7,
+              0.7
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              2.85
+            ],
+            "size": [
+              1.25,
+              0.95,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "arm_L",
+      "label": "왼팔",
+      "bbox": {
+        "min": [
+          0.9,
+          -0.9,
+          2.1
+        ],
+        "max": [
+          2.3,
+          0.8,
+          4.85
+        ]
+      },
+      "budget": 170,
+      "brief": "left arm: huge rounded shoulder pauldron in red with a yellow rim and a spike fin, thick blue upper arm, forearm with flared cuff and a blade fin, an oversized clenched fist with big knuckles",
+      "anchors": {
+        "shoulder_L": [
+          1.05,
+          0.0,
+          4.35
+        ]
+      },
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              1.45,
+              0,
+              4.4
+            ],
+            "r": [
+              0.5,
+              0.55,
+              0.45
+            ]
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              1.5,
+              0,
+              4.0
+            ],
+            "b": [
+              1.55,
+              0,
+              3.25
+            ],
+            "r": 0.26
+          }
+        },
+        {
+          "capsule": {
+            "a": [
+              1.55,
+              0,
+              3.2
+            ],
+            "b": [
+              1.55,
+              -0.2,
+              2.6
+            ],
+            "r": 0.33
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              1.55,
+              -0.3,
+              2.35
+            ],
+            "r": [
+              0.3,
+              0.3,
+              0.3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "arm_R",
+      "label": "오른팔",
+      "mirror_of": "arm_L",
+      "bbox": {
+        "min": [
+          -2.3,
+          -0.9,
+          2.1
+        ],
+        "max": [
+          -0.9,
+          0.8,
+          4.85
+        ]
+      }
+    },
+    {
+      "id": "head",
+      "label": "머리",
+      "bbox": {
+        "min": [
+          -0.5,
+          -0.6,
+          4.7
+        ],
+        "max": [
+          0.5,
+          0.55,
+          5.9
+        ]
+      },
+      "budget": 160,
+      "brief": "small heroic head: helmet with a central crest and two swept horn fins, glowing yellow eyes, a grill mouth plate, ear discs, neck",
+      "anchors": {
+        "neck": [
+          0.0,
+          0.0,
+          4.85
+        ]
+      },
+      "proxy": [
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              -0.02,
+              5.15
+            ],
+            "r": [
+              0.3,
+              0.35,
+              0.34
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "backpack",
+      "label": "날개",
+      "bbox": {
+        "min": [
+          -2.4,
+          0.45,
+          3.0
+        ],
+        "max": [
+          2.4,
+          1.8,
+          6.6
+        ]
+      },
+      "budget": 120,
+      "brief": "back wings: a red V of two big flat swept-up wing blades with yellow edges on a back unit, two short exhaust nozzles",
+      "anchors": {
+        "back": [
+          0.0,
+          0.55,
+          4.1
+        ]
+      },
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.85,
+              4.1
+            ],
+            "size": [
+              1.0,
+              0.7,
+              0.9
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              1.3,
+              1.1,
+              5.0
+            ],
+            "size": [
+              1.8,
+              0.15,
+              1.2
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              -1.3,
+              1.1,
+              5.0
+            ],
+            "size": [
+              1.8,
+              0.15,
+              1.2
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "a": "torso.hip_L",
+      "b": "legs_L.hip_L",
+      "kind": "branch"
+    },
+    {
+      "a": "torso.shoulder_L",
+      "b": "arm_L.shoulder_L",
+      "kind": "branch"
+    },
+    {
+      "a": "torso.neck",
+      "b": "head.neck",
+      "kind": "joint"
+    },
+    {
+      "a": "torso.back",
+      "b": "backpack.back",
+      "kind": "branch"
+    }
+  ]
+}
