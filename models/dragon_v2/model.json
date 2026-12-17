@@ -1800,7 +1800,8 @@
         "hind_L",
         "hind_R"
       ],
-      "brief": "Cover the bare skin at zone seams and on bare muscle masses with the body's own scales (ctx.bare_spots)."
+      "brief": "Cover the bare skin at zone seams and on bare muscle masses with the body's own scales (ctx.bare_spots).",
+      "label": "이음새 비늘"
     },
     {
       "id": "relics",
@@ -1814,7 +1815,8 @@
         "fore_R",
         "rocks"
       ],
-      "brief": "Relics of old battles on the dragon (read-only targets, add new parts on top): 3-4 broken spears and 2 swords stuck in its back and flank at shallow angles (shafts 'secondary' wood, blades and heads 'metal', some snapped), a dozen arrows in the neck and chest, a length of rusted chain ('metal', ~25 links) wrapped once around the left foreleg and trailing onto the rock, a torn banner rag ('accent') caught on a crest blade. Use ctx.find / zone_parts and surface points (ray casts) so every weapon enters the surface. Keep it sparse: tells a story, does not cover the scales."
+      "brief": "Relics of old battles on the dragon (read-only targets, add new parts on top): 3-4 broken spears and 2 swords stuck in its back and flank at shallow angles (shafts 'secondary' wood, blades and heads 'metal', some snapped), a dozen arrows in the neck and chest, a length of rusted chain ('metal', ~25 links) wrapped once around the left foreleg and trailing onto the rock, a torn banner rag ('accent') caught on a crest blade. Use ctx.find / zone_parts and surface points (ray casts) so every weapon enters the surface. Keep it sparse: tells a story, does not cover the scales.",
+      "label": "박힌 무기·사슬"
     }
   ]
 }

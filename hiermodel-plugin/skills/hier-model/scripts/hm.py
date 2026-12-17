@@ -768,7 +768,8 @@ def write_viewer(model_dir, preset=None, out=None, glb=None):
         "styles": vstyles, "order": ST.ORDER, "preset": pid, "initial": pid or "original",
         "language": spec["style"].get("language", ""),
         **VIEWER_TUNE,
-        "zone_names": {z["id"]: z.get("label") or z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+        "zone_names": {**{z["id"]: z.get("label") or z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+                       **{f["id"]: f.get("label") or f["id"] for f in S.finishes(spec)}},
     }
     import gzip
     with open(glb, "rb") as f:

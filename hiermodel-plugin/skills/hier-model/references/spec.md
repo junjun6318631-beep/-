@@ -101,7 +101,8 @@
   A `box` proxy is measured over its whole surface, so give an open structure (a shelter, a
   yard) a box where its walls, roof and floor go, not a solid lump.
 - **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in
-  any language (`"label": "앞다리 1"`). Mirrors without one show their id.
+  any language (`"label": "앞다리 1"`). Mirrors without one show their id. Finish passes take a
+  label too.
 - **rests_on** (on a zone): zones it sits on, e.g. `"rests_on": ["rice"]`, `["floor", "table"]`.
   Those are built first (`hm.py tasks` groups zones into waves) and their outer surface is
   saved as a proxy, so this zone can place things on it: `ctx.place_on(parts)`,
