@@ -1,5 +1,5 @@
 """Finish pass: relics of old battles (spears, swords, an axe, arrows, a chain round the left
-foreleg, a torn banner on a crest blade). Everything is placed by ray casts on the real parts."""
+foreleg). Everything is placed by ray casts on the real parts."""
 import math
 from mathutils import Vector, Quaternion
 from mathutils.bvhtree import BVHTree
@@ -235,35 +235,3 @@ def build(ctx):
     for k in range(7):
         ctx.torus((hp.x + 0.01 * k, hp.y, hp.z - 0.07 * (k + 1)), 0.05, 0.0105, mat="metal", verts=10, minor=5,
                   dir=(1, 0, 0) if k % 2 == 0 else (0, 1, 0), name="chain_link")
-
-    # ------------------------------------------------------------------ banner rag on a crest blade
-    sc = 3.9
-    ns, nt = 16, 12
-    pts, keep = [], []
-    h = crest_height(sc)
-    for i in range(ns + 1):
-        fi = i / ns
-        s_i = sc + (fi - 0.5) * 0.85
-        row = []
-        for j in range(nt + 1):
-            fj = j / nt
-            a = 90 - fj * 78 + 5 * math.sin(fi * 5 + fj * 3)
-            out = 0.07 + 0.05 * math.sin(fj * 6 + fi * 4) + max(0.0, 1 - fj / 0.22) * h * 0.85 * (1 - abs(fi - 0.5) * 0.9)
-            p, n = body_point(s_i + 0.18 * fj * fj, a, out)
-            row.append(tuple(p))
-        pts.append(row)
-    for i in range(ns):
-        r = []
-        edge = nt - 2 + int(rng.random() * 3) - int(2.2 * abs(i - ns * 0.5) / ns * 3)
-        for j in range(nt):
-            ok = j < edge
-            if (i, j) in ((5, 5), (6, 5), (6, 6), (11, 4), (10, 8), (11, 8)):
-                ok = False
-            r.append(ok)
-        keep.append(r)
-    ctx.sheet(pts, thickness=0.01, mat="accent", keep=keep, name="banner")
-    for k in range(3):
-        pt = Vector(pts[2 + k * 5][0])
-        ctx.torus(tuple(pt), 0.02, 0.005, mat="secondary", verts=6, minor=4, dir=tuple(tangent(sc)), name="banner_tie")
-    pb, nb = body_point(sc, 90, h * 0.9)
-    ctx.torus(tuple(pb), 0.045, 0.01, mat="secondary", verts=8, dir=tuple(tangent(sc)), name="banner_knot")
