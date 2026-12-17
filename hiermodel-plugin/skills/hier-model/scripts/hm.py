@@ -535,8 +535,8 @@ def _print_zone_report(rep):
                 print("  hint: the zone floats above what it rests on - ctx.place_on(parts) drops it down")
         if c.get("stale"):
             print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved (its code, shared.py, its model.json "
-                  "entry or the plugin changed). The contact numbers above use the old surface; assemble rebuilds "
-                  "it on its own. Only the orchestrator rebuilds it: a zone builder carries on")
+                  "entry or the plugin changed) and could not be refreshed. The contact numbers above use the old "
+                  "surface; assemble rebuilds it on its own")
     if rep.get("context"):
         n = sum(1 for v in rep["context"].values() if v == "built")
         print(f"  context: {len(rep['context'])} zones ({n} rebuilt, the rest from cache)")
@@ -590,6 +590,38 @@ def cmd_build_many(a, zids, label):
     return 1 if failed else 0
 
 
+def _refresh_deps(a, spec, zid):
+    """Rebuild the zones this one rests on (transitively) whose saved surface is stale, so its
+    contact numbers and place_on use the real surface. A dependency's code is never edited by a
+    zone builder, so this only catches plugin/shared.py/spec changes; a file lock keeps parallel
+    builders from rebuilding the same dependency at once."""
+    import fcntl
+    from hmlib import zonehash as Z
+    need, todo = set(), list(S.rests_on(spec, zid))
+    while todo:
+        d = todo.pop()
+        if d not in need:
+            need.add(d)
+            todo += S.rests_on(spec, d)
+    if not need:
+        return
+    out = os.path.join(os.path.abspath(a.dir), "out")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, ".deps.lock"), "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        st = Z.status(spec, os.path.abspath(a.dir))
+        for wave in S.build_waves(spec):
+            for d in wave:
+                if d in need and st.get(d) == "stale":
+                    import copy
+                    a2 = copy.copy(a)
+                    a2.render = False
+                    a2.blend = False
+                    rep = _build_one(a2, d)
+                    print(f"  (refreshed {d}, which {zid} rests on: "
+                          + ("ok" if rep.get("ok") else "FAILED - contact numbers use the old surface") + ")")
+
+
 def cmd_build(a):
     spec = _load(a.dir)
     byid = S.zones_by_id(spec)
@@ -597,6 +629,8 @@ def cmd_build(a):
         return cmd_build_many(a, [z["id"] for z in S.leaves(spec)], "all zones")
     if a.zone in byid and not S.is_leaf(spec, a.zone) and a.children:
         return cmd_build_many(a, [z["id"] for z in S.leaves_under(spec, a.zone)], f"group {a.zone}")
+    if a.zone in byid and S.is_leaf(spec, a.zone):
+        _refresh_deps(a, spec, a.zone)
     rep = _build_one(a, a.zone)
     _print_zone_report(rep)
     return 0 if rep.get("ok") else 1

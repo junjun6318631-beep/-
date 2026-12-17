@@ -13,8 +13,8 @@ HW = 1.45          # hull half width
 def hull(ctx):
     prof = [(HW, 1.1), (HW, 0.15), (1.38, -0.5), (1.05, -0.95), (0.6, -1.1),
             (-0.6, -1.1), (-1.05, -0.95), (-1.38, -0.5), (-HW, 0.15), (-HW, 1.1)]
-    stations = [(-4.5, 0.06, 0.55), (-4.1, 0.38, 0.72), (-3.4, 0.76, 0.9), (-2.5, 1.0, 1.0),
-                (3.5, 1.0, 1.0), (4.15, 0.92, 0.97), (4.6, 0.75, 0.93)]
+    stations = [(-4.3, 0.06, 0.55), (-4.1, 0.38, 0.72), (-3.4, 0.76, 0.9), (-2.5, 1.0, 1.0),
+                (3.5, 1.0, 1.0), (4.15, 0.92, 0.97), (4.5, 0.75, 0.93)]
     path = [Vector((0, y, DECK - 1.1 * sz)) for y, sx, sz in stations]
     sc = [(sx, sz) for y, sx, sz in stations]
     h = ctx.loft(path, prof, scales=sc, mat="wood", name="hull")
@@ -84,7 +84,7 @@ def window(ctx, c, normal, r):
 
 def wheelhouse(ctx):
     y0, y1 = -3.0, -1.3
-    zb, zt = DECK, 3.95
+    zb, zt = DECK, 3.85
     w = 1.6
     yc = (y0 + y1) / 2
     ctx.box((0, yc, (zb + zt) / 2), (w, y1 - y0, zt - zb), mat="wood", name="bridge_body")
@@ -107,13 +107,12 @@ def wheelhouse(ctx):
         for yy in (y0, y1):
             ctx.cyl((sx * (w / 2), yy, (zb + zt) / 2), 0.05, zt - zb, mat="brass", name="pilaster")
     # roof ventilator pipe and horn
-    ctx.cyl((0.45, -1.7, zt + 0.3), 0.05, 0.35, mat="copper", name="roof_pipe")
-    ctx.cyl((0.45, -1.7, zt + 0.5), 0.09, 0.05, mat="brass", r2=0.05, name="roof_horn")
+    ctx.cyl((0.45, -1.7, zt + 0.15), 0.05, 0.25, mat="copper", name="roof_pipe")
 
 
 def boiler(ctx):
     y0, y1 = -0.3, 2.35
-    zc, r = 3.25, 0.68
+    zc, r = 3.15, 0.6
     yc = (y0 + y1) / 2
     ctx.cyl((0, yc, zc), r, y1 - y0, mat="copper", dir=(0, 1, 0), name="boiler_shell")
     ctx.sphere((0, y0, zc), r, hemi=True, mat="copper", dir=(0, -1, 0), name="boiler_front")
@@ -121,12 +120,12 @@ def boiler(ctx):
         ctx.box((0, yy, DECK + 0.14), (1.2, 0.3, 0.28), mat="iron", name="boiler_cradle")
     for i in range(5):
         ctx.tube((0, y0 + 0.2 + i * 0.58, zc), r + 0.025, r - 0.02, 0.1, mat="brass", dir=(0, 1, 0), name="boiler_band")
-    ctx.cyl((0, 0.45, zc + r + 0.05), 0.2, 0.2, mat="brass", name="steam_dome")
-    ctx.sphere((0, 0.45, zc + r + 0.15), 0.2, hemi=True, mat="brass", name="steam_dome_cap")
+    ctx.cyl((0, 0.45, zc + r + 0.03), 0.2, 0.12, mat="brass", name="steam_dome")
+    ctx.sphere((0, 0.45, zc + r + 0.09), 0.18, hemi=True, mat="brass", name="steam_dome_cap")
     # tall smokestack with flared cap and bands
-    ctx.lathe((0, 1.7, zc + r - 0.1), [(0, 0), (0.17, 0), (0.15, 0.08), (0.12, 0.3), (0.12, 0.38),
-                                      (0.21, 0.44), (0.19, 0.5), (0, 0.5)], mat="iron", name="stack")
-    ctx.tube((0, 1.7, zc + r + 0.18), 0.14, 0.11, 0.05, mat="brass", name="stack_band")
+    ctx.lathe((0, 1.7, zc + r - 0.1), [(0, 0), (0.17, 0), (0.15, 0.06), (0.12, 0.2), (0.12, 0.27),
+                                      (0.2, 0.31), (0.18, 0.35), (0, 0.35)], mat="iron", name="stack")
+    ctx.tube((0, 1.7, zc + r + 0.1), 0.14, 0.11, 0.05, mat="brass", name="stack_band")
     # firebox door on the flat stern face of the boiler
     ctx.kit.dress(ctx.frame((0, y1 + 0.005, zc - 0.05), dir=(0, 1, 0), w=0.8, h=0.55), split=(1, 1), edge="none")
     ctx.kit.vent(ctx.frame((0, y1 + 0.05, zc - 0.05), dir=(0, 1, 0), w=0.26, h=0.26))
@@ -157,23 +156,29 @@ def valve(ctx, c, normal):
 
 
 def pipes(ctx):
-    zc = 3.25
-    ctx.kit.pipe([(0.1, 0.45, 4.1), (0.45, 0.45, 4.2), (0.45, -0.5, 4.2), (0.45, -0.95, 3.95)], r=0.03)
+    zc = 3.15
+    ctx.kit.pipe([(0.1, 0.45, 3.9), (0.45, 0.45, 3.98), (0.45, -0.5, 3.98), (0.45, -0.95, 3.8)], r=0.03)
     ctx.kit.pipe([(0.68, 0.2, zc - 0.25), (0.88, 0.2, zc - 0.5), (0.88, -0.9, zc - 0.5), (0.88, -1.25, zc + 0.3)], r=0.03)
-    ctx.cyl((0.45, -0.95, 3.78), 0.05, 0.3, mat="brass", name="whistle")
-    ctx.cyl((0.45, -0.95, 3.98), 0.03, 0.1, mat="copper", name="whistle_top")
+    ctx.cyl((0.45, -0.95, 3.7), 0.05, 0.25, mat="brass", name="whistle")
+    ctx.cyl((0.45, -0.95, 3.88), 0.03, 0.1, mat="copper", name="whistle_top")
 
 
 def struts(ctx):
-    for yc in (-1.0, 1.1, 3.2):
+    # A-frame struts up to the rigging mounts under the envelope (z=4.02, x=+-0.55)
+    for yc in (-1.2, 1.2, 3.6):
         for s in (1, -1):
             for dy in (-0.25, 0.25):
-                ctx.between((s * 1.3, yc + dy, DECK + 0.02), (s * 0.28, yc + dy * 0.25, 4.22), 0.05, mat="brass", name="strut")
+                ctx.between((s * 1.3, yc + dy, DECK + 0.02), (s * 0.55, yc + dy * 0.2, 3.98), 0.05, mat="brass", name="strut")
             ctx.tube((s * 1.3, yc, DECK + 0.07), 0.1, 0.06, 0.14, mat="iron", dir=(0, 1, 0), name="strut_collar")
-        ctx.box((0, yc, 4.24), (0.6, 0.14, 0.06), mat="iron", name="strut_saddle")
-    ctx.box((0, 0.1, 4.28), (0.4, 8.0, 0.05), mat="iron", name="keel_saddle")
-    for yy in (-3.0, 0.0, 2.5):
-        ctx.kit.fastener((0, yy, 4.31), (0, 0, 1), size=0.03)
+            ctx.cyl((s * 0.55, yc, 3.99), 0.07, 0.06, mat="iron", name="strut_mount")
+        ctx.box((0, yc, 3.97), (1.2, 0.1, 0.05), mat="iron", name="strut_beam")
+    for s in (1, -1):   # single raked bow struts ahead of the bridge
+        ctx.between((s * 1.0, -3.6, DECK + 0.02), (s * 0.55, -3.6, 3.98), 0.045, mat="brass", name="bow_strut")
+        ctx.cyl((s * 0.55, -3.6, 3.99), 0.07, 0.06, mat="iron", name="strut_mount")
+        # mount plate for the engine arm
+        ctx.box((s * 1.56, 0.5, 2.88), (0.08, 0.6, 0.5), mat="brass", name="engine_mount")
+        ctx.tube((s * 1.52, 0.5, 2.88), 0.12, 0.07, 0.06, mat="iron", dir=(s, 0, 0), name="engine_collar")
+    ctx.box((0, -3.6, 3.97), (1.0, 0.1, 0.05), mat="iron", name="strut_beam")
 
 
 def lantern(ctx, top, drop=0.3, r=0.07):
@@ -190,8 +195,8 @@ def lanterns(ctx):
     for s in (1, -1):
         ctx.between((s * 0.8, -3.0, 3.85), (s * 1.1, -3.25, 3.85), 0.015, mat="brass", name="lantern_bracket")
         lantern(ctx, (s * 1.1, -3.25, 3.85), 0.22, 0.08)
-    ctx.cyl((0, 4.3, DECK + 0.85), 0.02, 0.7, mat="brass", name="stern_lamp_post")
-    lantern(ctx, (0, 4.3, DECK + 1.3), 0.0, 0.1)
+    ctx.cyl((0, 4.3, DECK + 0.6), 0.02, 0.4, mat="brass", name="stern_lamp_post")
+    lantern(ctx, (0, 4.3, DECK + 1.0), 0.0, 0.1)
 
 
 def wheel(ctx):
