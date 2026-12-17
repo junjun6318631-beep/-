@@ -10,16 +10,16 @@ def leg(ctx, x, y):
     """One hydraulic landing leg: big foot, telescoping strut, side brace, hull mount."""
     s = 1 if x > 0 else -1
     top = 1.0
-    foot = ctx.box((x, y, TOP + 0.08), (0.95, 0.95, 0.16), mat="hull2", taper=(0.85, 0.85), name="leg_foot")
-    ctx.box((x, y, TOP + 0.185), (0.55, 0.55, 0.05), mat="dark", name="leg_foot_seat")
+    foot = ctx.box((x, y, TOP + 0.08), (1.1, 1.1, 0.16), mat="hull2", taper=(0.85, 0.85), name="leg_foot")
+    ctx.box((x, y, TOP + 0.185), (0.7, 0.7, 0.05), mat="dark", name="leg_foot_seat")
     for dx in (-1, 1):
         ctx.kit.fastener((x + dx * 0.36, y + dx * 0.36, TOP + 0.16), (0, 0, 1), size=0.035)
     ctx.cyl((x, y, TOP + 0.04), 0.5, 0.05, mat="rubber", verts=12, name="leg_foot_skirt")
-    ctx.cyl((x, y, 0.62), 0.13, 0.4, mat="hull", verts=10, name="leg_lower")
-    ctx.tube((x, y, 0.46), 0.17, 0.12, 0.07, mat="dark", name="leg_collar")
-    ctx.cyl((x, y, 0.78), 0.085, 0.3, mat="metal", verts=10, name="leg_ram")
-    ctx.tube((x, y, 0.93), 0.15, 0.09, 0.13, mat="hull2", name="leg_cylinder")
-    ctx.box((x, y, top - 0.03), (0.5, 0.5, 0.08), mat="dark", name="leg_mount")
+    ctx.cyl((x, y, 0.62), 0.2, 0.4, mat="hull", verts=10, name="leg_lower")
+    ctx.tube((x, y, 0.46), 0.25, 0.19, 0.07, mat="dark", name="leg_collar")
+    ctx.cyl((x, y, 0.78), 0.12, 0.3, mat="metal", verts=10, name="leg_ram")
+    ctx.tube((x, y, 0.93), 0.22, 0.14, 0.13, mat="hull2", name="leg_cylinder")
+    ctx.box((x, y, top - 0.03), (0.75, 0.75, 0.08), mat="dark", name="leg_mount")
     ctx.kit.joint((x, y, 0.88), axis=(1, 0, 0), r=0.075, length=0.1)
     # side brace pointing toward the hull centre
     bx = x - s * 0.55
@@ -27,9 +27,9 @@ def leg(ctx, x, y):
     ctx.box((bx, y, 0.97), (0.14, 0.2, 0.08), mat="dark", name="leg_brace_top")
     ctx.box((x - s * 0.12, y, 0.52), (0.1, 0.16, 0.07), mat="dark", name="leg_brace_foot")
     # hydraulic hose with bundle
-    ctx.kit.pipe([(x + s * 0.17, y, 0.92), (x + s * 0.25, y, 0.7), (x + s * 0.17, y, 0.5)], r=0.014)
+    ctx.between((x + s * 0.24, y, 0.92), (x + s * 0.24, y, 0.5), 0.015, mat="rubber")
     # warning stripe on lower leg
-    ctx.box((x, y, 0.6), (0.28, 0.28, 0.05), mat="hazard", bevel=0, name="leg_stripe")
+    ctx.box((x, y, 0.6), (0.42, 0.42, 0.05), mat="hazard", bevel=0, name="leg_stripe")
 
 
 def build(ctx):
@@ -52,7 +52,7 @@ def build(ctx):
     # plate bolts at plate corners (kit fasteners) on every second plate
     for i in range(cols):
         for j in range(rows):
-            if (i + j) % 2 == 0:
+            if (i + j) % 4 == 0:
                 px = x0 + pw * (i + 0.5)
                 py = y0 + ph * (j + 0.5)
                 for dx in (-1, 1):
@@ -108,6 +108,14 @@ def build(ctx):
         leg(ctx, 1.9, -1.9)
     ctx.copy(g2, move=(0, 4.2, 0))
     ctx.copy(g2, move=(0, 4.2, 0), mirror="x")
+    # ---- landing-gear cradle: skid rails and cross beams tying the legs together
+    for sx in (-1, 1):
+        r = ctx.box((sx * 1.9, 0.2, 0.52), (0.22, 4.2, 0.2), mat="hull2", name="skid_rail")
+        ctx.box((sx * 1.9, 0.2, 0.64), (0.24, 4.0, 0.04), mat="dark", name="skid_cap")
+    for yy in (-1.9, 0.2, 2.3):
+        ctx.box((0, yy, 0.42), (3.6, 0.18, 0.16), mat="dark", name="cross_beam")
+    ctx.box((0, 0.2, 0.54), (3.4, 0.14, 0.1), mat="secondary", name="cross_brace")
+    ctx.box((0, 0.2, 0.58), (1.0, 1.4, 0.1), mat="hull2", name="belly_cradle")
     # ---- fuel hose reel (front left)
     rx, ry = -2.45, -3.7
     ctx.box((rx, ry, TOP + 0.05), (0.8, 1.0, 0.08), mat="dark", name="reel_skid")

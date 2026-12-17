@@ -12,12 +12,12 @@ def build(ctx):
     plan = [(-0.55, -1.2), (0.55, -1.2), (0.8, -0.72), (0.8, 0.4), (0.55, 0.65),
             (-0.55, 0.65), (-0.8, 0.4), (-0.8, -0.72)]
     ctx.tube((CX, CY, Z0 + 0.02), 0.93, 0.8, 0.07, mat="dark", name="turret_ring")
-    lower = ctx.prism((0, 0, Z0), plan, 0.5, mat="olive2", name="shell_lower")
+    lower = ctx.prism((0, 0, Z0 + 0.25), plan, 0.5, mat="olive2", name="shell_lower")
     upper_plan = [(-0.5, -1.05), (0.5, -1.05), (0.7, -0.62), (0.7, 0.35), (0.5, 0.55),
                   (-0.5, 0.55), (-0.7, 0.35), (-0.7, -0.62)]
-    ctx.prism((0, 0, Z0 + 0.5), upper_plan, 0.32, mat="primary", name="shell_upper")
+    ctx.prism((0, 0, Z0 + 0.66), upper_plan, 0.32, mat="primary", name="shell_upper")
     # roof slab, slightly dished with weld edge
-    roof = ctx.frame((0, -0.25, Z0 + 0.83), dir=(0, 0, 1), w=1.3, h=1.55)
+    roof = ctx.frame((0, -0.25, Z0 + 0.83), dir=(0, 0, 1), w=0.9, h=1.3)
     kit.panel(roof, form="slab", thick=0.03)
     kit.edge(roof, "weld")
     # rear bustle (ammo / radio box)
@@ -36,19 +36,18 @@ def build(ctx):
     # front slab plates and side plates, dressed in the style
     fl = ctx.frame((-0.69, -0.95, 2.2), dir=(-0.5, -1, 0), w=0.45, h=0.42)
     fr = ctx.frame((0.69, -0.95, 2.2), dir=(0.5, -1, 0), w=0.45, h=0.42)
-    kit.dress(fl, inset="none")
-    kit.dress(fr, inset="none")
+    kit.dress(fl, inset="none", fasteners=False)
+    kit.dress(fr, inset="none", fasteners=False)
     for s in ctx.sides():
         fs = ctx.frame((s * 0.805, -0.15, 2.2), dir=(s, 0, 0), w=1.05, h=0.42)
-        kit.dress(fs)
+        kit.dress(fs, inset="none", fasteners=False)
         fu = ctx.frame((s * 0.62, -0.1, 2.82), dir=(s * 0.4, 0, 1), w=0.9, h=0.25)
         kit.edge(ctx.frame((s * 0.72, -0.15, 2.58), dir=(s, 0, 0.3), w=1.0, h=0.2), "weld")
         # rear corner slabs
         rc = ctx.frame((s * 0.7, 0.55, 2.2), dir=(s * 0.7, 0.7, 0), w=0.35, h=0.42)
         kit.dress(rc, inset="none", fasteners=False)
     rear = ctx.frame((0, 0.96, 2.3), dir=(0, 1, 0), w=1.05, h=0.5)
-    kit.dress(rear)
-    kit.emblem(ctx.frame((0.4, -0.55, 2.33), dir=(1, 0, 0), w=0.0001 + 0.01, h=0.01)) if False else None
+    kit.dress(rear, inset="none", fasteners=False)
     # stencil number on the left side
     kit.emblem(ctx.frame((0.82, 0.18, 2.35), dir=(1, 0, 0), w=0.28, h=0.16))
     # mantlet seam, trunnion pins, canvas-less dust boot
@@ -62,19 +61,15 @@ def build(ctx):
     for y in (-2.4, -3.2, -3.6):
         ctx.tube((0, y, 2.5), 0.075, 0.06, 0.05, mat="dark", dir=(0, -1, 0), name="barrel_collar")
     ctx.cyl((0, -3.45, 2.5), 0.085, 0.2, mat="steel", dir=(0, -1, 0), name="evacuator")
-    for a in range(0, 360, 90):
-        ar = math.radians(a)
-        ctx.box((0.1 * math.cos(ar), -4.08, 2.5 + 0.1 * math.sin(ar)), (0.02, 0.1, 0.02),
-                mat="dark", rot=(0, a, 0), bevel=0, name="brake_slot")
     # smoke grenade launchers, 4 tubes per side on a bracket
     for s in ctx.sides():
         with ctx.group() as g:
-            ctx.box((s * 0.84, -0.78, 2.62), (0.1, 0.34, 0.09), mat="dark", name="smoke_rail")
+            ctx.box((s * 0.77, -0.78, 2.5), (0.12, 0.38, 0.08), mat="dark", name="smoke_rail")
             for i in range(4):
-                ctx.cyl((s * 0.88, -0.66 - i * 0.075, 2.7), 0.03, 0.22, mat="steel",
-                        dir=(s * 0.35, -0.3, 1), name="smoke_tube")
+                ctx.cyl((s * 0.79, -0.66 - i * 0.075, 2.62), 0.03, 0.22, mat="steel",
+                        dir=(s * 0.3, -0.25, 1), name="smoke_tube")
         for y in (-0.66, -0.9):
-            kit.fastener((s * 0.79, y, 2.62), (s, 0, 0))
+            kit.fastener((s * 0.84, y, 2.5), (s, 0, 0))
     # commander hatch (right side, rear) with periscopes
     hx, hy, hz = -0.35, 0.1, 2.8
     ctx.tube((hx, hy, hz + 0.06), 0.27, 0.21, 0.12, mat="olive", name="hatch_coaming")
@@ -116,9 +111,33 @@ def build(ctx):
     # tertiary: grab rails, tie-down rings, stowage rail on bustle
     for s in ctx.sides():
         ctx.between((s * 0.83, 0.1, 2.55), (s * 0.83, 0.42, 2.55), 0.012, mat="steel", name="grab_rail")
-        for y in (0.1, 0.42):
-            ctx.between((s * 0.8, y, 2.55), (s * 0.83, y, 2.55), 0.012, mat="steel", name="grab_post")
-    for x in (-0.4, 0, 0.4):
-        ctx.torus((x, 0.97, 2.25), 0.04, 0.01, mat="steel", rot=(90, 0, 0), name="tie_ring")
-    D.bolt_ring(ctx, (CX, CY, Z0 + 0.09), (0, 0, 1), 0.87, 16)
-    ctx.cyl((0.6, 0.25, 2.55), 0.05, 0.03, mat="dark", dir=(1, 0, 0), name="peri_side")
+    D.bolt_ring(ctx, (CX, CY, Z0 + 0.09), (0, 0, 1), 0.87, 8)
+    # medium masses: composite cheek blocks, stowage bins, cupola skirt
+    for s in ctx.sides():
+        ctx.box((s * 0.74, -0.98, 2.2), (0.16, 0.34, 0.4), mat="olive", taper=(0.9, 0.9), rot=(0, 0, s * -28), name="cheek_block")
+        ctx.box((s * 0.88, -0.15, 2.2), (0.1, 0.5, 0.36), mat="primary", name="side_applique")
+        ctx.box((s * 0.88, 0.32, 2.2), (0.1, 0.4, 0.36), mat="secondary", name="side_applique2")
+        ctx.box((s * 0.52, 0.86, 2.62), (0.34, 0.2, 0.26), mat="secondary", name="stowage_bin")
+    ctx.box((0, -0.25, 2.55), (0.55, 0.12, 0.1), mat="dark", name="roof_ridge") if False else None
+    ctx.box((0.0, 0.9, 2.1), (0.9, 0.1, 0.12), mat="dark", name="bustle_skirt")
+    # larger masses: roof armour wedge ahead of the hatches, cast gun shroud, cupola base
+    ctx.box((0, -0.82, 2.86), (0.96, 0.5, 0.1), mat="olive2", taper=(0.94, 0.9), name="roof_front_slab")
+    ctx.box((0, 0.2, 2.82), (1.1, 0.8, 0.07), mat="primary", name="roof_rear_deck")
+    ctx.box((0, -1.5, 2.5), (0.6, 0.3, 0.36), mat="olive2", taper=(0.8, 0.8), name="gun_shroud")
+    ctx.cyl((-0.35, 0.1, 2.78), 0.36, 0.1, mat="olive2", name="cupola_base")
+    ctx.box((0, -0.3, 2.1), (1.75, 1.0, 0.24), mat="olive2", taper=(0.96, 0.96), name="shell_skirt")
+
+    # panel splits and hatches on the large roof / bustle surfaces
+    rd = ctx.frame((0, 0.2, 2.86), dir=(0, 0, 1), w=1.0, h=0.7)
+    D.panelize(ctx, rd, 3, 2, mat="olive2", skip={(0, 0), (0, 1)})
+    D.hatch(ctx, ctx.frame((0.32, 0.38, 2.88), dir=(0, 0, 1), w=0.36, h=0.3), 0, 0, 0.8, 0.8)
+    bt = ctx.frame((0, 0.78, 2.58), dir=(0, 0, 1), w=1.0, h=0.3)
+    D.panelize(ctx, bt, 3, 1, mat="primary")
+    fs_ = ctx.frame((0, -0.82, 2.915), dir=(0, 0, 1), w=0.8, h=0.4)
+    D.panelize(ctx, fs_, 3, 2, mat="primary", skip={(1, 0), (1, 1)})
+    for s_ in ctx.sides():
+        # straps over the stowage bins
+        for dy in (-0.05, 0.05):
+            ctx.box((s_ * 0.52, 0.86 + dy, 2.63), (0.36, 0.02, 0.28), mat="dark", bevel=0, name="bin_strap")
+        kit.edge(ctx.frame((s_ * 0.52, 0.97, 2.62), dir=(0, 1, 0), w=0.34, h=0.26), "weld")
+        kit.vent(ctx.frame((s_ * 0.805, 0.36, 2.2), dir=(s_, 0, 0), w=0.3, h=0.2).offset(0.05))
